@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anecdotario | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+        }
+
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: 1050px; margin: 0 auto; padding-bottom: 50px; }
+
+        .page-header { margin-bottom: 30px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+
+        .form-card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 25px; }
+        .section-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--primary-blue); margin: 0 0 20px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+        .form-input, .form-select { width: 100%; padding: 12px 15px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
+        .form-input:focus, .form-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+
+        /* Campos deshabilitados (autollenados de Datos Generales) */
+        .form-input:disabled { background-color: #e2e8f0; color: #475569; cursor: not-allowed; }
+        .form-input.auto { display: flex; align-items: center; gap: 8px; }
+        .auto-badge { font-size: 9px; font-weight: 800; color: #fff; background: var(--success); padding: 2px 7px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+        .auto-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 18px 2px; display: flex; align-items: center; gap: 6px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        @media (max-width: 640px) { .grid-2, .grid-2-1, .grid-3 { grid-template-columns: 1fr; } }
+
+        .action-buttons { display: flex; gap: 15px; margin-top: 20px; }
+        .btn-guardar { background: var(--primary-blue); color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 2; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn-guardar:hover { background: #1a2a6e; }
+        .btn-guardar:disabled { background: #0a1b33; cursor: not-allowed; }
+        .btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn-cancelar:hover { background: var(--bg-color); }
+
+        /* ---- Modal: elegir orientación del anecdotario (Horizontal / Vertical) ---- */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000; padding: 16px;
+            opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
+        }
+        .modal-overlay.open { opacity: 1; visibility: visible; }
+        .modal-card {
+            background: #fff; border-radius: 16px; padding: 26px;
+            width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            transform: translateY(12px) scale(0.98); transition: transform 0.2s;
+        }
+        .modal-overlay.open .modal-card { transform: translateY(0) scale(1); }
+        .modal-head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--primary-blue); }
+        .modal-head p { margin: 0 0 18px; font-size: 14px; color: var(--text-muted); }
+        .ori-options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+        .ori-card {
+            display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+            border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer;
+            background: var(--bg-color); transition: border-color 0.15s, background 0.15s;
+        }
+        .ori-card:hover { border-color: #94a3b8; }
+        .ori-card.selected { border-color: var(--primary-blue); background: var(--light-blue); }
+        .ori-shape { background: #cbd5e1; border: 2px solid #64748b; border-radius: 3px; flex-shrink: 0; }
+        .ori-shape-h { width: 46px; height: 32px; }
+        .ori-shape-v { width: 32px; height: 46px; }
+        .ori-info { flex: 1; }
+        .ori-name { font-size: 16px; font-weight: 700; color: var(--text-main); }
+        .ori-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .ori-check {
+            width: 24px; height: 24px; border-radius: 50%; background: var(--primary-blue);
+            color: #fff; display: none; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .ori-check svg { width: 16px; height: 16px; }
+        .ori-card.selected .ori-check { display: flex; }
+        .modal-actions { display: flex; gap: 12px; }
+        .btn-modal-cancel {
+            flex: 1; background: #fff; color: var(--text-main); border: 1px solid var(--border-color);
+            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-modal-cancel:hover { background: var(--bg-color); }
+        .btn-modal-accept {
+            flex: 1.4; background: var(--primary-blue); color: #fff; border: none;
+            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-modal-accept:hover:not(:disabled) { background: #1a2a6e; }
+        .btn-modal-accept:disabled { background: #94a3b8; cursor: not-allowed; }
+        @media (max-width: 480px) { .modal-card { padding: 20px; } .ori-name { font-size: 15px; } }
+        .animate-spin { animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">ANECDOTARIO</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <h1>Ingreso de Datos</h1>
+                    <p>Ingresa tu información personal y laboral para generar tu formato de anecdotario.</p>
+                </div>
+
+                <form id="capturaForm" class="form-card">
+
+                    <h3 class="section-title"><i data-lucide="user"></i> Datos para anecdotario</h3>
+
+                    <div class="form-group">
+                        <label class="form-label">Nombre Completo</label>
+                        <input type="text" class="form-input" id="nombre" name="nombre" required>
+                    </div>
+
+                    <div class="grid-3">
+                        <div class="form-group">
+                            <label class="form-label">Matrícula</label>
+                            <input type="text" class="form-input" id="matricula" name="matricula">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Plaza</label>
+                            <input type="text" class="form-input" id="plaza" name="plaza">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Turno</label>
+                            <select class="form-select" id="turno" name="turno">
+                                <option value="MATUTINO">MATUTINO</option>
+                                <option value="VESPERTINO">VESPERTINO</option>
+                                <option value="NOCTURNO">NOCTURNO</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Categoría</label>
+                            <input type="text" class="form-input" id="categoria" name="categoria">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">CURP</label>
+                            <input type="text" class="form-input" id="curp" name="curp" maxlength="18" style="text-transform: uppercase;">
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button type="button" class="btn-cancelar" onclick="limpiarFormulario()"><i data-lucide="x"></i> Cancelar</button>
+                        <button type="submit" class="btn-guardar" id="btn-guardar"><i data-lucide="send"></i> Enviar anecdotario</button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: elegir orientación del anecdotario (Horizontal / Vertical) -->
+    <div class="modal-overlay" id="modalOrientacion" onclick="cerrarModalOrientacion()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h2>Elige la orientación</h2>
+                <p>¿Cómo quieres tu anecdotario? Selecciona una opción y pulsa Aceptar.</p>
+            </div>
+            <div class="ori-options">
+                <div class="ori-card" data-ori="h" onclick="selectOri('h')">
+                    <div class="ori-shape ori-shape-h"></div>
+                    <div class="ori-info">
+                        <div class="ori-name">Horizontal</div>
+                        <div class="ori-desc">Carta apaisada · 11 × 8.5 in</div>
+                    </div>
+                    <span class="ori-check"><i data-lucide="check"></i></span>
+                </div>
+                <div class="ori-card" data-ori="v" onclick="selectOri('v')">
+                    <div class="ori-shape ori-shape-v"></div>
+                    <div class="ori-info">
+                        <div class="ori-name">Vertical</div>
+                        <div class="ori-desc">Carta vertical · 8.5 × 11 in</div>
+                    </div>
+                    <span class="ori-check"><i data-lucide="check"></i></span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal-cancel" onclick="cerrarModalOrientacion()"><i data-lucide="x"></i> Cancelar</button>
+                <button type="button" class="btn-modal-accept" id="btnAceptarOri" onclick="confirmarOrientacion()" disabled><i data-lucide="check"></i> Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // VALIDACIÓN DE SESIÓN ACTIVA
+        if (!localStorage.getItem('usuario')) {
+            window.location.href = 'index.html';
+        }
+
+        // Configuración de Firebase
+        const firebaseConfig = {
+          apiKey: "AIzaSyBlrkgm8k0veEjLaQeiAUHMiU6TPln9HKs",
+          authDomain: "enfermeria-7e72e.firebaseapp.com",
+          projectId: "enfermeria-7e72e",
+          storageBucket: "enfermeria-7e72e.firebasestorage.app",
+          messagingSenderId: "835871995478",
+          appId: "1:835871995478:web:9f9d9bbf253a5ff047edf7",
+          measurementId: "G-0KXWK8L79Z"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+
+        // Guarda aquí los datos institucionales traidos de la configuración
+        let configInstitucional = { delegacion: '', unidad: '', jefe_enfermeras: '' };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Cargar menú lateral
+            fetch('menu.html').then(res => res.text()).then(html => {
+                document.getElementById('sidebar').innerHTML = html;
+                lucide.createIcons();
+                const link = document.getElementById('link-anecdotario');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // 1) Autollenar Delegación y Unidad desde Firebase (configuracion/datos_generales)
+            // 1) Traer solo el Jefe de Enfermeras desde la configuración institucional.
+            //    Delegación y Unidad ya no se muestran aquí: el usuario las captura en
+            //    "Datos Generales" y el formato las toma de ahí / de estos datos al enviar.
+            db.collection('configuracion').doc('datos_generales').get().then(doc => {
+                if (doc.exists) {
+                    const c = doc.data();
+                    configInstitucional = {
+                        delegacion: c.delegacion || '',
+                        unidad: c.unidad || '',
+                        jefe_enfermeras: c.jefe_enfermeras || ''
+                    };
+                }
+            }).catch(err => {
+                console.error('Error al cargar configuración:', err);
+            });
+
+            // 2) El formulario inicia VACÍO: no se precargan datos del último usuario
+            //    (mismo comportamiento que kardex.html). Los datos solo se guardan al enviar.
+
+            // 3) Envío del cuestionario: al dar "Enviar" se abre un modal para que el
+            //    usuario elija la orientación (Horizontal o Vertical). El guardado y la
+            //    redirección al formato elegido ocurren al pulsar Aceptar.
+            document.getElementById('capturaForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const datos = {
+                    nombre: document.getElementById('nombre').value.toUpperCase(),
+                    matricula: document.getElementById('matricula').value.toUpperCase(),
+                    plaza: document.getElementById('plaza').value.toUpperCase(),
+                    turno: document.getElementById('turno').value.toUpperCase(),
+                    categoria: document.getElementById('categoria').value.toUpperCase(),
+                    curp: document.getElementById('curp').value.toUpperCase(),
+                    delegacion: (configInstitucional.delegacion || '').toUpperCase(),
+                    unidad: (configInstitucional.unidad || '').toUpperCase(),
+                    jefe_enfermeras: (configInstitucional.jefe_enfermeras || '').toUpperCase(),
+                    ano: new Date().getFullYear(),
+                    fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                abrirModalOrientacion(datos);
+            });
+        });
+
+        // ============================================================
+        //  MODAL DE ORIENTACIÓN (Horizontal / Vertical)
+        //  Al enviar el formulario se pide al usuario que elija cómo quiere
+        //  su anecdotario. Aceptar (con una opción seleccionada) guarda los
+        //  datos y abre el formato correspondiente; Cancelar cierra sin más.
+        // ============================================================
+        let pendingDatos = null;     // datos en espera hasta que el usuario elija
+        let selectedOri = null;      // 'h' o 'v'
+
+        function selectOri(ori) {
+            selectedOri = ori;
+            document.querySelectorAll('.ori-card').forEach(c => {
+                c.classList.toggle('selected', c.dataset.ori === ori);
+            });
+            const btnAc = document.getElementById('btnAceptarOri');
+            btnAc.disabled = false;
+        }
+
+        function abrirModalOrientacion(datos) {
+            pendingDatos = datos;
+            selectedOri = null;
+            document.querySelectorAll('.ori-card').forEach(c => c.classList.remove('selected'));
+            const btnAc = document.getElementById('btnAceptarOri');
+            btnAc.disabled = true;
+            btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
+            lucide.createIcons();
+            document.getElementById('modalOrientacion').classList.add('open');
+        }
+
+        function cerrarModalOrientacion() {
+            document.getElementById('modalOrientacion').classList.remove('open');
+        }
+
+        function confirmarOrientacion() {
+            if (!selectedOri || !pendingDatos) return;
+            const datos = pendingDatos;
+            const destino = selectedOri === 'v'
+                ? 'formato_anecdotario_vertical.html'
+                : 'formato_anecdotario_horizontal.html';
+
+            const btnAc = document.getElementById('btnAceptarOri');
+            btnAc.disabled = true;
+            btnAc.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
+            lucide.createIcons();
+
+            // Guardar localmente para que el formato elegido lo lea al instante
+            localStorage.setItem('anecdotarioDatos', JSON.stringify(datos));
+
+            // Guardar en Firebase (colección 'anecdotario')
+            const docId = datos.matricula || 'datosTrabajador';
+            db.collection('anecdotario').doc(docId).set(datos)
+                .then(() => {
+                    // Redirige al formato elegido; ahí el usuario descarga el PDF o regresa
+                    setTimeout(() => { window.location.href = destino; }, 400);
+                })
+                .catch(error => {
+                    console.error('Error guardando en Firebase:', error);
+                    // Aun si Firebase falla, permitimos abrir el formato con los datos locales
+                    alert('No se pudo guardar en la base de datos, pero se generará el formato con los datos ingresados.');
+                    setTimeout(() => { window.location.href = destino; }, 400);
+                });
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('capturaForm').reset();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+
+<script>
+// BUSCARV: al ingresar matrícula o plaza, autocompleta desde la base de datos local.
+(function () {
+    function buscar(campo, valor) {
+        valor = (valor || '').trim().toUpperCase();
+        if (!valor) return null;
+        var datos = [];
+        try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
+        return datos.find(function (r) { return String(r[campo] || '').trim().toUpperCase() === valor; }) || null;
+    }
+    function setVal(id, val) { var el = document.getElementById(id); if (el) el.value = (val != null ? String(val) : ''); }
+    // Categoría corta efectiva (mapeo de categoria.html + campo categoria_corta de la BD)
+    function cortaEfectivaA(r) {
+        var CORTAS = {};
+        try { CORTAS = JSON.parse(localStorage.getItem('categoriasCortas') || '{}') || {}; } catch (e) { CORTAS = {}; }
+        var c = CORTAS[r.categoria];
+        if (c != null && String(c).trim() !== '') return String(c);
+        return String(r.categoria_corta || r.categoria || '');
+    }
+    function autocompletar(r) {
+        setVal('nombre', r.nombre);
+        setVal('matricula', r.matricula);
+        setVal('plaza', r.plaza);
+        setVal('categoria', cortaEfectivaA(r));
+        setVal('curp', r.curp);
+        setVal('turno', r.turno || r.horario_turno);
+    }
+    function enlazar(campo) {
+        var el = document.getElementById(campo);
+        if (!el) return;
+        el.addEventListener('change', function () {
+            var r = buscar(campo, el.value);
+            if (r) autocompletar(r);
+        });
+    }
+    enlazar('matricula');
+    enlazar('plaza');
+})();
+</script>
+
+</body>
+</html>

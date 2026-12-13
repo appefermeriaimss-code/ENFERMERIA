@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Base de Datos | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+            --green-imss: #1b8a5a;
+        }
+
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: none; margin: 0 auto; padding-bottom: 50px; }
+
+        .page-header { margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+
+        /* TOOLBAR: buscador y botones en la MISMA LÍNEA horizontal */
+        .toolbar { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .search-wrap { position: relative; flex: 1 1 100px; min-width: 100px; }
+        /* Icono de la lupa a la misma altura que la barra: se apunta a i Y svg
+           porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
+           la posición absoluta (el ícono quedaba arriba de la barra). */
+        .search-wrap i, .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 15px; height: 15px; pointer-events: none; }
+        .search-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 12px 0 32px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 9px; font-size: 13px; color: var(--text-main); outline: none; transition: all 0.2s; font-family: inherit; }
+        .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        .filtros-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto; }
+        /* Pie al final de la tabla: importar/plantilla/exportar/limpiar + descarga masiva. */
+        .toolbar-foot { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-top: 16px; }
+        .toolbar-foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .toolbar-foot-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
+        .bulk-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+        .bulk-legend { font-size: 12px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; }
+        .bulk-legend i, .bulk-legend svg { width: 14px; height: 14px; }
+
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        /* Filtros con ícono alusivo, envueltos como botones. */
+        .select-icon { display: inline-flex; align-items: center; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 9px 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; font-family: inherit; cursor: pointer; border: 1px solid transparent; transition: 0.2s; white-space: nowrap; flex: 0 0 auto; position: relative; }
+        .select-icon > i, .select-icon > svg { width: 15px; height: 15px; flex: none; }
+        .select-icon > svg:last-of-type { width: 13px; height: 13px; opacity: 0.65; transition: transform 0.18s; }
+        .select-icon.abierta > svg:last-of-type { transform: rotate(180deg); }
+        .si-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+        /* El <select> queda oculto: es la fuente de datos y el canal de eventos de la app. */
+        .si-source { display: none; }
+        .select-icon:focus { outline: none; }
+        .select-icon:focus-visible { box-shadow: 0 0 0 3px rgba(38,63,164,0.18); }
+        .select-icon.si-off { opacity: 0.55; cursor: not-allowed; }
+        /* Lista desplegable: casilla más grande con contorno gris. */
+        .si-popup { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 170px; max-width: 340px; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.14); padding: 5px; display: none; }
+        .select-icon.abierta .si-popup { display: block; }
+        .si-item { padding: 8px 12px; font-size: 12.5px; font-weight: 600; color: var(--text-main); border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .si-item:hover, .si-item.si-act { background: var(--light-blue); }
+        .si-item.sel { color: var(--primary-blue); font-weight: 800; }
+        /* Variante outline: como el botón Plantilla. */
+        .select-icon.si-outline { background: white; color: var(--text-main); border-color: var(--border-color); }
+        .select-icon.si-outline:hover { background: var(--bg-color); }
+        /* Variante primary: como el botón Importar CSV. */
+        .select-icon.si-primary { background: var(--primary-blue); color: #fff; }
+        .select-icon.si-primary:hover { background: #1a2a6e; }
+        /* Botones compactos (mismo alto): min-width 0 para que los 8 quepan en un renglón */
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .btn i, .btn svg { width: 15px; height: 15px; }
+        .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-primary:hover { background: #1a2a6e; }
+        .btn-outline { background: white; color: var(--text-main); border-color: var(--border-color); }
+        .btn-outline:hover { background: var(--bg-color); }
+        .btn-danger { background: white; color: var(--danger); border-color: var(--border-color); }
+        .btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
+        .btn-success { background: var(--green-imss); color: white; }
+        .btn-success:hover { background: #146a45; }
+
+        .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+        .result-count b { color: var(--text-main); }
+        /* Etiquetas de descansos (1 a 15) y vacantes: ocho etiquetas arriba y
+           ocho abajo, en una rejilla de 8 columnas que llena toda la barra. */
+        .desc-chips { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 8px; width: 100%; }
+        #descChipsCard { overflow-x: auto; }
+        .dchip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-main); width: 100%; box-sizing: border-box; }
+        .dchip .dchip-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dchip .dchip-count { background: var(--primary-blue); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; flex: none; }
+        /* Vacantes: contorno y fondo del número en el verde del botón Exportar CSV. */
+        .dchip.vac { border-color: var(--green-imss); color: var(--green-imss); background: #fff; }
+        .dchip.vac .dchip-count { background: var(--green-imss); }
+
+        /* TABLA */
+        .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
+        .table-scroll { overflow-x: auto; max-height: calc(100vh - 320px); overflow-y: auto; }
+        table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
+        table.db-table th, table.db-table td { border: 1px solid #c3cedd; padding: 7px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+        table.db-table thead th.group { background: #0f2138; }
+        table.db-table thead th.sub { background: #1b3556; font-size: 11px; font-weight: 600; }
+        table.db-table thead th.col-num-h { background: #0a1726; }
+
+        /* Encabezados y celdas con texto ajustado (multilínea) para que se vea
+           todo lo escrito, sobre todo en TIPO DE PLAZA y TIPO DE CONTRATACIÓN */
+        table.db-table thead th.wrap { white-space: normal; line-height: 1.2; }
+        table.db-table td.wrap-cell { white-space: normal; }
+
+        /* Columna # fija a la izquierda */
+        table.db-table th.col-num-h, table.db-table td.col-num { position: sticky; left: 0; z-index: 3; }
+        table.db-table td.col-num { background: #f1f5f9; font-weight: 700; color: var(--text-muted); }
+        table.db-table thead th.col-num-h { z-index: 4; }
+
+        table.db-table tbody tr:nth-child(even) { background: #f8fafc; }
+        table.db-table tbody tr:nth-child(even) td.col-num { background: #eef2f7; }
+        table.db-table tbody tr:hover { background: var(--light-blue); }
+        table.db-table tbody tr:hover td.col-num { background: #e0e7ff; }
+
+        /* Extender el sombreado de filas pares a las columnas fijas (PLAZA, TIPO
+           DE PLAZA, MATRÍCULA, NOMBRE) y a las columnas de acción, para que el
+           fondo gris de la fila 2, 4, 6... llegue hasta el final de la tabla. */
+        table.db-table tbody tr:nth-child(even) td.sticky-col:not(.col-num) { background: #f8fafc; }
+        table.db-table tbody tr:nth-child(even) td.col-accion { background: #f8fafc; }
+
+        /* Celdas editables (modo edición) */
+        table.db-table td input.cell-input,
+        table.db-table td select.cell-select {
+            width: 100%; box-sizing: border-box; border: 1px solid #c3cedd; border-radius: 4px;
+            padding: 3px 4px; font-size: 12px; font-family: inherit; background: #fff; color: var(--text-main); outline: none;
+        }
+        table.db-table td input.cell-input:focus,
+        table.db-table td select.cell-select:focus { border-color: var(--primary-blue); box-shadow: 0 0 0 2px rgba(17,42,73,0.12); }
+        table.db-table td select.cell-select { cursor: pointer; }
+        table.db-table tbody tr.editing td { background: #fffdf5; }
+        table.db-table tbody tr.editing:nth-child(even) td.sticky-col:not(.col-num) { background: #f8faf2; }
+        table.db-table tbody tr.editing:nth-child(even) td.col-accion { background: #f8faf2; }
+
+        /* Modal de la app (confirmación / aviso) con la interfaz de la aplicación. */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-overlay.show { display: flex; }
+        .modal-small { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-small .modal-icon { width: 44px; height: 44px; margin: 0 auto 12px; color: var(--primary-blue); }
+        .modal-small p { font-size: 15px; color: var(--text-main); margin: 0 0 20px 0; font-weight: 600; line-height: 1.5; }
+        .modal-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-modal { flex: 1; padding: 12px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; font-size: 15px; }
+        .btn-modal.btn-yes { background: var(--danger); color: white; }
+        .btn-modal.btn-no { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
+
+        /* Modo eliminación: las filas son seleccionables. */
+        /* Banner de acción (selección / edición de fila). */
+        .banner-accion { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
+        .banner-accion.show { display: flex; }
+        .banner-accion.msg-eliminar { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+        .banner-accion .banner-msg { flex: 1; }
+        .banner-accion .banner-btns { display: flex; gap: 8px; }
+        .banner-btn { padding: 6px 14px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; font-size: 13px; }
+        .banner-btn.btn-guardar { background: var(--success); color: white; }
+        .banner-btn.btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        /* Botón flotante para detener la descarga masiva de PDFs. */
+        .bulk-stop { position: fixed; right: 18px; bottom: 18px; z-index: 10001; display: none; align-items: center; gap: 8px; background: var(--danger); color: #fff; border: none; border-radius: 999px; padding: 11px 18px; font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; box-shadow: 0 6px 18px rgba(185,28,28,0.45); transition: transform 0.15s, background 0.2s; }
+        .bulk-stop:hover { background: #9b1c1c; transform: translateY(-1px); }
+        .bulk-stop.show { display: inline-flex; }
+        .bulk-stop i, .bulk-stop svg { width: 16px; height: 16px; }
+        .bulk-stop .bulk-stop-count { background: rgba(255,255,255,0.22); padding: 2px 9px; border-radius: 999px; font-size: 12px; font-variant-numeric: tabular-nums; }
+        /* Modo selección: las filas son clicables. */
+        table.db-table.seleccionando tbody tr { cursor: pointer; }
+        table.db-table.seleccionando tbody tr:hover td { background: #e8effc !important; }
+        table.db-table.seleccionando tbody tr:hover td.col-num { background: #c7d6f5 !important; }
+        table.db-table.seleccionando-eliminar tbody tr:hover td { background: #fee2e2 !important; }
+        table.db-table.seleccionando-eliminar tbody tr:hover td.col-num { background: #fecaca !important; }
+
+        td.text-left { text-align: left !important; padding-left: 8px !important; }
+        td.vac-cell { font-weight: 700; }
+        td.mono { font-family: 'Courier New', monospace; letter-spacing: 0.3px; }
+
+        /* Empty state */
+        .empty-state { padding: 60px 20px; text-align: center; color: var(--text-muted); }
+        .empty-state i { width: 48px; height: 48px; color: var(--border-color); margin-bottom: 12px; }
+        .empty-state h3 { font-size: 16px; color: var(--text-main); margin: 0 0 6px 0; font-weight: 700; }
+        .empty-state p { font-size: 13px; margin: 0; }
+        .empty-state .hint { margin-top: 14px; font-size: 12px; color: var(--text-muted); }
+
+        .help-line { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+        .help-line a { color: var(--primary-blue); font-weight: 600; text-decoration: none; cursor: pointer; }
+        .help-line a:hover { text-decoration: underline; }
+
+        .drag-active { border-color: var(--primary-blue) !important; background: var(--light-blue) !important; }
+    
+        /* ===== Columnas fijas al hacer scroll horizontal ===== */
+        table.db-table thead th.sticky-col, table.db-table tbody td.sticky-col {
+            position: sticky; z-index: 3;
+        }
+        table.db-table thead th.sticky-col { background: var(--primary-blue); z-index: 5; }
+        table.db-table tbody td.sticky-col { background: #fff; }
+        table.db-table tbody tr:hover td.sticky-col { background: #eef3fb; }
+        table.db-table .c0 { left: 0; }
+        table.db-table .c1 { left: 44px; }
+        table.db-table .c2 { left: 122px; }
+        table.db-table .c3 { left: 192px; }
+        table.db-table .c4 { left: 280px; }
+        /* ===== Columnas de acción (botones de descarga por fila) ===== */
+        table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
+        table.db-table td.col-accion { background: #fff; }
+        table.db-table tbody tr:hover td.col-accion { background: #eef3fb; }
+        .btn-accion {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: auto; min-width: 72px; padding: 6px 6px; border: none; border-radius: 7px;
+            background: var(--primary-blue); color: #fff; cursor: pointer; font-size: 11px; font-weight: 700; white-space: nowrap;
+            transition: background 0.15s;
+        }
+        .btn-accion:hover { background: #1e3a8a; }
+        .btn-accion.ac-outline { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-accion.ac-outline:hover { background: #eef2ff; }
+        .btn-bulk {
+            height: 38px; box-sizing: border-box; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; font-weight: 700; font-size: 12px;
+            cursor: pointer; color: #fff; background: var(--primary-blue);
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-width: 0;
+        }
+        .btn-bulk i, .btn-bulk svg { width: 15px; height: 15px; }
+        .btn-bulk:hover { filter: brightness(0.9); }
+        .btn-bulk.bk-kb { background: var(--primary-blue); color: #fff; }
+        .btn-bulk.bk-kv { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-bulk.bk-ah { background: var(--primary-blue); color: #fff; }
+        .btn-bulk.bk-av { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+</style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">BASE DE DATOS</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <h1><i data-lucide="database"></i> Base de Datos de Personal</h1>
+                    <p>Importa tu archivo CSV (UTF-8, delimitado por comas) y filtra la información por cualquier columna.</p>
+                </div>
+
+                <!-- TOOLBAR -->
+                <div class="toolbar" id="toolbar">
+                    <div class="search-wrap">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
+                    </div>
+                    <!-- Filtros y acciones a la altura de la búsqueda, empezando con
+                         Borrar filtros; Editar/Agregar/Eliminar van después de
+                         Descansos, hasta la derecha de la aplicación. -->
+                    <div class="filtros-row">
+                        <button class="btn btn-primary btn-acc-tb" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
+                        <div class="select-icon si-outline btn-acc-tb" title="Filtrar por turno">
+                            <i data-lucide="clock"></i>
+                            <span class="si-label">Turnos</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroTurno" class="si-source" aria-hidden="true" tabindex="-1">
+                                <option value="todos">Turnos</option>
+                            </select>
+                            <div class="si-popup" role="listbox"></div>
+                        </div>
+                        <div class="select-icon si-primary btn-acc-tb" title="Filtrar por categoría">
+                            <i data-lucide="tags"></i>
+                            <span class="si-label">Categorías</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroCatCorta" class="si-source" aria-hidden="true" tabindex="-1">
+                                <option value="todas">Categorías</option>
+                            </select>
+                            <div class="si-popup" role="listbox"></div>
+                        </div>
+                        <div class="select-icon si-outline btn-acc-tb" title="Filtrar por descanso">
+                            <i data-lucide="coffee"></i>
+                            <span class="si-label">Descansos</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroDescanso" class="si-source" aria-hidden="true" tabindex="-1">
+                                <option value="todos">Descansos</option>
+                            </select>
+                            <div class="si-popup" role="listbox"></div>
+                        </div>
+                        <button class="btn btn-primary btn-acc-tb" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                        <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                        <button class="btn btn-primary btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
+                    </div>
+                    <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
+                </div>
+
+                <!-- DESCANSOS (1 a 15) + VACANTES: etiquetas con contador que
+                     siguen a los filtros de la base de datos. -->
+                <div class="toolbar" id="descChipsCard">
+                    <div class="desc-chips" id="descChips"></div>
+                </div>
+
+                <div class="result-count" id="result-count">No hay registros. Importa un archivo CSV para empezar.</div>
+                <div class="help-line" id="help-line">
+                    ¿Sin CSV todavía? <a id="lnkTemplate">Descarga la plantilla</a> con el orden de columnas y rellénala en Excel o Bloc de notas.
+                </div>
+
+                <div class="banner-accion" id="banner-accion">
+                    <span class="banner-msg" id="banner-msg"></span>
+                    <div class="banner-btns" id="banner-btns"></div>
+                </div>
+
+                <!-- TABLA -->
+                <div class="table-card" id="tableCard">
+                    <div class="table-scroll">
+                        <table class="db-table">
+                            <colgroup>
+                                <col style="width: 44px;">
+                                <col style="width: 78px;">
+                                <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
+                                <col style="width: 88px;">
+                                <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
+                                <col style="width: 360px;">  <!-- CATEGORÍA -->
+                                <col style="width: 120px;">  <!-- CATEGORÍA CORTA: 1/3 del tamaño de CATEGORÍA -->
+                                <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
+                                <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
+                                <col style="width: 118px;">  <!-- TURNO (+25%: 94 -> 118) -->
+                                <col style="width: 105px;">  <!-- FECHA DE INGRESO -20% (131 -> 105) -->
+                                <col style="width: 55px;">   <!-- AÑOS -10% -->
+                                <col style="width: 55px;">   <!-- QNAS. -10% -->
+                                <col style="width: 55px;">   <!-- DÍAS -10% -->
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 260px;">  <!-- CURP x2 (130 -> 260) -->
+                                <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
+                                <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
+                                <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
+                                <col style="width: 115px;">  <!-- KARDEX EN BLANCO -->
+                                <col style="width: 115px;">  <!-- KARDEX CON VACACIONES -->
+                                <col style="width: 115px;">  <!-- ANECDOTARIO HORIZONTAL -->
+                                <col style="width: 115px;">  <!-- ANECDOTARIO VERTICAL -->
+                                <col style="width: 115px;">  <!-- PLANTILLA POR SERVICIO -->
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="col-num-h sticky-col c0">#</th>
+                                    <th rowspan="2" class="sticky-col c1">PLAZA</th>
+                                    <th rowspan="2" class="wrap sticky-col c2">TIPO DE PLAZA</th>
+                                    <th rowspan="2" class="sticky-col c3">MATRÍCULA</th>
+                                    <th rowspan="2" class="sticky-col c4">NOMBRE</th>
+                                    <th rowspan="2">CATEGORÍA</th>
+                                    <th rowspan="2" class="wrap">CATEGORÍA CORTA</th>
+                                    <th rowspan="2">DESCANSOS</th>
+                                    <th rowspan="2">HORARIO</th>
+                                    <th rowspan="2">TURNO</th>
+                                    <th rowspan="2" class="wrap">FECHA DE INGRESO</th>
+                                    <th colspan="3" class="group">ANTIGÜEDAD</th>
+                                    <th colspan="8" class="group">VACACIONES</th>
+                                    <th rowspan="2">CURP</th>
+                                    <th rowspan="2">SERVICIO 1</th>
+                                    <th rowspan="2">SERVICIO 2</th>
+                                    <th rowspan="2" class="wrap">TIPO DE CONTRATACIÓN</th>
+                                    <th rowspan="2" class="col-accion">KARDEX EN BLANCO</th>
+                                    <th rowspan="2" class="col-accion">KARDEX CON VACACIONES</th>
+                                    <th rowspan="2" class="col-accion">ANECDOTARIO HORIZONTAL</th>
+                                    <th rowspan="2" class="col-accion">ANECDOTARIO VERTICAL</th>
+                                    <th rowspan="2" class="col-accion">PLANTILLA POR SERVICIO</th>
+                                </tr>
+                                <tr>
+                                    <th class="sub">AÑOS</th>
+                                    <th class="sub">QNAS.</th>
+                                    <th class="sub">DÍAS</th>
+                                    <th class="sub">R1</th>
+                                    <th class="sub">M1</th>
+                                    <th class="sub">R2</th>
+                                    <th class="sub">M2</th>
+                                    <th class="sub">R3</th>
+                                    <th class="sub">M3</th>
+                                    <th class="sub">R4</th>
+                                    <th class="sub">M4</th>
+                                </tr>
+                            </thead>
+                            <tbody id="db-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="empty-state">
+                        <i data-lucide="database"></i>
+                        <h3>Sin registros</h3>
+                        <p>Importa un archivo CSV para llenar la base de datos.</p>
+                        <p class="hint">Pulsa <b>Importar CSV</b> al final de la tabla, o arrastra el archivo sobre esta área.</p>
+                    </div>
+                </div>
+
+                <!-- PIE: importar / plantilla / exportar / limpiar + descarga masiva (uso esporádico) -->
+                <div class="toolbar-foot">
+                    <div class="toolbar-foot-row">
+                        <button class="btn btn-primary btn-foot" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
+                        <button class="btn btn-outline btn-foot" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
+                        <button class="btn btn-success btn-foot" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
+                        <button class="btn btn-danger btn-foot" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
+                        <span class="vbar"></span>
+                        <!-- Grupo de descarga masiva: rayita + leyenda + 4 botones, pegado a la derecha -->
+                        <div class="bulk-group">
+                            <span class="vbar"></span>
+                            <span class="bulk-legend"><i data-lucide="layers"></i> Descarga masiva</span>
+                            <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
+                            <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
+                            <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
+                            <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Modal de la app (confirmación / aviso) -->
+            <div id="app-modal" class="modal-overlay">
+                <div class="modal-small">
+                    <div class="modal-icon"><i data-lucide="alert-circle"></i></div>
+                    <p id="app-modal-msg"></p>
+                    <div class="modal-buttons" id="app-modal-buttons"></div>
+                </div>
+            </div>
+
+            <!-- Botón flotante para detener la descarga masiva de PDFs -->
+            <button class="bulk-stop" id="bulkStop" onclick="detenerDescargaMasiva()" title="Detener la descarga masiva de PDFs">
+                <i data-lucide="octagon-x"></i> Detener <span class="bulk-stop-count" id="bulkStopCount">0 / 0</span>
+            </button>
+        </main>
+    </div>
+
+    <script>
+        // VALIDACIÓN DE SESIÓN ACTIVA
+        if (!localStorage.getItem('usuario')) {
+            window.location.href = 'index.html';
+        }
+
+        // Configuración de Firebase (mismo proyecto que el resto de la app)
+        const firebaseConfig = {
+          apiKey: "AIzaSyBlrkgm8k0veEjLaQeiAUHMiU6TPln9HKs",
+          authDomain: "enfermeria-7e72e.firebaseapp.com",
+          projectId: "enfermeria-7e72e",
+          storageBucket: "enfermeria-7e72e.firebasestorage.app",
+          messagingSenderId: "835871995478",
+          appId: "1:835871995478:web:9f9d9bbf253a5ff047edf7",
+          measurementId: "G-0KXWK8L79Z"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+
+        // ============================================================
+        //  DEFINICIÓN DE COLUMNAS (24 datos + # de numeración)
+        //  El orden de FIELDS es el orden canónico del CSV.
+        //  categoria_corta: se llena en la página Categoría (mapeo) y
+        //  aquí se refleja automáticamente.
+        // ============================================================
+        const FIELDS = [
+            'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
+            'antig_anios','antig_quincenas','antig_dias',
+            'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
+            'curp','servicio1','servicio2','tipo_contratacion'
+        ];
+
+        const CSV_HEADER = [
+            'PLAZA','TIPO DE PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO','TURNO','FECHA DE INGRESO',
+            'AÑOS','QUINCENAS','DIAS','R1','M1','R2','M2','R3','M3','R4','M4',
+            'CURP','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION'
+        ];
+
+        const CSV_SAMPLE = [
+            '15659','A0','99360450','COLIN GALICIA WILMA PATRICIA','ENFERMERA ESPECIALISTA','ENF. ESP.','SAB-DOM','13:00-21:00','VESPERTINO','2020-01-15',
+            '6','72','0','13','2','23','3','-','-','-','-',
+            'COGA800415MDFLRN09','PEDIATRIA MEDICA','URGENCIAS','BASE'
+        ];
+
+        const STORAGE_KEY = 'baseDatosPersonal';
+        let DATA = [];
+
+        // ---- Mapeo de CATEGORÍA -> CATEGORÍA CORTA (lo edita la página categoria.html) ----
+        const CORTAS_KEY = 'categoriasCortas';
+        let CORTAS = {};
+        function loadCortas() {
+            try {
+                const raw = localStorage.getItem(CORTAS_KEY);
+                if (raw) { CORTAS = JSON.parse(raw) || {}; }
+            } catch (e) { CORTAS = {}; }
+        }
+        // Valor efectivo de la columna CATEGORÍA CORTA:
+        // primero el mapeo guardado desde la página Categoría; si no, el valor del CSV.
+        function cortaEfectiva(r) {
+            const c = CORTAS[r.categoria];
+            if (c != null && String(c).trim() !== '') return String(c);
+            return String(r.categoria_corta || '');
+        }
+
+        // ---- Catálogo de turnos (lo edita la página turno.html) ----
+        // Filtro automático por turno: al elegir matutino, vespertino,
+        // nocturno o JA, solo se ven las filas cuyo HORARIO TURNO coincide.
+        const TURNOS_KEY = 'turnosHospital';
+        const TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
+        let TURNOS = TURNOS_DEFAULT.slice();
+        function loadTurnosCatalogo() {
+            try {
+                const raw = localStorage.getItem(TURNOS_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw) || [];
+                    TURNOS = arr.map(v => String(v).trim()).filter(v => v);
+                    if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
+                }
+            } catch (e) { TURNOS = TURNOS_DEFAULT.slice(); }
+        }
+        // Llena el <select> de filtro con "Turnos" + los turnos del código turno
+        // (catálogo turnosHospital), sin vacíos ni "Sin asignar".
+        function cargarTurnos() {
+            loadTurnosCatalogo();
+            const sel = document.getElementById('filtroTurno');
+            const actual = (sel && sel.value) || 'todos';
+            const lista = TURNOS.map(t => String(t || '').trim()).filter(t => t && t.toUpperCase() !== 'SIN ASIGNAR');
+            sel.innerHTML = '<option value="todos">Turnos</option>' +
+                lista.map(t => '<option value="' + t.replace(/"/g, '&quot;') + '">' + esc(t) + '</option>').join('');
+            const existe = actual === 'todos' || lista.some(t => t.toUpperCase() === actual.toUpperCase());
+            sel.value = existe ? actual : 'todos';
+        }
+
+        // Llena el <select> de filtro con "Categorías" + las categorías cortas del
+        // código categoría (catálogo categoriasCortas) y, como respaldo, las
+        // categorías cortas presentes en la base.
+        function cargarCatCortas() {
+            const sel = document.getElementById('filtroCatCorta');
+            if (!sel) return;
+            const actual = (sel && sel.value) || 'todas';
+            const cats = [];
+            const seen = {};
+            Object.keys(CORTAS).forEach(k => {
+                const c = String(CORTAS[k] || '').trim();
+                if (c && !seen[c.toUpperCase()]) { seen[c.toUpperCase()] = true; cats.push(c); }
+            });
+            DATA.forEach(r => {
+                const c = String(cortaEfectiva(r) || '').trim();
+                if (c && !seen[c.toUpperCase()]) { seen[c.toUpperCase()] = true; cats.push(c); }
+            });
+            cats.sort((a, b) => a.localeCompare(b, 'es'));
+            sel.innerHTML = '<option value="todas">Categorías</option>' +
+                cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+            const existe = actual === 'todas' || cats.some(c => c.toUpperCase() === actual.toUpperCase());
+            sel.value = existe ? actual : 'todas';
+        }
+
+        // ---- Descansos en cascada según el turno seleccionado ----
+        // Días de la semana: clave normalizada (sin acentos) + etiqueta para mostrar.
+        const DIAS_SEMANA = [
+            { k: 'lunes', label: 'lunes' },
+            { k: 'martes', label: 'martes' },
+            { k: 'miercoles', label: 'miércoles' },
+            { k: 'jueves', label: 'jueves' },
+            { k: 'viernes', label: 'viernes' },
+            { k: 'sabado', label: 'sábado' },
+            { k: 'domingo', label: 'domingo' }
+        ];
+        const _DIA_LABEL = {}; DIAS_SEMANA.forEach(d => _DIA_LABEL[d.k] = d.label);
+        const _ABBR_DIA = { LUN: 'lunes', MAR: 'martes', MIE: 'miercoles', JUE: 'jueves', VIE: 'viernes', VIER: 'viernes', SAB: 'sabado', DOM: 'domingo' };
+        const _FULL_DIA = { LUNES: 'lunes', MARTES: 'martes', MIERCOLES: 'miercoles', JUEVES: 'jueves', VIERNES: 'viernes', SABADO: 'sabado', DOMINGO: 'domingo' };
+        function _normDia(tok) {
+            const u = String(tok || '').toUpperCase().replace(/Á/g, 'A').replace(/É/g, 'E').replace(/Í/g, 'I').replace(/Ó/g, 'O').replace(/Ú/g, 'U').trim();
+            if (_ABBR_DIA[u]) return _ABBR_DIA[u];
+            if (_FULL_DIA[u]) return _FULL_DIA[u];
+            return null;
+        }
+        // Expande un par de días como rango: "LUN-VIER" -> lunes a viernes;
+        // "SAB-DOM" -> sábado y domingo; "DOM-LUN" -> domingo y lunes (da la vuelta).
+        function _rangoDias(a, b) {
+            const ORDEN = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+            const i = ORDEN.indexOf(a), j = ORDEN.indexOf(b);
+            if (i === -1 || j === -1) return [];
+            const out = [ORDEN[i]];
+            let k = i;
+            while (k !== j && out.length < 7) { k = (k + 1) % 7; out.push(ORDEN[k]); }
+            return out;
+        }
+        // Convierte el campo descansos (p.ej. "SAB-DOM", "LUN-VIER" o "LUNES") en una
+        // lista de claves de día; un par de días se expande como rango.
+        function parseDescansosADias(str) {
+            const toks = [];
+            String(str || '').split(/[-,;/\s]+/).forEach(tok => { const d = _normDia(tok); if (d && toks.indexOf(d) === -1) toks.push(d); });
+            if (toks.length === 2) return _rangoDias(toks[0], toks[1]);
+            return toks;
+        }
+        // ¿La fila cumple el descanso seleccionado? Un día suelto basta que esté
+        // incluido en el descanso de la fila; un par/rango del catálogo debe estar
+        // contenido completo. Si el valor no se reconoce como días, coincidencia exacta.
+        function filaCumpleDescanso(descRow, valorSel) {
+            if (valorSel === 'todos') return true;
+            const diasSel = parseDescansosADias(valorSel);
+            if (!diasSel.length) return String(descRow || '').trim().toUpperCase() === String(valorSel).trim().toUpperCase();
+            const diasRow = parseDescansosADias(descRow);
+            return diasSel.every(d => diasRow.indexOf(d) !== -1);
+        }
+        // Llena el <select> de descansos: siempre con los descansos del código
+        // descansos (catálogo descansosHospital), sin importar el turno que
+        // esté elegido en el filtro.
+        function cargarDescansos() {
+            const sel = document.getElementById('filtroDescanso');
+            if (!sel) return;
+            const actual = (sel && sel.value) || 'todos';
+            const lista = loadCatalogoArr(DESCANSOS_KEY)
+                .map(d => String(d || '').trim())
+                .filter(d => d && d.toUpperCase() !== 'SIN ASIGNAR');
+            sel.innerHTML = '<option value="todos">Descansos</option>' +
+                lista.map(v => '<option value="' + esc(v) + '">' + esc(_DIA_LABEL[v] || v) + '</option>').join('');
+            const coincide = lista.filter(v => String(v).toUpperCase() === String(actual).toUpperCase());
+            sel.value = (actual === 'todos' || coincide.length) ? (coincide[0] || 'todos') : 'todos';
+        }
+
+        // ---- Listas desplegables propias para los filtros con ícono ----
+        // El <select> queda oculto y sigue siendo la fuente de datos y el canal
+        // de eventos de la app (value, change, disabled). Así la casilla
+        // completa (ícono, palabra y flechita) abre la lista, que se ve como
+        // una casilla más grande con contorno gris.
+        function initSelectIconos() {
+            const wraps = Array.from(document.querySelectorAll('.select-icon'));
+            function cerrar(w) { w.classList.remove('abierta'); w.setAttribute('aria-expanded', 'false'); }
+            function abrir(w) {
+                if (w.classList.contains('si-off')) return;
+                wraps.forEach(o => { if (o !== w) cerrar(o); });
+                w.classList.add('abierta');
+                w.setAttribute('aria-expanded', 'true');
+            }
+            function elegir(w, sel, val) {
+                cerrar(w);
+                if (sel.value !== val) {
+                    sel.value = val;
+                    sel.dispatchEvent(new Event('input', { bubbles: true }));
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                // Refresco inmediato de la casilla (la etiqueta no depende de
+                // que render reconstruya las opciones del select).
+                refrescar(w);
+            }
+            function marcar(items, i) {
+                items.forEach((it, k) => it.classList.toggle('si-act', k === i));
+                if (items[i]) items[i].scrollIntoView({ block: 'nearest' });
+            }
+            function refrescar(w) {
+                const sel = w.querySelector('select');
+                const popup = w.querySelector('.si-popup');
+                const label = w.querySelector('.si-label');
+                const opt = sel.selectedOptions[0] || sel.options[0];
+                label.textContent = opt ? opt.textContent : '';
+                popup.innerHTML = '';
+                Array.from(sel.options).forEach(o => {
+                    const item = document.createElement('div');
+                    item.className = 'si-item' + (o.selected ? ' sel' : '');
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('data-v', o.value);
+                    item.textContent = o.textContent;
+                    item.addEventListener('click', ev => {
+                        ev.stopPropagation();
+                        elegir(w, sel, o.value);
+                    });
+                    popup.appendChild(item);
+                });
+                w.classList.toggle('si-off', !!sel.disabled);
+            }
+            wraps.forEach(w => {
+                const sel = w.querySelector('select');
+                w.setAttribute('tabindex', '0');
+                w.setAttribute('role', 'button');
+                w.setAttribute('aria-haspopup', 'listbox');
+                w.setAttribute('aria-expanded', 'false');
+                // Clic en cualquier parte de la casilla (ícono, palabra o
+                // flechita) abre o cierra la lista.
+                w.addEventListener('click', () => { if (w.classList.contains('abierta')) cerrar(w); else abrir(w); });
+                w.addEventListener('keydown', ev => {
+                    if (w.classList.contains('si-off')) return;
+                    const items = Array.from(w.querySelectorAll('.si-popup .si-item'));
+                    const abierto = w.classList.contains('abierta');
+                    const selIdx = items.findIndex(it => it.classList.contains('sel'));
+                    if (ev.key === 'Escape') { if (abierto) { ev.preventDefault(); cerrar(w); } return; }
+                    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+                        ev.preventDefault();
+                        if (!abierto) { abrir(w); marcar(items, Math.max(selIdx, 0)); return; }
+                        const act = items.findIndex(it => it.classList.contains('si-act'));
+                        marcar(items, Math.min(items.length - 1, Math.max(0, act + (ev.key === 'ArrowDown' ? 1 : -1))));
+                        return;
+                    }
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        if (!abierto) { abrir(w); marcar(items, Math.max(selIdx, 0)); return; }
+                        const act = items.findIndex(it => it.classList.contains('si-act'));
+                        if (act >= 0) elegir(w, sel, items[act].getAttribute('data-v'));
+                    }
+                });
+                // Si se repueblan las opciones (render) o se bloquea el filtro
+                // (edición), la casilla y la lista se reconstruyen solas.
+                new MutationObserver(() => refrescar(w)).observe(sel, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+                refrescar(w);
+            });
+            // Clic fuera de una casilla abierta la cierra.
+            document.addEventListener('click', ev => {
+                wraps.forEach(w => { if (w.classList.contains('abierta') && !w.contains(ev.target)) cerrar(w); });
+            });
+        }
+
+        // ---- Catálogos para los dropdowns de edición ----
+        // Se cargan de localStorage (instantáneo) y se respaldan en Firebase
+        // (configuracion/<doc>) como el resto de la app.
+        const DESCANSOS_KEY = 'descansosHospital';
+        const TIPOS_PLAZA_KEY = 'tiposPlazaHospital';
+        const CONTRATACIONES_KEY = 'contratacionesHospital';
+        const SERVICIOS_KEY = 'serviciosHospital';
+        let DESCANSOS = [], TIPOS_PLAZA = [], CONTRATACIONES = [], SERVICIOS = [], ROL_OPTS = [], MARCA_OPTS = [];
+        function loadCatalogoArr(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function loadCatalogos() {
+            DESCANSOS = loadCatalogoArr(DESCANSOS_KEY);
+            TIPOS_PLAZA = loadCatalogoArr(TIPOS_PLAZA_KEY);
+            CONTRATACIONES = loadCatalogoArr(CONTRATACIONES_KEY);
+            SERVICIOS = loadCatalogoArr(SERVICIOS_KEY);
+        }
+        // Valores distintos presentes en la BD para un campo (enriquece los dropdowns)
+        function distinctField(f) {
+            const seen = {}, out = [];
+            DATA.forEach(r => { const v = String(r[f] == null ? '' : r[f]).trim(); if (v && !seen[v.toUpperCase()]) { seen[v.toUpperCase()] = true; out.push(v); } });
+            return out;
+        }
+        // Opciones de un dropdown = catálogo del módulo + valores de la BD, sin duplicados.
+        function opcionesCampo(f) {
+            let base = [];
+            if (f === 'categoria') base = Object.keys(CORTAS);
+            else if (f === 'categoria_corta') base = Object.keys(CORTAS).map(k => CORTAS[k]).filter(v => v != null && String(v).trim() !== '');
+            else if (f === 'descansos') base = DESCANSOS.slice();
+            else if (f === 'turno') base = TURNOS.slice();
+            else if (f === 'tipo_plaza') base = TIPOS_PLAZA.filter(v => v && String(v).trim() !== '');
+            else if (f === 'tipo_contratacion') base = CONTRATACIONES.filter(v => v && String(v).trim() !== '');
+            else if (f === 'servicio1' || f === 'servicio2') base = SERVICIOS.slice();
+            else if (f === 'vac_r1' || f === 'vac_r2' || f === 'vac_r3' || f === 'vac_r4') base = ROL_OPTS.slice();
+            else if (f === 'vac_m1' || f === 'vac_m2' || f === 'vac_m3' || f === 'vac_m4') base = MARCA_OPTS.slice();
+            const todos = base.concat(distinctField(f));
+            const seen = {}, out = [];
+            todos.forEach(v => { const t = String(v).trim(); if (t && !seen[t.toUpperCase()]) { seen[t.toUpperCase()] = true; out.push(t); } });
+            return out;
+        }
+
+        // ---- Utilidades ----
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+        function csvEscape(v) {
+            v = String(v == null ? '' : v);
+            if (/[",\n\r]/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+            return v;
+        }
+        function cellClass(f) {
+            if (f === 'nombre') return 'text-left sticky-col c4';
+            if (f === 'matricula') return 'sticky-col c3';
+            if (f === 'tipo_plaza') return 'wrap-cell sticky-col c2';
+            if (f === 'plaza') return 'sticky-col c1';
+            if (f.indexOf('vac_') === 0) return 'vac-cell';
+            if (f === 'curp') return '';
+            if (f === 'categoria_corta') return 'wrap-cell';
+            return '';
+        }
+
+        // ---- Parser CSV (RFC 4180): comas, comillas, saltos dentro de comillas ----
+        function parseCSV(text) {
+            const rows = [];
+            let row = [], field = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i], n = text[i + 1];
+                if (inQuotes) {
+                    if (c === '"' && n === '"') { field += '"'; i++; }
+                    else if (c === '"') { inQuotes = false; }
+                    else { field += c; }
+                } else {
+                    if (c === '"') { inQuotes = true; }
+                    else if (c === ',') { row.push(field); field = ''; }
+                    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+                    else if (c === '\r') { /* ignora */ }
+                    else { field += c; }
+                }
+            }
+            if (field.length || row.length) { row.push(field); rows.push(row); }
+            // descarta filas totalmente vacías
+            return rows.filter(r => r.length > 1 || (r.length === 1 && r[0].trim() !== ''));
+        }
+
+        function isHeaderRow(row) {
+            if (!row || !row.length) return false;
+            const c0 = String(row[0] || '').trim().toLowerCase();
+            const c2 = String(row[2] || '').trim().toLowerCase();
+            return c0 === 'plaza' || c0 === '#' || (c0.indexOf('plaza') >= 0 && c2.indexOf('nombre') >= 0);
+        }
+
+        // ---- Importar CSV ----
+        function importCSVFile(file) {
+            if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de importar.'); return; }
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const text = e.target.result;
+                    const rows = parseCSV(text);
+                    let startIdx = 0;
+                    if (rows.length && isHeaderRow(rows[0])) startIdx = 1;
+                    const data = [];
+                    for (let i = startIdx; i < rows.length; i++) {
+                        const row = rows[i];
+                        if (!row || row.every(c => String(c).trim() === '')) continue;
+                        const obj = {};
+                        FIELDS.forEach((f, j) => { obj[f] = String(row[j] != null ? row[j] : '').trim(); });
+                        obj.__num = data.length + 1;
+                        data.push(obj);
+                    }
+                    DATA = data;
+                    saveLocal();
+                    saveCloud();
+                    document.getElementById('searchInput').value = '';
+                    render();
+                    lucide.createIcons();
+                    appAlert('Se importaron ' + data.length + ' registros correctamente.');
+                } catch (err) {
+                    console.error(err);
+                    appAlert('No se pudo leer el CSV. Verifica que esté en UTF-8 y delimitado por comas.\n\nDetalle: ' + err.message);
+                }
+            };
+            reader.onerror = () => appAlert('Error al leer el archivo.');
+            reader.readAsText(file, 'utf-8');
+        }
+
+        // ---- Editar / Agregar / Eliminar (por fila, sin mover el resto de la BD) ----
+        // Solo se edita UNA fila a la vez (editingRowIdx). El resto de la base
+        // permanece intacto y en su posición original: nunca se reordena ni se
+        // vuelve editable, así el contenido existente no se "mueve".
+        let editingRowIdx = null;     // índice en DATA de la fila en edición (null = ninguna)
+        let addingNew = false;        // true si la fila en edición es un registro nuevo (cancelar la quita)
+        let modoSeleccion = null;     // 'editar' | 'eliminar' | null (modo selección de fila)
+        // Columnas editables con lista desplegable (select) tomada del módulo correspondiente.
+        const DROP_FIELDS = ['categoria','categoria_corta','descansos','turno','tipo_plaza','tipo_contratacion','servicio1','servicio2','vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4'];
+        // Columnas sin módulo dedicado: combobox (input + datalist) con sugerencias de la BD.
+        const DATALIST_FIELDS = ['horario'];
+        const EDIT_ICON = '<i data-lucide="pencil"></i> Editar';
+        const SAVE_ICON = '<i data-lucide="save"></i> Guardar';
+
+        // HTML de una celda editable según el campo.
+        function cellEditHTML(r, f, idx) {
+            const val = String(r[f] == null ? '' : r[f]);
+            const valEsc = esc(val);
+            if (DROP_FIELDS.indexOf(f) >= 0) {
+                const opts = opcionesCampo(f);
+                // Para categoría corta, el valor efectivo es el del mapeo (cortaEfectiva).
+                const cur = (f === 'categoria_corta') ? cortaEfectiva(r) : val;
+                let optHtml = '', curInOpts = false;
+                opts.forEach(o => {
+                    const sel = String(o) === String(cur);
+                    if (sel) curInOpts = true;
+                    optHtml += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+                });
+                // Asegurar que el valor actual siempre esté visible aunque no esté en el catálogo.
+                const extra = (!curInOpts && String(cur) !== '') ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' : '';
+                return '<select class="cell-select" data-idx="' + idx + '" data-field="' + f + '">' + extra + optHtml + '</select>';
+            }
+            if (DATALIST_FIELDS.indexOf(f) >= 0) {
+                return '<input class="cell-input" list="dl-' + f + '" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
+            }
+            return '<input class="cell-input" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
+        }
+
+        // Duplicados: impide agregar/guardar si plaza, matrícula o nombre ya existen.
+        function hayDuplicado(r, exceptIdx) {
+            const pl = String(r.plaza || '').trim().toUpperCase();
+            const mt = String(r.matricula || '').trim().toUpperCase();
+            const nm = String(r.nombre || '').trim().toUpperCase();
+            for (let i = 0; i < DATA.length; i++) {
+                if (i === exceptIdx) continue;
+                const o = DATA[i];
+                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return 'plaza';
+                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return 'matrícula';
+                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return 'nombre';
+            }
+            return null;
+        }
+        // Recolecta los cambios de la fila en edición y la guarda (validando duplicados).
+        function guardarFila() {
+            const idx = editingRowIdx;
+            if (idx == null || !DATA[idx]) return;
+            // Copia temporal: no toca DATA hasta pasar la validación de duplicados.
+            const temp = Object.assign({}, DATA[idx]);
+            document.querySelectorAll('#db-tbody .cell-input[data-idx="' + idx + '"], #db-tbody .cell-select[data-idx="' + idx + '"]').forEach(el => {
+                temp[el.dataset.field] = el.value;
+            });
+            const dup = hayDuplicado(temp, idx);
+            if (dup) { appAlert('No se puede guardar: ya existe un trabajador con esa ' + dup + '.'); return; }
+            DATA[idx] = temp;
+            saveLocal(); saveCloud();
+            addingNew = false; editingRowIdx = null;
+            render();
+            const counter = document.getElementById('result-count');
+            if (counter) counter.innerHTML = '<b>Cambios guardados</b> correctamente en la base de datos.';
+        }
+        // Cancela la edición (si era una fila nueva, la quita de la base).
+        function cancelarFila() {
+            const idx = editingRowIdx;
+            if (idx != null && addingNew && DATA[idx]) {
+                DATA.splice(idx, 1);
+                saveLocal(); saveCloud();
+            }
+            addingNew = false; editingRowIdx = null;
+            render();
+        }
+        // Maneja el clic en una fila según el modo de selección activo.
+        function seleccionarFila(idx) {
+            if (idx == null || !DATA[idx]) return;
+            if (modoSeleccion === 'editar') {
+                modoSeleccion = null;
+                editingRowIdx = idx; addingNew = false;
+                render();
+                const inp = document.querySelector('#db-tbody tr[data-idx="' + idx + '"] input.cell-input[data-field="plaza"]');
+                if (inp) inp.focus();
+            } else if (modoSeleccion === 'eliminar') {
+                eliminarTrabajadorIdx(idx);
+            }
+        }
+        // Banner de acción: mensaje + (opcional) botones Guardar/Cancelar.
+        // Banner de acción: siempre en tono rojo. modo 'edicion' muestra Guardar + Cancelar;
+        // modo 'select' (selección de fila) muestra solo Cancelar.
+        function mostrarBanner(msg, modo) {
+            const b = document.getElementById('banner-accion');
+            if (!b) return;
+            document.getElementById('banner-msg').textContent = msg;
+            const btns = document.getElementById('banner-btns');
+            btns.innerHTML = '';
+            if (modo === 'edicion') {
+                const g = document.createElement('button'); g.className = 'banner-btn btn-guardar'; g.textContent = 'Guardar'; g.onclick = guardarFila;
+                btns.appendChild(g);
+            }
+            const c = document.createElement('button'); c.className = 'banner-btn btn-cancelar'; c.textContent = 'Cancelar'; c.onclick = cancelarModo;
+            btns.appendChild(c);
+            b.classList.add('show');
+        }
+        // Cancelar del banner: sale del modo selección o cancela la edición en curso.
+        function cancelarModo() {
+            if (editingRowIdx != null) { cancelarFila(); return; }
+            modoSeleccion = null;
+            render();
+        }
+        function ocultarBanner() {
+            const b = document.getElementById('banner-accion'); if (b) b.classList.remove('show');
+        }
+        // Borra la barra de búsqueda y los filtros de Turnos / Categorías / Descansos.
+        function borrarFiltros() {
+            if (editingRowIdx != null || modoSeleccion) { appAlert('Termina o cancela la acción en curso antes de borrar los filtros.'); return; }
+            const s = document.getElementById('searchInput'); if (s) s.value = '';
+            const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
+            const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
+            const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
+            render();
+        }
+
+        // ---- Modal de la app (reemplaza confirm/alert nativos) ----
+        function appModal(msg, buttons) {
+            const m = document.getElementById('app-modal');
+            document.getElementById('app-modal-msg').textContent = msg;
+            const bw = document.getElementById('app-modal-buttons');
+            bw.innerHTML = '';
+            buttons.forEach(b => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-modal ' + (b.cls || 'btn-ok');
+                btn.textContent = b.label;
+                btn.onclick = () => { m.classList.remove('show'); if (b.onClick) b.onClick(); };
+                bw.appendChild(btn);
+            });
+            m.classList.add('show');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+        function appConfirm(msg, onYes) {
+            appModal(msg, [
+                { label: 'No, cancelar', cls: 'btn-no' },
+                { label: 'Sí, continuar', cls: 'btn-yes', onClick: onYes }
+            ]);
+        }
+        function appAlert(msg, onOk) {
+            appModal(msg, [{ label: 'Aceptar', cls: 'btn-ok', onClick: onOk }]);
+        }
+
+        // ---- Editar: pide seleccionar la fila y luego la edita en línea. ----
+        function toggleEditar() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!DATA.length) { appAlert('No hay registros para editar. Importa un CSV primero.'); return; }
+            modoSeleccion = (modoSeleccion === 'editar') ? null : 'editar';
+            render();
+        }
+
+        // ---- Agregar: añade una fila al final, la muestra y la deja lista para capturar. ----
+        function agregarTrabajador() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
+            const s = document.getElementById('searchInput'); if (s) s.value = '';
+            const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
+            const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
+            const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
+            modoSeleccion = null;
+            const vacio = {};
+            FIELDS.forEach(f => { vacio[f] = ''; });
+            DATA.push(vacio);
+            editingRowIdx = DATA.length - 1;
+            addingNew = true;
+            render();
+            // Llevar la tabla hasta el final para que se vea la fila agregada.
+            const scroll = document.querySelector('.table-scroll');
+            if (scroll) scroll.scrollTop = scroll.scrollHeight;
+            const filas = document.querySelectorAll('#db-tbody tr');
+            if (filas.length) { const inp = filas[filas.length - 1].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
+        }
+
+        // ---- Eliminar: pide seleccionar la fila y confirma con un submenú. ----
+        function toggleEliminar() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!DATA.length) { appAlert('No hay registros para eliminar.'); return; }
+            modoSeleccion = (modoSeleccion === 'eliminar') ? null : 'eliminar';
+            render();
+        }
+        function eliminarTrabajadorIdx(idx) {
+            if (idx == null || !DATA[idx]) return;
+            const r = DATA[idx];
+            const desc = String(r.nombre || r.matricula || r.plaza || ('registro #' + (idx + 1)));
+            appConfirm('¿Eliminar a "' + desc + '" de la base de datos?', () => {
+                DATA.splice(idx, 1);
+                saveLocal(); saveCloud();
+                modoSeleccion = null;
+                render();
+                const counter = document.getElementById('result-count');
+                if (counter) counter.innerHTML = '<b>Trabajador eliminado.</b> Quedan ' + DATA.length + ' registro(s).';
+            });
+        }
+
+        // HTML del <datalist> de horarios (sugerencias de los valores ya en la BD).
+        function horarioDatalistHTML() {
+            const opts = distinctField('horario');
+            return '<datalist id="dl-horario">' + opts.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>';
+        }
+
+        // ---- Etiquetas de descansos (1 a 15) + vacantes ----
+        // Cada etiqueta cuenta a los trabajadores que se ven en la tabla (con
+        // los filtros aplicados) con ese descanso. La última cuenta las plazas
+        // vacantes: registros sin matrícula ni nombre, que por lo tanto
+        // tampoco tienen descanso. Van en una rejilla de 8 columnas: ocho
+        // etiquetas arriba y ocho abajo.
+        const DESC_ETIQUETAS = [
+            { n: 1,  dias: 'DOM-LUN' },   { n: 2,  dias: 'LUN-MAR' },   { n: 3,  dias: 'MAR-MIE' },   { n: 4,  dias: 'MIE-JUE' },
+            { n: 5,  dias: 'JUE-VIE' },   { n: 6,  dias: 'VIE-SAB' },   { n: 7,  dias: 'SAB-DOM' },   { n: 8,  dias: 'LUN A VIER' },
+            { n: 9,  dias: 'LUNES' },     { n: 10, dias: 'MARTES' },    { n: 11, dias: 'MIERCOLES' }, { n: 12, dias: 'JUEVES' },
+            { n: 13, dias: 'VIERNES' },   { n: 14, dias: 'SABADO' },    { n: 15, dias: 'DOMINGO' }
+        ];
+        function construirDescChips() {
+            const cont = document.getElementById('descChips');
+            if (!cont) return;
+            let html = '';
+            DESC_ETIQUETAS.forEach(o => {
+                html += '<span class="dchip"><span class="dchip-label">' + o.dias + '</span><span class="dchip-count" id="dcount-' + o.n + '">0</span></span>';
+            });
+            html += '<span class="dchip vac"><span class="dchip-label">VACANTES</span><span class="dchip-count" id="dcount-vac">0</span></span>';
+            cont.innerHTML = html;
+        }
+        function actualizarDescChips(list) {
+            const counts = {};
+            let vacantes = 0;
+            // Llave por conjunto de días: "LUN-MAR" y "MAR-LUN" son el mismo descanso.
+            const llaveDias = dias => dias.slice().sort().join(',');
+            const conjuntos = {};
+            DESC_ETIQUETAS.forEach(o => { conjuntos[llaveDias(parseDescansosADias(o.dias))] = o.n; });
+            list.forEach(r => {
+                const sinMatricula = !String(r.matricula == null ? '' : r.matricula).trim();
+                const sinNombre = !String(r.nombre == null ? '' : r.nombre).trim();
+                if (sinMatricula && sinNombre) { vacantes++; return; } // plaza vacante
+                const d = String(r.descansos == null ? '' : r.descansos).trim();
+                if (!d) return;
+                if (/^\d+$/.test(d)) { // descanso guardado por número
+                    const k = parseInt(d, 10);
+                    if (k >= 1 && k <= DESC_ETIQUETAS.length) counts[k] = (counts[k] || 0) + 1;
+                    return;
+                }
+                // Descanso guardado por días: cuenta en la etiqueta con el mismo
+                // conjunto de días (LUN y LUNES son lo mismo; "LUN-VIER" cae en 8).
+                const n = conjuntos[llaveDias(parseDescansosADias(d))];
+                if (n) counts[n] = (counts[n] || 0) + 1;
+            });
+            DESC_ETIQUETAS.forEach(o => {
+                const el = document.getElementById('dcount-' + o.n);
+                if (el) el.textContent = String(counts[o.n] || 0);
+            });
+            const v = document.getElementById('dcount-vac');
+            if (v) v.textContent = String(vacantes);
+        }
+
+        // ---- Render de la tabla ----
+        function render() {
+            cargarTurnos();
+            cargarCatCortas();
+            cargarDescansos();
+            const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
+            const catCorta = (document.getElementById('filtroCatCorta') || {}).value || 'todas';
+            const descanso = (document.getElementById('filtroDescanso') || {}).value || 'todos';
+            const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
+            const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
+            const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => filaCumpleDescanso(r.descansos, descanso));
+            const list = q ? porDesc.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porDesc;
+            actualizarDescChips(list);
+            const tbody = document.getElementById('db-tbody');
+            const empty = document.getElementById('empty-state');
+            const counter = document.getElementById('result-count');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                empty.style.display = '';
+                if (DATA.length === 0) {
+                    counter.innerHTML = 'No hay registros. Importa un archivo CSV para empezar.';
+                } else {
+                    counter.innerHTML = 'Sin resultados para "<b>' + esc(document.getElementById('searchInput').value) + '</b>".';
+                }
+                return;
+            }
+            empty.style.display = 'none';
+
+            const html = list.map((r, i) => {
+                const idx = DATA.indexOf(r);
+                const enEdicion = (idx === editingRowIdx);
+                const cells = FIELDS.map(f => '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(f === 'categoria_corta' ? cortaEfectiva(r) : r[f])) + '</td>').join('');
+                return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + accionesHTML(idx) + '</tr>';
+            }).join('');
+            tbody.innerHTML = html;
+            if (editingRowIdx != null) {
+                // Datalist de horarios (sugerencias de los valores ya en la BD).
+                let dl = document.getElementById('dl-horario');
+                if (!dl) { dl = document.createElement('datalist'); dl.id = 'dl-horario'; document.body.appendChild(dl); }
+                dl.innerHTML = distinctField('horario').map(o => '<option value="' + esc(o) + '">').join('');
+                // Al cambiar la categoría, autocompletar la categoría corta con el mapeo
+                // guardado en categoria.html (solo en la fila en edición).
+                tbody.querySelectorAll('select.cell-select[data-field="categoria"]').forEach(sel => {
+                    sel.addEventListener('change', () => {
+                        const idx = parseInt(sel.dataset.idx, 10);
+                        const corta = CORTAS[sel.value] != null ? String(CORTAS[sel.value]) : '';
+                        const rowCorta = tbody.querySelector('select.cell-select[data-field="categoria_corta"][data-idx="' + idx + '"]');
+                        if (rowCorta && corta) { rowCorta.value = corta; }
+                    });
+                });
+            }
+            // Modo selección: marcar la tabla y el tipo (editar / eliminar).
+            const tbl = document.querySelector('table.db-table');
+            if (tbl) {
+                const sel = (modoSeleccion === 'editar' || modoSeleccion === 'eliminar');
+                tbl.classList.toggle('seleccionando', sel);
+                tbl.classList.toggle('seleccionando-eliminar', modoSeleccion === 'eliminar');
+            }
+            // Banner de acción según el estado (todos en tono rojo).
+            if (editingRowIdx != null) {
+                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
+            } else if (modoSeleccion === 'editar') {
+                mostrarBanner('Selecciona la fila que deseas editar.', 'select');
+            } else if (modoSeleccion === 'eliminar') {
+                mostrarBanner('Selecciona la fila que deseas eliminar.', 'select');
+            } else {
+                ocultarBanner();
+            }
+            // Durante edición / selección, bloquear filtros y búsqueda para no perder la fila.
+            const enAccion = (editingRowIdx != null || modoSeleccion != null);
+            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+
+            const total = DATA.length, shown = list.length;
+            counter.innerHTML = q
+                ? 'Mostrando <b>' + shown + '</b> de <b>' + total + '</b> registros.'
+                : '<b>' + total + '</b> registros en la base de datos.';
+        }
+
+        // ---- Descargas CSV (con BOM UTF-8 para Excel) ----
+        function downloadCSV(filename, rows) {
+            const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+            document.body.removeChild(a); URL.revokeObjectURL(url);
+        }
+        function downloadTemplate() { downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
+        function exportCSV() {
+            if (!DATA.length) { appAlert('No hay datos para exportar.'); return; }
+            const rows = [CSV_HEADER].concat(DATA.map(r => FIELDS.map(f => f === 'categoria_corta' ? cortaEfectiva(r) : r[f])));
+            downloadCSV('base_de_datos_personal.csv', rows);
+        }
+
+        // ---- Limpiar ----
+        function clearData() {
+            if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
+            if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
+            appConfirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.', () => {
+                DATA = []; saveLocal(); saveCloud();
+                document.getElementById('searchInput').value = '';
+                render();
+            });
+        }
+
+        // ---- Persistencia local ----
+        function saveLocal() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+        }
+        function loadLocal() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) { DATA = JSON.parse(raw) || []; }
+                // Migración: separar el antiguo campo "horario_turno" en "horario" + "turno"
+                DATA.forEach(r => {
+                    if (r.horario_turno !== undefined && r.turno === undefined) {
+                        r.turno = r.horario_turno;
+                        r.horario = r.horario || '';
+                        delete r.horario_turno;
+                    }
+                });
+            } catch (e) { DATA = []; }
+        }
+
+        // ---- Respaldo en Firebase (sincronización entre equipos) ----
+        // La base de datos del personal se guarda también en la nube para
+        // poder verla desde cualquier computadora con la sesión iniciada.
+        function saveCloud() {
+            try {
+                db.collection('configuracion').doc('baseDatosPersonal')
+                    .set({ personal: DATA })
+                    .catch(e => console.warn('No se pudo respaldar la base de datos en Firebase', e));
+            } catch (e) { console.warn('saveCloud', e); }
+        }
+
+        // ============================================================
+        //  INICIALIZACIÓN
+        // ============================================================
+        // Uniformiza anchos de botones de la toolbar:
+        //  - Grupo izquierdo (.btn): mismo ancho que el botón "Kardex en blanco".
+        //  - Grupo derecho (.btn-bulk): mismo ancho que el botón más ancho del grupo
+        //    (≈ "Anecdotario horizontal"), para que los 4 queden idénticos.
+        // Se mide en tiempo de ejecución para ser robusto ante la fuente Inter.
+        function uniformizarBotonesToolbar() {
+            const medir = el => {
+                const prev = el.style.minWidth;
+                el.style.minWidth = '0';
+                const w = el.offsetWidth;
+                el.style.minWidth = prev;
+                return w;
+            };
+            // Grupo de la fila de búsqueda (Borrar filtros, Turnos, Categorías,
+            // Descansos, Editar, Agregar, Eliminar): mismo ancho, limitado para
+            // que la búsqueda y los 7 controles quepan en un solo renglón.
+            const accion = Array.from(document.querySelectorAll('.btn-acc-tb'));
+            if (accion.length) {
+                let w = Math.max.apply(null, accion.map(medir));
+                const tb = document.getElementById('toolbar');
+                const search = tb ? tb.querySelector('.search-wrap') : null;
+                if (tb && search && accion.length > 1) {
+                    const cs = getComputedStyle(tb);
+                    const interior = tb.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+                    const searchMin = parseFloat(getComputedStyle(search).minWidth) || 100;
+                    const gaps = (accion.length - 1) * 6 + 12; // gaps entre controles + gap tras la búsqueda
+                    const cap = Math.floor((interior - searchMin - 4 - gaps) / accion.length);
+                    if (cap > 0 && cap < w) w = Math.max(cap, 112);
+                }
+                if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px');
+            }
+            // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
+            const foot = Array.from(document.querySelectorAll('.toolbar-foot .btn-foot'));
+            if (foot.length) { const w = Math.max.apply(null, foot.map(medir)); if (w > 0) foot.forEach(b => b.style.minWidth = w + 'px'); }
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            // Menú lateral
+            fetch('menu.html').then(res => res.text()).then(html => {
+                document.getElementById('sidebar').innerHTML = html;
+                lucide.createIcons();
+                const link = document.getElementById('link-base-datos');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Etiquetas de descansos + vacantes: se construyen una vez y sus
+            // contadores se actualizan en cada render() de la tabla.
+            construirDescChips();
+
+            // Cargar datos guardados, mapeo de categorías cortas y catálogo de turnos
+            loadCortas();
+            cargarTurnos();
+            cargarDescansos();
+            loadCatalogos();
+            loadLocal();
+            render();
+            initSelectIconos();
+            lucide.createIcons();
+            uniformizarBotonesToolbar();
+
+            // Sincronización con Firebase: si la nube tiene datos, manda sobre lo local.
+            // Así la base de datos del personal se ve desde cualquier computadora con la
+            // sesión iniciada, y los catálogos de los dropdowns (categorías, turnos,
+            // descansos, tipos de plaza/contratación, servicios, rol y marca) también se
+            // respaldan para que los filtros y listas no queden vacíos en una máquina nueva.
+            const fsCfg = db.collection('configuracion');
+            Promise.all([
+                fsCfg.doc('baseDatosPersonal').get(),
+                fsCfg.doc('categorias').get(),
+                fsCfg.doc('turnos').get(),
+                fsCfg.doc('descansos').get(),
+                fsCfg.doc('tiposPlaza').get(),
+                fsCfg.doc('contrataciones').get(),
+                fsCfg.doc('servicios').get(),
+                fsCfg.doc('rol').get(),
+                fsCfg.doc('marca').get()
+            ]).then(docs => {
+                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar] = docs;
+                // Catálogos de los dropdowns
+                if (dCat.exists && dCat.data() && dCat.data().mapa) {
+                    CORTAS = dCat.data().mapa || {};
+                    try { localStorage.setItem(CORTAS_KEY, JSON.stringify(CORTAS)); } catch (e) {}
+                }
+                if (dTurn.exists && Array.isArray(dTurn.data().turnos)) {
+                    const arr = dTurn.data().turnos || [];
+                    TURNOS = arr.map(v => String(v).trim()).filter(v => v);
+                    if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
+                    try { localStorage.setItem(TURNOS_KEY, JSON.stringify(TURNOS)); } catch (e) {}
+                    cargarTurnos();
+                    cargarDescansos();
+                }
+                if (dDesc.exists && Array.isArray(dDesc.data().descansos)) {
+                    DESCANSOS = dDesc.data().descansos.slice();
+                    try { localStorage.setItem(DESCANSOS_KEY, JSON.stringify(DESCANSOS)); } catch (e) {}
+                }
+                if (dTpl.exists && Array.isArray(dTpl.data().tiposPlaza)) {
+                    TIPOS_PLAZA = dTpl.data().tiposPlaza.slice();
+                    try { localStorage.setItem(TIPOS_PLAZA_KEY, JSON.stringify(TIPOS_PLAZA)); } catch (e) {}
+                }
+                if (dCont.exists && Array.isArray(dCont.data().contrataciones)) {
+                    CONTRATACIONES = dCont.data().contrataciones.slice();
+                    try { localStorage.setItem(CONTRATACIONES_KEY, JSON.stringify(CONTRATACIONES)); } catch (e) {}
+                }
+                if (dServ.exists && Array.isArray(dServ.data().servicios)) {
+                    SERVICIOS = dServ.data().servicios.slice();
+                    try { localStorage.setItem(SERVICIOS_KEY, JSON.stringify(SERVICIOS)); } catch (e) {}
+                }
+                if (dRol.exists && Array.isArray(dRol.data().fechas)) {
+                    ROL_OPTS = dRol.data().fechas.map(v => String(v == null ? '' : v)).filter(v => v);
+                }
+                if (dMar.exists && Array.isArray(dMar.data().datos)) {
+                    MARCA_OPTS = dMar.data().datos.map(o => o && o.marca != null ? String(o.marca) : '').filter(v => v);
+                }
+                // Base de datos del personal
+                if (dPers.exists && dPers.data() && Array.isArray(dPers.data().personal)) {
+                    DATA = dPers.data().personal || [];
+                    saveLocal();
+                } else if (DATA.length) {
+                    // La nube está vacía pero aquí hay datos locales: respaldarlos
+                    saveCloud();
+                }
+                render();
+                lucide.createIcons();
+            }).catch(error => {
+                console.error('Error al sincronizar con Firebase: ', error);
+            });
+
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(uniformizarBotonesToolbar);
+
+            // Buscador: filtra al escribir
+            document.getElementById('searchInput').addEventListener('input', render);
+            document.getElementById('filtroTurno').addEventListener('change', render);
+            document.getElementById('filtroCatCorta').addEventListener('change', render);
+            document.getElementById('filtroDescanso').addEventListener('change', render);
+
+            // Botones
+            const fileInput = document.getElementById('csvFile');
+            document.getElementById('btnImport').addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', e => {
+                if (e.target.files && e.target.files[0]) importCSVFile(e.target.files[0]);
+                e.target.value = ''; // permite reimportar el mismo archivo
+            });
+            document.getElementById('btnTemplate').addEventListener('click', downloadTemplate);
+            document.getElementById('lnkTemplate').addEventListener('click', downloadTemplate);
+            document.getElementById('btnExport').addEventListener('click', exportCSV);
+            document.getElementById('btnClear').addEventListener('click', clearData);
+            document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
+            // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
+            document.getElementById('btnEditar').addEventListener('click', toggleEditar);
+            document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
+            document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);
+            // Click en fila: según el modo de selección activo (editar / eliminar).
+            document.getElementById('db-tbody').addEventListener('click', (e) => {
+                if (!modoSeleccion) return;
+                if (e.target.closest('.btn-accion')) return;   // ignorar botones de descarga de la fila
+                const tr = e.target.closest('tr[data-idx]');
+                if (!tr) return;
+                seleccionarFila(parseInt(tr.dataset.idx, 10));
+            });
+
+            // Arrastrar y soltar CSV sobre la tarjeta de la tabla
+            const card = document.getElementById('tableCard');
+            ['dragenter','dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('drag-active'); }));
+            ['dragleave','drop'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.remove('drag-active'); }));
+            card.addEventListener('drop', e => {
+                const f = e.dataTransfer.files && e.dataTransfer.files[0];
+                if (f) importCSVFile(f);
+            });
+        });
+    
+        // ============================================================
+        //  GENERACIÓN DE PDF DESDE LA BASE DE DATOS (por fila y masivo)
+        // ============================================================
+        function accionesHTML(idx) {
+            return '<td class="col-accion"><button class="btn-accion" title="Kardex en blanco" onclick="generarPDFPorFila('+idx+',\'kardex-blanco\')">Descargar KB</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Kardex con vacaciones" onclick="generarPDFPorFila('+idx+',\'kardex-vacaciones\')">Descargar KV</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion" title="Anecdotario horizontal" onclick="generarPDFPorFila('+idx+',\'anecdotario-h\')">Descargar AH</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Anecdotario vertical" onclick="generarPDFPorFila('+idx+',\'anecdotario-v\')">Descargar AV</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion" title="Plantilla por servicio" onclick="generarPDFPorFila('+idx+',\'plantilla\')">Descargar PXS</button></td>';
+        }
+        // Descripción del tipo de plaza (número de la BD + catálogo tipo_de_plaza.html)
+        function descTipoPlaza(valor) {
+            var v = String(valor == null ? '' : valor).trim();
+            if (!v) return '';
+            var cat = [];
+            try { cat = JSON.parse(localStorage.getItem('tiposPlazaHospital') || '[]') || []; } catch (e) { cat = []; }
+            var n = parseInt(v, 10);
+            if (!isNaN(n) && n >= 1 && n <= cat.length) {
+                var d = String(cat[n - 1] || '').trim();
+                if (d) return n + ' - ' + d;
+            }
+            return v;
+        }
+        // Antigüedad efectiva como texto "AA - QQ - DD": normaliza a 2 dígitos y, si falta,
+        // calcula desde la fecha de ingreso (para que años y días no queden en blanco).
+        function antigEfectivaStr(r) {
+            function pad2(v) { var n = parseInt(String(v == null ? '' : v).trim(), 10); return isNaN(n) ? '' : (n < 10 ? '0' + n : '' + n); }
+            var aa = pad2(r.antig_anios), qq = pad2(r.antig_quincenas), dd = pad2(r.antig_dias);
+            if ((!aa || !qq || !dd) && r.fecha_ingreso) {
+                var s = String(r.fecha_ingreso).trim(), ing = null;
+                var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                if (m) { var d = parseInt(m[1],10), mo = parseInt(m[2],10), y = parseInt(m[3],10); if (y < 100) y += 2000; ing = new Date(y, mo-1, d); }
+                else { var dt = new Date(s); if (!isNaN(dt.getTime())) ing = dt; }
+                if (ing) {
+                    var diff = (Date.now() - ing.getTime()) / 86400000;
+                    if (diff >= 0) {
+                        var anos = Math.floor(diff / 365), rem = diff - anos * 365, qnas = Math.floor(rem / 15), dias = Math.floor(rem - qnas * 15);
+                        if (!aa) aa = pad2(anos); if (!qq) qq = pad2(qnas); if (!dd) dd = pad2(dias);
+                    }
+                }
+            }
+            return (aa || '00') + ' - ' + (qq || '00') + ' - ' + (dd || '00');
+        }
+        function mapearKardex(r, pintarVacaciones) {
+            return {
+                nombre: r.nombre || '', matricula: r.matricula || '', categoria: cortaEfectiva(r),
+                plaza: r.plaza || '', cc: descTipoPlaza(r.tipo_plaza), turno: r.turno || '', descansos: r.descansos || '',
+                curp: r.curp || '', servicio1: r.servicio1 || '', servicio2: r.servicio2 || '',
+                fingreso: r.fecha_ingreso || '',
+                antiguedad: antigEfectivaStr(r),
+                contratacion: r.tipo_contratacion || '',
+                rol1: r.vac_r1 || '', rol2: r.vac_r2 || '', rol3: r.vac_r3 || '', rol4: r.vac_r4 || '',
+                marca1: r.vac_m1 || '', marca2: r.vac_m2 || '', marca3: r.vac_m3 || '', marca4: r.vac_m4 || '',
+                pintarVacaciones: pintarVacaciones
+            };
+        }
+        function mapearAnecdotario(r) {
+            return {
+                nombre: r.nombre || '', matricula: r.matricula || '', plaza: r.plaza || '',
+                turno: r.turno || '', categoria: r.categoria || '', curp: r.curp || '',
+                ano: new Date().getFullYear()
+            };
+        }
+        function generarPDFPorFila(idx, tipo) {
+            var r = DATA[idx];
+            if (!r) { return; }
+            if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones')));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'kardex');
+                window.open('formato_kardex.html', '_blank');
+            } else if (tipo === 'anecdotario-h') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioH');
+                window.open('formato_anecdotario_horizontal.html', '_blank');
+            } else if (tipo === 'anecdotario-v') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioV');
+                window.open('formato_anecdotario_vertical.html', '_blank');
+            } else if (tipo === 'plantilla') {
+                var serv = encodeURIComponent(r.servicio1 || '');
+                var tur = encodeURIComponent(r.turno || 'MATUTINO');
+                window.open('plantilla_xservicios.html?autoServicio=' + serv + '&autoTurno=' + tur, '_blank');
+            }
+        }
+        // ---- Descarga masiva (todos o por turno) por iframe + postMessage ----
+        var bulkQueue = [];
+        var bulkTotal = 0;
+        var bulkDone = 0;
+        var bulkIframe = null;
+        var bulkListener = null;
+        function actualizarBulkStop() {
+            var btn = document.getElementById('bulkStop');
+            var cnt = document.getElementById('bulkStopCount');
+            if (!btn || !cnt) return;
+            cnt.textContent = bulkDone + ' / ' + bulkTotal;
+            btn.classList.add('show');
+        }
+        function ocultarBulkStop() {
+            var btn = document.getElementById('bulkStop'); if (btn) btn.classList.remove('show');
+        }
+        // Detiene la descarga masiva: vacía la cola, cancela el listener, aborta el PDF en curso.
+        function detenerDescargaMasiva() {
+            var hechos = bulkDone, total = bulkTotal;
+            bulkQueue.length = 0;
+            if (bulkListener) { window.removeEventListener('message', bulkListener); bulkListener = null; }
+            if (bulkIframe) { try { bulkIframe.src = 'about:blank'; } catch (e) {} }
+            ocultarBulkStop();
+            bulkTotal = 0; bulkDone = 0;
+            appAlert('Descarga masiva detenida. Se generaron ' + hechos + ' de ' + total + ' PDFs.');
+        }
+        // Antes de empezar se pregunta si la descarga masiva incluye todos los
+        // registros o solo los de un turno en específico.
+        function descargarTodos(tipo) {
+            if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
+            var turnos = { MATUTINO: 0, VESPERTINO: 0, NOCTURNO: 0 };
+            DATA.forEach(function (r) {
+                var t = String(r.turno || '').trim().toUpperCase();
+                if (turnos[t] != null) turnos[t]++;
+            });
+            appModal('¿Deseas descargar todos los registros o solo los de un turno en específico?', [
+                { label: 'Todos (' + DATA.length + ')', cls: 'btn-ok', onClick: function () { iniciarDescargaMasiva(DATA, tipo); } },
+                { label: 'Matutino (' + turnos.MATUTINO + ')', cls: 'btn-no', onClick: function () { descargarPorTurno('MATUTINO', tipo); } },
+                { label: 'Vespertino (' + turnos.VESPERTINO + ')', cls: 'btn-no', onClick: function () { descargarPorTurno('VESPERTINO', tipo); } },
+                { label: 'Nocturno (' + turnos.NOCTURNO + ')', cls: 'btn-no', onClick: function () { descargarPorTurno('NOCTURNO', tipo); } },
+                { label: 'Cancelar', cls: 'btn-no' }
+            ]);
+        }
+        function filtrarTurno(turno) {
+            return DATA.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
+        }
+        function descargarPorTurno(turno, tipo) {
+            var lista = filtrarTurno(turno);
+            if (!lista.length) { appAlert('No hay registros del turno ' + turno.toLowerCase() + ' en la base de datos.'); return; }
+            iniciarDescargaMasiva(lista, tipo);
+        }
+        function iniciarDescargaMasiva(lista, tipo) {
+            bulkQueue = lista.map(function (r) { return { rec: r, tipo: tipo }; });
+            bulkTotal = bulkQueue.length;
+            bulkDone = 0;
+            if (!bulkIframe) {
+                bulkIframe = document.createElement('iframe');
+                bulkIframe.style.cssText = 'position:fixed; left:-9999px; top:0; width:1px; height:1px; border:0;';
+                document.body.appendChild(bulkIframe);
+            }
+            if (bulkListener) { window.removeEventListener('message', bulkListener); }
+            bulkListener = function (e) {
+                if (e.data && e.data.type === 'pdf-done') {
+                    bulkDone++;
+                    actualizarBulkStop();
+                    setTimeout(procesarSiguienteBulk, 600);
+                }
+            };
+            window.addEventListener('message', bulkListener);
+            actualizarBulkStop();
+            procesarSiguienteBulk();
+            appAlert('Generando ' + lista.length + ' PDFs en segundo plano. Se descargarán uno por uno; si el navegador pregunta, permite las descargas múltiples. Pulsa "Detener" para cancelar cuando quieras.');
+        }
+        function procesarSiguienteBulk() {
+            if (!bulkQueue.length) {
+                if (bulkListener) { window.removeEventListener('message', bulkListener); bulkListener = null; }
+                ocultarBulkStop();
+                bulkTotal = 0; bulkDone = 0;
+                console.log('Descarga masiva completa.');
+                return;
+            }
+            var item = bulkQueue.shift();
+            var r = item.rec;
+            var ts = Date.now();
+            if (item.tipo === 'kardex-blanco' || item.tipo === 'kardex-vacaciones') {
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, item.tipo === 'kardex-vacaciones')));
+                localStorage.setItem('autoDownloadPDF', 'kardex');
+                localStorage.setItem('bulkPDF', '1');
+                bulkIframe.src = 'formato_kardex.html?b=' + ts;
+            } else if (item.tipo === 'anecdotario-h') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioH');
+                localStorage.setItem('bulkPDF', '1');
+                bulkIframe.src = 'formato_anecdotario_horizontal.html?b=' + ts;
+            } else if (item.tipo === 'anecdotario-v') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioV');
+                localStorage.setItem('bulkPDF', '1');
+                bulkIframe.src = 'formato_anecdotario_vertical.html?b=' + ts;
+            }
+        }
+</script>
+</body>
+</html>
