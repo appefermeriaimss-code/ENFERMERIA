@@ -172,6 +172,15 @@
         .btn-modal.btn-yes { background: var(--danger); color: white; }
         .btn-modal.btn-no { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
         .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
+        /* Opciones Todos / Matutino / Vespertino / Nocturno del diálogo de
+           descarga masiva: mismo tamaño y estilo blanco con contorno (como el
+           botón Matutino); la opción elegida se rellena de azul. */
+        #turno-modal .modal-small p { margin-bottom: 14px; }
+        .turno-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px 0; }
+        .op-turno { padding: 12px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: white; color: var(--text-main); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .op-turno:hover { border-color: var(--primary-blue); }
+        .op-turno.sel { background: var(--primary-blue); border-color: var(--primary-blue); color: white; }
+        .btn-modal:disabled { opacity: 0.5; cursor: not-allowed; }
 
         /* Modo eliminación: las filas son seleccionables. */
         /* Banner de acción (selección / edición de fila). */
@@ -449,6 +458,24 @@
                     <div class="modal-icon"><i data-lucide="alert-circle"></i></div>
                     <p id="app-modal-msg"></p>
                     <div class="modal-buttons" id="app-modal-buttons"></div>
+                </div>
+            </div>
+
+            <!-- Modal de descarga masiva: elegir todos o un turno y confirmar -->
+            <div id="turno-modal" class="modal-overlay">
+                <div class="modal-small">
+                    <div class="modal-icon"><i data-lucide="download"></i></div>
+                    <p>¿Qué registros quieres descargar?</p>
+                    <div class="turno-ops" id="turnoOpciones">
+                        <button type="button" class="op-turno" data-valor="todos">Todos (<span id="op-todos-n">0</span>)</button>
+                        <button type="button" class="op-turno" data-valor="MATUTINO">Matutino (<span id="op-mat-n">0</span>)</button>
+                        <button type="button" class="op-turno" data-valor="VESPERTINO">Vespertino (<span id="op-ves-n">0</span>)</button>
+                        <button type="button" class="op-turno" data-valor="NOCTURNO">Nocturno (<span id="op-noc-n">0</span>)</button>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="button" class="btn-modal btn-no" id="turnoCancelar">Cancelar</button>
+                        <button type="button" class="btn-modal btn-ok" id="turnoAceptar" disabled>Aceptar</button>
+                    </div>
                 </div>
             </div>
 
@@ -1551,7 +1578,11 @@
             appAlert('Descarga masiva detenida. Se generaron ' + hechos + ' de ' + total + ' PDFs.');
         }
         // Antes de empezar se pregunta si la descarga masiva incluye todos los
-        // registros o solo los de un turno en específico.
+        // registros o solo los de un turno: cuatro opciones del mismo tamaño y
+        // estilo (blanco con contorno, como el botón Matutino); se elige una y
+        // se confirma con Aceptar. Cancelar cierra sin descargar nada.
+        var descargaPendiente = null;
+        var opcionTurnoSel = null;
         function descargarTodos(tipo) {
             if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
             var turnos = { MATUTINO: 0, VESPERTINO: 0, NOCTURNO: 0 };
@@ -1559,14 +1590,44 @@
                 var t = String(r.turno || '').trim().toUpperCase();
                 if (turnos[t] != null) turnos[t]++;
             });
-            appModal('¿Deseas descargar todos los registros o solo los de un turno en específico?', [
-                { label: 'Todos (' + DATA.length + ')', cls: 'btn-ok', onClick: function () { iniciarDescargaMasiva(DATA, tipo); } },
-                { label: 'Matutino (' + turnos.MATUTINO + ')', cls: 'btn-no', onClick: function () { descargarPorTurno('MATUTINO', tipo); } },
-                { label: 'Vespertino (' + turnos.VESPERTINO + ')', cls: 'btn-no', onClick: function () { descargarPorTurno('VESPERTINO', tipo); } },
-                { label: 'Nocturno (' + turnos.NOCTURNO + ')', cls: 'btn-no', onClick: function () { descargarPorTurno('NOCTURNO', tipo); } },
-                { label: 'Cancelar', cls: 'btn-no' }
-            ]);
+            descargaPendiente = tipo;
+            document.getElementById('op-todos-n').textContent = DATA.length;
+            document.getElementById('op-mat-n').textContent = turnos.MATUTINO;
+            document.getElementById('op-ves-n').textContent = turnos.VESPERTINO;
+            document.getElementById('op-noc-n').textContent = turnos.NOCTURNO;
+            marcarOpcionTurno(null);
+            document.getElementById('turno-modal').classList.add('show');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
         }
+        function marcarOpcionTurno(valor) {
+            opcionTurnoSel = valor;
+            Array.prototype.forEach.call(document.querySelectorAll('#turnoOpciones .op-turno'), function (b) {
+                b.classList.toggle('sel', b.getAttribute('data-valor') === valor);
+            });
+            document.getElementById('turnoAceptar').disabled = !valor;
+        }
+        function cerrarModalTurnos() {
+            document.getElementById('turno-modal').classList.remove('show');
+            opcionTurnoSel = null;
+            descargaPendiente = null;
+        }
+        function initModalTurnos() {
+            var modal = document.getElementById('turno-modal');
+            if (!modal || modal.dataset.listo) return;
+            modal.dataset.listo = '1';
+            Array.prototype.forEach.call(modal.querySelectorAll('#turnoOpciones .op-turno'), function (b) {
+                b.addEventListener('click', function () { marcarOpcionTurno(b.getAttribute('data-valor')); });
+            });
+            modal.querySelector('#turnoCancelar').addEventListener('click', cerrarModalTurnos);
+            modal.querySelector('#turnoAceptar').addEventListener('click', function () {
+                if (!opcionTurnoSel) return;
+                var tipo = descargaPendiente, valor = opcionTurnoSel;
+                cerrarModalTurnos();
+                if (valor === 'todos') { iniciarDescargaMasiva(DATA, tipo); return; }
+                descargarPorTurno(valor, tipo);
+            });
+        }
+        initModalTurnos();
         function filtrarTurno(turno) {
             return DATA.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
         }
