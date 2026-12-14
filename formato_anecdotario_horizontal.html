@@ -511,7 +511,7 @@
             };
             set('val-delegacion', data.delegacion);
             set('val-unidad', data.unidad);
-            set('val-ano', data.ano || new Date().getFullYear());
+            set('val-ano', data.ano || 2027);
             set('val-nombre', data.nombre);
             set('val-matricula', data.matricula);
             set('val-categoria', data.categoria_corta || data.categoria);
@@ -581,7 +581,7 @@
                 categoria: params.get('categoria') || lsParsed.categoria || kardexParsed.categoria || '',
                 categoria_corta: params.get('categoria_corta') || lsParsed.categoria_corta || kardexParsed.categoria_corta || '',
                 curp: params.get('curp') || lsParsed.curp || kardexParsed.curp || '',
-                ano: params.get('ano') || lsParsed.ano || new Date().getFullYear()
+                ano: params.get('ano') || lsParsed.ano || 2027
             };
 
             // Delegación / Unidad / Jefe vienen de la configuración institucional (Datos Generales)
