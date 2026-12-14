@@ -514,7 +514,7 @@
             set('val-ano', data.ano || new Date().getFullYear());
             set('val-nombre', data.nombre);
             set('val-matricula', data.matricula);
-            set('val-categoria', data.categoria);
+            set('val-categoria', data.categoria_corta || data.categoria);
             set('val-curp', data.curp);
             // Jefe de Enfermeras en el reverso: dato institucional (config), no de kardex
             set('val-jefe', data.jefe_enfermeras || data.jefe);
