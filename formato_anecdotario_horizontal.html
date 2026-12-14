@@ -579,6 +579,7 @@
                 plaza: params.get('plaza') || lsParsed.plaza || kardexParsed.plaza || '',
                 turno: params.get('turno') || lsParsed.turno || kardexParsed.turno || '',
                 categoria: params.get('categoria') || lsParsed.categoria || kardexParsed.categoria || '',
+                categoria_corta: params.get('categoria_corta') || lsParsed.categoria_corta || kardexParsed.categoria_corta || '',
                 curp: params.get('curp') || lsParsed.curp || kardexParsed.curp || '',
                 ano: params.get('ano') || lsParsed.ano || new Date().getFullYear()
             };
@@ -719,7 +720,7 @@
                 const oriLabel = orientation === 'v' ? 'Vertical' : 'Horizontal';
                 let filename = `Anecdotario_Enfermeria_${oriLabel}.pdf`;
                 if (loadedData && (loadedData.nombre || loadedData.matricula)) {
-                    const cat = (loadedData.categoria || 'CAT').replace(/[\\\/]/g, '-');
+                    const cat = (loadedData.categoria_corta || loadedData.categoria || 'CAT').replace(/[\\\/]/g, '-');
                     const nom = (loadedData.nombre || 'SIN_NOMBRE').replace(/[\\\/]/g, '-');
                     const mat = (loadedData.matricula || '').replace(/[\\\/]/g, '-');
                     const tur = (loadedData.turno || 'TURNO').replace(/[\\\/]/g, '-');

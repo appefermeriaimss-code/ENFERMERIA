@@ -534,7 +534,7 @@
 
     // Pinta periodo en días (turno matutino/vespertino):
     // Cuenta N días de vacaciones saltando descansos y festivos, luego pinta TODO el rango (incluyendo descansos y festivos) para línea seguida
-    function paintDiasPeriod(startDate, count, descansoDays, holidays, color) {
+    function paintDiasPeriod(startDate, count, descansoDays, holidays, color, yearEnd) {
         let painted = 0;
         let safety = 0;
         const cur = new Date(startDate.getTime());
@@ -558,9 +558,12 @@
             return;
         }
         console.log(`paintDiasPeriod: inicio=${startDate.toDateString()} fin=${endDate.toDateString()} (${painted} días de vacaciones, pintando rango completo)`);
-        // Fase 2: pintar TODOS los días desde startDate hasta endDate (incluyendo descansos y festivos)
+        // Fase 2: pintar TODOS los días desde startDate hasta endDate (incluyendo descansos y festivos),
+        // sin rebasar el 31 de diciembre del año del calendario (las vacaciones
+        // que pasan al año siguiente se cortan: este calendario no tiene esos días).
         const cur2 = new Date(startDate.getTime());
-        while (cur2 <= endDate) {
+        const limite = yearEnd ? new Date(yearEnd.getTime()) : null;
+        while (cur2 <= endDate && (!limite || cur2 <= limite)) {
             paintCalendarCell(cur2.getMonth() + 1, cur2.getDate(), color);
             cur2.setDate(cur2.getDate() + 1);
         }
@@ -568,7 +571,7 @@
 
     // Pinta periodo en veladas (turno nocturno):
     // Cuenta N veladas (saltando festivos), luego pinta TODO el rango desde inicio hasta última velada (línea seguida)
-    function paintVeladasPeriod(startDate, count, veladaDays, holidays, color) {
+    function paintVeladasPeriod(startDate, count, veladaDays, holidays, color, yearEnd) {
         let painted = 0;
         let safety = 0;
         const cur = new Date(startDate.getTime());
@@ -585,9 +588,12 @@
             safety++;
         }
         if (!endDate) return;
-        // Fase 2: pintar TODOS los días desde startDate hasta endDate (incluyendo descansos y festivos)
+        // Fase 2: pintar TODOS los días desde startDate hasta endDate (incluyendo descansos y festivos),
+        // sin rebasar el 31 de diciembre del año del calendario (las vacaciones
+        // que pasan al año siguiente se cortan: este calendario no tiene esos días).
         const cur2 = new Date(startDate.getTime());
-        while (cur2 <= endDate) {
+        const limite = yearEnd ? new Date(yearEnd.getTime()) : null;
+        while (cur2 <= endDate && (!limite || cur2 <= limite)) {
             paintCalendarCell(cur2.getMonth() + 1, cur2.getDate(), color);
             cur2.setDate(cur2.getDate() + 1);
         }
@@ -609,6 +615,12 @@
         else if (turno.includes('NOCTURNO')) color = '#FFC7CE';
         else { console.warn('paintVacations: turno no reconocido:', workerData.turno); return; }
 
+        // Año del calendario (el que muestra val-ano): las vacaciones que
+        // rebasan el 31 de diciembre se cortan ahí; este calendario no tiene
+        // enero del año siguiente.
+        const calYearEl = document.getElementById('val-ano');
+        const calYear = parseInt(calYearEl && calYearEl.textContent, 10) || 2027;
+        const yearEnd = new Date(calYear, 11, 31);
         const descansoDays = parseDescansos(workerData.descansos);
         console.log('paintVacations iniciado:', { turno, color, descansoDays, rol1: workerData.rol1, marca1: workerData.marca1, rolFechas: config.rol ? config.rol.fechas : 'N/A', marcaDatos: config.marca ? config.marca.datos.length + ' registros' : 'N/A' });
         // Festivos en formato "DD/MM/YYYY"
@@ -689,7 +701,7 @@
                     continue;
                 }
                 console.log(`  -> Pintando ${veladaCount} veladas en días [${veladaDays.join(', ')}] desde ${rolDate.toDateString()}`);
-                paintVeladasPeriod(rolDate, veladaCount, veladaDays, holidays, color);
+                paintVeladasPeriod(rolDate, veladaCount, veladaDays, holidays, color, yearEnd);
             } else {
                 const diasCount = parseInt(marcaData.dias);
                 if (isNaN(diasCount) || diasCount <= 0) {
@@ -697,7 +709,7 @@
                     continue;
                 }
                 console.log(`  -> Pintando ${diasCount} días (saltando ${descansoDays.join(', ')} y ${holidays.length} festivos) desde ${rolDate.toDateString()}`);
-                paintDiasPeriod(rolDate, diasCount, descansoDays, holidays, color);
+                paintDiasPeriod(rolDate, diasCount, descansoDays, holidays, color, yearEnd);
                 console.log(`  -> Pintado terminado para par ${i}`);
             }
         }
