@@ -87,7 +87,11 @@
         .select-icon:focus-visible { box-shadow: 0 0 0 3px rgba(38,63,164,0.18); }
         .select-icon.si-off { opacity: 0.55; cursor: not-allowed; }
         /* Lista desplegable: casilla más grande con contorno gris. */
-        .si-popup { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 170px; max-width: 340px; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.14); padding: 5px; display: none; }
+        .si-popup { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 170px; width: max-content; max-width: 420px; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.14); padding: 5px; display: none; }
+        /* Popup de TIPO DE PLAZA: combinación número + descripción completa
+           (p. ej. "61 - Plaza de mando"): ancho fijo generoso, texto sin recorte. */
+        .select-icon[title="Filtrar por tipo de plaza"] .si-popup { width: 420px; max-width: 420px; }
+        .select-icon[title="Filtrar por tipo de plaza"] .si-item { white-space: normal; overflow: visible; text-overflow: clip; }
         .select-icon.abierta .si-popup { display: block; }
         .si-item { padding: 8px 12px; font-size: 12.5px; font-weight: 600; color: var(--text-main); border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .si-item:hover, .si-item.si-act { background: var(--light-blue); }
@@ -131,7 +135,7 @@
         .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
         .table-scroll { overflow-x: auto; max-height: calc(100vh - 320px); overflow-y: auto; }
         table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
-        table.db-table th, table.db-table td { border: 1px solid #c3cedd; padding: 7px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        table.db-table th, table.db-table td { border: 1px solid #c3cedd; padding: 3px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
         /* Al desplazarse, la fila 2 (AÑOS/QNAS/DÍAS, R1-M4) se pega justo
            debajo de la fila 1, de modo que ANTIGÜEDAD y VACACIONES siguen
@@ -825,8 +829,22 @@
             function abrir(w) {
                 if (w.classList.contains('si-off')) return;
                 wraps.forEach(o => { if (o !== w) cerrar(o); });
+                // Voltearlo visible primero (display:none mide 0) y luego,
+                // si no cabe a la derecha del botón, alinearlo a la derecha
+                // del mismo para que el borde de la página no lo recorte.
                 w.classList.add('abierta');
                 w.setAttribute('aria-expanded', 'true');
+                const popup = w.querySelector('.si-popup');
+                if (popup) {
+                    popup.style.right = '';
+                    popup.style.left = '0';
+                    const wrect = w.getBoundingClientRect();
+                    const pw = popup.getBoundingClientRect().width;
+                    if (wrect.left + pw > window.innerWidth - 8) {
+                        popup.style.left = 'auto';
+                        popup.style.right = '0';
+                    }
+                }
             }
             function elegir(w, sel, val) {
                 cerrar(w);
@@ -1369,7 +1387,7 @@
                 const idx = DATA.indexOf(r);
                 const enEdicion = (idx === editingRowIdx);
                 const cells = FIELDS.map(f => {
-                    const val = (f === 'categoria_corta') ? cortaEfectiva(r) : (f === 'tipo_plaza' ? tipoPlazaCombo(r[f]) : r[f]);
+                    const val = (f === 'categoria_corta') ? cortaEfectiva(r) : r[f];
                     return '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(val)) + '</td>';
                 }).join('');
                 return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + '</tr>';

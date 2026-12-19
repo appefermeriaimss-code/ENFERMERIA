@@ -60,6 +60,13 @@
         @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
 
         .action-buttons { display: flex; gap: 15px; margin-top: 20px; }
+        /* Modal de mensajes de la app (mismo estilo que el resto del proyecto). */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-overlay.show { display: flex; }
+        .modal-small { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-small .modal-icon { width: 48px; height: 48px; margin: 0 auto 15px; }
+        .modal-small p { font-size: 15px; color: var(--text-main); margin: 0 0 20px 0; font-weight: 600; line-height: 1.5; }
+        .btn-modal { width: 100%; padding: 12px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; font-size: 15px; }
         .btn-guardar { background: var(--primary-blue); color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 2; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
         .btn-guardar:hover { background: #1a2a6e; }
         .btn-limpiar { background: white; color: var(--text-main); border: 1px solid var(--border-color); padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
@@ -167,6 +174,15 @@
                 </form>
             </div>
         </main>
+    </div>
+
+    <!-- Modal de mensajes (éxito / aviso / error) con la interfaz de la app. -->
+    <div id="modal-msg" class="modal-overlay">
+        <div class="modal-small">
+            <i id="modal-msg-icon" data-lucide="check-circle" class="modal-icon" style="color: var(--success);"></i>
+            <p id="modal-msg-texto">Mensaje.</p>
+            <button type="button" class="btn-modal" id="modal-msg-btn" style="background: var(--primary-blue); color: white;">Aceptar</button>
+        </div>
     </div>
 
     <script>
@@ -308,7 +324,7 @@
                 e.preventDefault();
 
                 const unidadDG = unidadElegidaDG();
-                if (!unidadDG) { alert('Filtra primero por una unidad (selector "Unidad") para guardar sus datos generales.'); return; }
+                if (!unidadDG) { mostrarModalMsg('aviso', 'Filtra primero por una unidad (selector "Unidad") para guardar sus datos generales.'); return; }
 
                 const btn = document.getElementById('btn-guardar');
                 const oldTxt = btn.innerHTML;
@@ -338,19 +354,45 @@
                 db.collection('configuracion').doc('datos_generales').set(datos)
                 .then(() => db.collection('configuracion').doc('datosGeneralesUnidades').set({ unidades: DG_UNIDADES }))
                 .then(() => {
-                    alert("Datos guardados correctamente para la unidad \"" + unidadDG + "\".");
+                    mostrarModalMsg('exito', 'Datos guardados correctamente para la unidad "' + unidadDG + '".');
                     btn.disabled = false;
                     btn.innerHTML = oldTxt;
                     lucide.createIcons();
                 })
                 .catch(error => {
                     console.error("Error guardando en Firebase:", error);
-                    alert("Ocurrió un error al guardar en la base de datos.");
+                    mostrarModalMsg('error', 'Ocurrió un error al guardar en la base de datos.');
                     btn.disabled = false;
                     btn.innerHTML = oldTxt;
                     lucide.createIcons();
                 });
             });
+        });
+
+        // Modal de mensajes con la interfaz de la app (éxito / aviso / error):
+        // reemplaza los alert() nativos del navegador.
+        function mostrarModalMsg(tipo, texto) {
+            const overlay = document.getElementById('modal-msg');
+            const icono = document.getElementById('modal-msg-icon');
+            const p = document.getElementById('modal-msg-texto');
+            const btn = document.getElementById('modal-msg-btn');
+            if (!overlay || !icono || !p || !btn) return;
+            const cfg = {
+                exito:  { lucide: 'check-circle', color: 'var(--success)', fondo: 'var(--success)' },
+                aviso:  { lucide: 'alert-triangle', color: 'var(--warning)', fondo: 'var(--primary-blue)' },
+                error:  { lucide: 'x-circle', color: 'var(--danger)', fondo: 'var(--danger)' }
+            }[tipo] || { lucide: 'info', color: 'var(--primary-blue)', fondo: 'var(--primary-blue)' };
+            icono.setAttribute('data-lucide', cfg.lucide);
+            icono.style.color = cfg.color;
+            btn.style.background = cfg.fondo;
+            p.textContent = texto;
+            overlay.classList.add('show');
+            if (window.lucide) lucide.createIcons();
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            const cerrarMsg = () => document.getElementById('modal-msg').classList.remove('show');
+            document.getElementById('modal-msg-btn').addEventListener('click', cerrarMsg);
+            document.getElementById('modal-msg').addEventListener('click', e => { if (e.target.id === 'modal-msg') cerrarMsg(); });
         });
 
         function limpiarFormulario() {
