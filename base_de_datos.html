@@ -314,7 +314,7 @@
                          Borrar filtros; Editar/Agregar/Eliminar van después de
                          Descansos, hasta la derecha de la aplicación. -->
                     <div class="filtros-row">
-                        <div class="select-icon si-primary btn-acc-tb" title="Filtrar por unidad">
+                        <div class="select-icon si-outline btn-acc-tb" title="Filtrar por unidad">
                             <i data-lucide="hospital"></i>
                             <span class="si-label">Unidad</span>
                             <i data-lucide="chevron-down"></i>
@@ -725,8 +725,8 @@
             sel.value = (actual === 'todos' || coincide.length) ? (coincide[0] || 'todos') : 'todos';
         }
         // Nombres del código de tipos de plaza (tipo_de_plaza.html): la
-        // columna TIPO DE PLAZA de esa página; las descripciones siguen en
-        // TIPOS_PLAZA (tiposPlazaHospital).
+        // columna TIPO DE PLAZA de esa página ('nombres'); las descripciones
+        // siguen en TIPOS_PLAZA (tiposPlazaHospital).
         function nombresTiposPlaza() {
             let nom = [];
             try { nom = JSON.parse(localStorage.getItem('tiposPlazaNombres') || '[]') || []; } catch (e) { nom = []; }
@@ -738,6 +738,20 @@
                 else if (d) out.push({ nombre: String(i + 1), desc: d });
             }
             return out;
+        }
+        // Etiqueta COMBINADA de un tipo de plaza: número + descripción del
+        // código (p. ej. "61 - Plaza de mando"). El número puede estar tal
+        // cual en la base (11, 14, 13, 61, 1, 63, 17, 64) o coincidir con el
+        // nombre capturado en el código. Si no hay descripción, se ve solo el
+        // número; si nada coincide, el valor tal cual.
+        function tipoPlazaCombo(v) {
+            const s = String(v == null ? '' : v).trim();
+            if (!s) return '';
+            const nom = nombresTiposPlaza();
+            for (let i = 0; i < nom.length; i++) {
+                if (nom[i].nombre.toUpperCase() === s.toUpperCase()) return nom[i].nombre + (nom[i].desc ? ' - ' + nom[i].desc : '');
+            }
+            return s;
         }
         // Etiqueta de una opción del filtro: "nombre - descripción" si la hay.
         function etiquetaTipoPlaza(v) {
@@ -923,7 +937,7 @@
             else if (f === 'categoria_corta') base = Object.keys(CORTAS).map(k => CORTAS[k]).filter(v => v != null && String(v).trim() !== '');
             else if (f === 'descansos') base = DESCANSOS.slice();
             else if (f === 'turno') base = TURNOS.slice();
-            else if (f === 'tipo_plaza') base = TIPOS_PLAZA.filter(v => v && String(v).trim() !== '');
+            else if (f === 'tipo_plaza') base = nombresTiposPlaza().map(o => o.nombre);
             else if (f === 'tipo_contratacion') base = CONTRATACIONES.filter(v => v && String(v).trim() !== '');
             else if (f === 'servicio1' || f === 'servicio2') base = SERVICIOS.slice();
             else if (f === 'vac_r1' || f === 'vac_r2' || f === 'vac_r3' || f === 'vac_r4') base = ROL_OPTS.slice();
@@ -1041,13 +1055,16 @@
             const valEsc = esc(val);
             if (DROP_FIELDS.indexOf(f) >= 0) {
                 const opts = opcionesCampo(f);
-                // Para categoría corta, el valor efectivo es el del mapeo (cortaEfectiva).
-                const cur = (f === 'categoria_corta') ? cortaEfectiva(r) : val;
+                // Para categoría corta, el valor efectivo es el del mapeo (cortaEfectiva);
+                // para tipo de plaza, la opción del catálogo cuyo número coincide.
+                const cur = (f === 'categoria_corta') ? cortaEfectiva(r) : ((f === 'tipo_plaza') ? String(tipoPlazaCombo(val)) : val);
                 let optHtml = '', curInOpts = false;
                 opts.forEach(o => {
-                    const sel = String(o) === String(cur);
+                    let etiqueta = String(o);
+                    if (f === 'tipo_plaza') etiqueta = tipoPlazaCombo(o);
+                    const sel = String(o) === String(cur) || (f === 'tipo_plaza' && String(etiqueta) === String(cur));
                     if (sel) curInOpts = true;
-                    optHtml += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+                    optHtml += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(etiqueta) + '</option>';
                 });
                 // Asegurar que el valor actual siempre esté visible aunque no esté en el catálogo.
                 const extra = (!curInOpts && String(cur) !== '') ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' : '';
@@ -1357,7 +1374,7 @@
                 const idx = DATA.indexOf(r);
                 const enEdicion = (idx === editingRowIdx);
                 const cells = FIELDS.map(f => {
-                    const val = (f === 'categoria_corta') ? cortaEfectiva(r) : r[f];
+                    const val = (f === 'categoria_corta') ? cortaEfectiva(r) : (f === 'tipo_plaza' ? tipoPlazaCombo(r[f]) : r[f]);
                     return '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(val)) + '</td>';
                 }).join('');
                 return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + '</tr>';
@@ -1509,12 +1526,12 @@
                 const vis = desc.filter(b => b.offsetParent !== null);
                 if (vis.length) {
                     const w = Math.max.apply(null, vis.map(medir));   // el más ancho: un formato
-                    // Editar/Agregar/Eliminar: 15% más anchos que antes (0.6 -> 0.69
-                    // del ancho de un formato; siguen más angostos que los formatos).
+                    // Editar/Agregar/Eliminar: 10% más largos que la vez anterior
+                    // (0.69 -> 0.76 del ancho de un formato; siguen más angostos).
                     const crud = vis.filter(b => b.classList.contains('btn-crud'));
                     const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
                     if (formatos.length && w > 0) formatos.forEach(b => b.style.minWidth = w + 'px');
-                    if (crud.length && w > 0) { const wc = Math.round(w * 0.69); crud.forEach(b => b.style.minWidth = wc + 'px'); }
+                    if (crud.length && w > 0) { const wc = Math.round(w * 0.76); crud.forEach(b => b.style.minWidth = wc + 'px'); }
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
@@ -1720,7 +1737,7 @@
         function mapearKardex(r, pintarVacaciones) {
             return {
                 nombre: r.nombre || '', matricula: r.matricula || '', categoria: cortaEfectiva(r),
-                plaza: r.plaza || '', cc: descTipoPlaza(r.tipo_plaza), turno: r.turno || '', descansos: r.descansos || '',
+                plaza: r.plaza || '', cc: tipoPlazaCombo(r.tipo_plaza), turno: r.turno || '', descansos: r.descansos || '',
                 curp: r.curp || '', servicio1: r.servicio1 || '', servicio2: r.servicio2 || '',
                 fingreso: r.fecha_ingreso || '',
                 antiguedad: antigEfectivaStr(r),

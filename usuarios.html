@@ -126,7 +126,7 @@
                             <tbody id="usr-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">Los usuarios y sus nombres vienen del Google Sheets del inicio de sesión (se registran en Firebase al entrar). Asigna la <b>unidad</b> de cada usuario con las unidades del catálogo Unidades; guarda con el botón flotante.</p>
+                    <p class="help-line">Los usuarios y sus nombres vienen del Google Sheets del inicio de sesión (se registran en Firebase al entrar). Elige la <b>unidad</b> de cada usuario en la lista desplegable: son las unidades del catálogo <b>Unidades</b> (ya no se escribe a mano). Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -213,9 +213,11 @@
             let html = '';
             USUARIOS.forEach((u, i) => {
                 const un = String(UNIDADES_MAP[u.usuario] || '').trim();
+                // Lista desplegable con las unidades del catálogo Unidades
+                // (no se escribe a mano); "Sin asignar" es la primera opción.
                 let optHtml = '<option value="">Sin asignar</option>';
                 const unidades = UNIDADES.slice();
-                if (un && unidades.indexOf(un) < 0) unidades.unshift(un);
+                if (un && unidades.indexOf(un) < 0) unidades.push(un);
                 unidades.forEach(v => {
                     optHtml += '<option value="' + esc(v) + '"' + (v === un ? ' selected' : '') + '>' + esc(v) + '</option>';
                 });
@@ -259,6 +261,16 @@
             loadUnidades();
             loadMap();
             buildTable();
+
+            // Refrescar el catálogo de unidades (configuracion/unidades) por si
+            // se acaban de capturar en Unidades.
+            db.collection('configuracion').doc('unidades').get().then(dUni => {
+                if (dUni.exists && Array.isArray(dUni.data().unidades)) {
+                    try { localStorage.setItem(UNIDADES_KEY, JSON.stringify(dUni.data().unidades)); } catch (e) {}
+                    loadUnidades();
+                    buildTable();
+                }
+            }).catch(() => {});
 
             // Usuarios: colección "usuarios" de Firebase (los registra el inicio de
             // sesión con los datos del Google Sheets) + respaldo del mapa de unidades.

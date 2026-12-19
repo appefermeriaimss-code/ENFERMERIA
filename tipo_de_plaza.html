@@ -56,7 +56,6 @@
         .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); text-align: center; }
         .data-table tbody tr:last-child td { border-bottom: none; }
         .data-table .row-num { font-weight: 800; color: var(--primary-blue); width: 60px; }
-        .data-table .tp-bd-cell { font-weight: 700; color: var(--text-main); text-align: left; white-space: nowrap; }
 
         .form-input-table { width: 100%; padding: 8px 10px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 8px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; text-align: left; }
         .form-input-table:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
@@ -105,7 +104,7 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Tipo de plaza</h1>
-                    <p>Código de tipos de plaza, numerados del 1 al 15. Captura el nombre de cada tipo de plaza (p. ej. MANDO, BASE) y su descripción: el filtro "Tipo de plaza" de la base de datos toma el nombre de aquí, y la descripción se muestra junto al nombre. Presiona "Editar" para modificar.</p>
+                    <p>Código de tipos de plaza, numerados del 1 al 15. Captura el tipo de plaza y su descripción que te corresponden como administrador (los números de la base de datos, como 11, 14, 13, 61, 1, 63, 17 o 64, se capturan aquí, no se traen de la base de datos). Presiona "Editar" para modificar.</p>
                 </div>
 
                 <div class="form-card">
@@ -122,7 +121,7 @@
                             <tbody id="cont-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">Captura el <b>nombre</b> del tipo de plaza en la primera columna y su <b>descripción</b> en la segunda. El filtro "Tipo de plaza" de la base de datos se llena con los nombres de aquí; si un número no tiene nombre, el filtro usa el número. Deja en "Sin asignar" lo que no ocupe. Guarda con el botón flotante.</p>
+                    <p class="help-line">Captura el <b>tipo de plaza</b> (p. ej. 11, 14, 13, 61, 1, 63, 17, 64) en la primera columna y su <b>descripción</b> en la segunda. La base de datos combina el número con esta descripción (p. ej. "61 - Plaza de mando") para que el usuario no vea solo el número. Deja en "Sin asignar" lo que no ocupe. Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -211,20 +210,11 @@
 
         // Base de datos del personal: de aquí se toman los valores reales de la
         // columna "TIPO DE PLAZA" (campo tipo_plaza del CSV).
-        const DB_KEY = 'baseDatosPersonal';
-        let TIPOS_PLAZA_BD = [];   // tipos de plaza únicos de la BD (orden de aparición)
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
         }
-        function loadBD() { try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch (e) { return []; } }
-        function tiposPlazaUnicosBD() {
-            const vistas = {}, lista = [];
-            loadBD().forEach(r => {
-                const v = String(r.tipo_plaza || '').trim();
-                if (v && !vistas[v.toUpperCase()]) { vistas[v.toUpperCase()] = true; lista.push(v); }
-            });
-            return lista;
-        }
+        // Ya no se traen tipos de plaza de la base de datos: el administrador
+        // captura aquí el tipo de plaza y su descripción.
 
         function buildTable() {
             const tbody = document.getElementById('cont-tbody');
@@ -232,10 +222,8 @@
             for (let i = 0; i < TOTAL; i++) {
                 const val = TIPOS_PLAZA[i] && TIPOS_PLAZA[i].trim() !== '' ? TIPOS_PLAZA[i] : SIN_ASIGNAR;
                 const nom = NOMBRES[i] && NOMBRES[i].trim() !== '' ? NOMBRES[i] : SIN_ASIGNAR;
-                const tpBD = TIPOS_PLAZA_BD[i] || '';
                 html += '<tr>'
                     + '<td class="row-num">' + (i + 1) + '</td>'
-                    + '<td class="tp-bd-cell">' + esc(tpBD) + '</td>'
                     + '<td><input type="text" class="form-input-table tp-input" data-idx="' + i + '" value="' + nom.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
                     + '<td><input type="text" class="form-input-table tp-desc-input" data-idx="' + i + '" value="' + val.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
                     + '</tr>';
@@ -278,20 +266,10 @@
 
             // Cargar listado local y construir la tabla 1-15
             loadTiposPlaza();
-            TIPOS_PLAZA_BD = tiposPlazaUnicosBD();
             buildTable();
 
-            // Respaldo en Firebase: tipos de plaza (descripciones) + base de datos del
-            // personal (de donde se toman los valores reales de "TIPO DE PLAZA").
-            Promise.all([
-                db.collection('configuracion').doc('tiposPlaza').get(),
-                db.collection('configuracion').doc('baseDatosPersonal').get()
-            ]).then(([dTpl, dBD]) => {
-                if (dBD.exists && dBD.data() && Array.isArray(dBD.data().personal)) {
-                    if (!loadBD().length) {
-                        try { localStorage.setItem(DB_KEY, JSON.stringify(dBD.data().personal)); } catch (e) {}
-                    }
-                }
+            // Respaldo en Firebase: tipos de plaza (número + descripción).
+            db.collection('configuracion').doc('tiposPlaza').get().then((dTpl) => {
                 if (dTpl.exists && dTpl.data() && dTpl.data().tiposPlaza) {
                     const arr = dTpl.data().tiposPlaza || [];
                     TIPOS_PLAZA = new Array(TOTAL).fill('').map((v, i) => arr[i] != null && String(arr[i]).trim() !== '' ? String(arr[i]) : '');
@@ -302,10 +280,9 @@
                     NOMBRES = new Array(TOTAL).fill('').map((v, i) => arrN[i] != null && String(arrN[i]).trim() !== '' ? String(arrN[i]) : '');
                     try { localStorage.setItem(NOMBRES_KEY, JSON.stringify(NOMBRES)); } catch (e) {}
                 }
-                TIPOS_PLAZA_BD = tiposPlazaUnicosBD();
                 buildTable();
             }).catch(error => {
-                console.error('Error al cargar tipos de plaza/base de datos de Firebase: ', error);
+                console.error('Error al cargar tipos de plaza de Firebase: ', error);
             });
 
             // Editar / Guardar
