@@ -63,6 +63,15 @@
         .toolbar-foot { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-top: 16px; }
         .toolbar-foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .toolbar-foot-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
+        .descargas-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
+        .descargas-legend { font-size: 12px; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .descargas-legend i, .descargas-legend svg { width: 15px; height: 15px; }
+        .descargas-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
+        .descargas-legend { font-size: 12px; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .descargas-legend i, .descargas-legend svg { width: 15px; height: 15px; }
+        .descargas-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
+        .descargas-legend { font-size: 12px; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .descargas-legend i, .descargas-legend svg { width: 15px; height: 15px; }
         .bulk-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
         .bulk-legend { font-size: 12px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; }
         .bulk-legend i, .bulk-legend svg { width: 14px; height: 14px; }
@@ -232,8 +241,8 @@
         table.db-table .c0 { left: 0; }
         table.db-table .c1 { left: 44px; }
         table.db-table .c2 { left: 122px; }
-        table.db-table .c3 { left: 192px; }
-        table.db-table .c4 { left: 280px; }
+        table.db-table .c3 { left: 342px; }   /* 44+78+70+150: ahora sigue a TIPO DE PLAZA (DESC) */
+        table.db-table .c4 { left: 430px; }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
         table.db-table td.col-accion { background: #fff; }
@@ -322,11 +331,33 @@
                             </select>
                             <div class="si-popup" role="listbox"></div>
                         </div>
-                        <button class="btn btn-primary btn-acc-tb" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                        <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
-                        <button class="btn btn-primary btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
+                        <div class="select-icon si-outline btn-acc-tb" title="Filtrar por tipo de plaza">
+                            <i data-lucide="briefcase"></i>
+                            <span class="si-label">Tipo de plaza</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroTipoPlaza" class="si-source" aria-hidden="true" tabindex="-1">
+                                <option value="todos">Tipo de plaza</option>
+                            </select>
+                            <div class="si-popup" role="listbox"></div>
+                        </div>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
+                </div>
+
+                <!-- DESCARGAS POR FILA: Editar / Agregar / Eliminar a la izquierda y,
+                     a la derecha, los formatos. Al pulsar un formato el usuario
+                     selecciona la fila del trabajador y se genera su PDF. -->
+                <div class="toolbar descargas-row" id="descargasRow">
+                    <button class="btn btn-primary btn-acc-tb" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                    <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                    <button class="btn btn-primary btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
+                    <span class="vbar"></span>
+                    <span class="descargas-legend"><i data-lucide="mouse-pointer-click"></i> Pulsa un formato y luego la fila del trabajador:</span>
+                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
+                    <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
+                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
+                    <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('plantilla')"><i data-lucide="table-2"></i> Plantilla por servicio</button>
                 </div>
 
                 <!-- DESCANSOS (1 a 15) + VACANTES: etiquetas con contador que
@@ -353,6 +384,7 @@
                                 <col style="width: 44px;">
                                 <col style="width: 78px;">
                                 <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
+                                <col style="width: 150px;">  <!-- TIPO DE PLAZA (DESC): descripción del catálogo -->
                                 <col style="width: 88px;">
                                 <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
                                 <col style="width: 360px;">  <!-- CATEGORÍA -->
@@ -373,20 +405,21 @@
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 260px;">  <!-- CURP x2 (130 -> 260) -->
+                                <col style="width: 150px;">  <!-- RFC -->
+                                <col style="width: 130px;">  <!-- N° SEGURIDAD SOCIAL -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
-                                <col style="width: 115px;">  <!-- KARDEX EN BLANCO -->
-                                <col style="width: 115px;">  <!-- KARDEX CON VACACIONES -->
-                                <col style="width: 115px;">  <!-- ANECDOTARIO HORIZONTAL -->
-                                <col style="width: 115px;">  <!-- ANECDOTARIO VERTICAL -->
-                                <col style="width: 115px;">  <!-- PLANTILLA POR SERVICIO -->
+                                <col style="width: 150px;">  <!-- UNIDAD -->
+                                <col style="width: 150px;">  <!-- MATRÍCULA DEL TITULAR -->
+                                <col style="width: 230px;">  <!-- NOMBRE DEL TITULAR -->
                             </colgroup>
                             <thead>
                                 <tr>
                                     <th rowspan="2" class="col-num-h sticky-col c0">#</th>
                                     <th rowspan="2" class="sticky-col c1">PLAZA</th>
                                     <th rowspan="2" class="wrap sticky-col c2">TIPO DE PLAZA</th>
+                                    <th rowspan="2" class="wrap">TIPO DE PLAZA (DESC)</th>
                                     <th rowspan="2" class="sticky-col c3">MATRÍCULA</th>
                                     <th rowspan="2" class="sticky-col c4">NOMBRE</th>
                                     <th rowspan="2">CATEGORÍA</th>
@@ -398,14 +431,14 @@
                                     <th colspan="3" class="group">ANTIGÜEDAD</th>
                                     <th colspan="8" class="group">VACACIONES</th>
                                     <th rowspan="2">CURP</th>
+                                    <th rowspan="2" class="wrap">RFC</th>
+                                    <th rowspan="2" class="wrap">N° SEGURIDAD SOCIAL</th>
                                     <th rowspan="2">SERVICIO 1</th>
                                     <th rowspan="2">SERVICIO 2</th>
                                     <th rowspan="2" class="wrap">TIPO DE CONTRATACIÓN</th>
-                                    <th rowspan="2" class="col-accion">KARDEX EN BLANCO</th>
-                                    <th rowspan="2" class="col-accion">KARDEX CON VACACIONES</th>
-                                    <th rowspan="2" class="col-accion">ANECDOTARIO HORIZONTAL</th>
-                                    <th rowspan="2" class="col-accion">ANECDOTARIO VERTICAL</th>
-                                    <th rowspan="2" class="col-accion">PLANTILLA POR SERVICIO</th>
+                                    <th rowspan="2" class="wrap">UNIDAD</th>
+                                    <th rowspan="2" class="wrap">MATRÍCULA DEL TITULAR</th>
+                                    <th rowspan="2" class="wrap">NOMBRE DEL TITULAR</th>
                                 </tr>
                                 <tr>
                                     <th class="sub">AÑOS</th>
@@ -513,23 +546,28 @@
         //  categoria_corta: se llena en la página Categoría (mapeo) y
         //  aquí se refleja automáticamente.
         // ============================================================
+        // Columnas de la tabla. 'tipo_plaza_desc' (columna 4) se calcula al
+        // mostrarla: número del tipo de plaza + descripción del catálogo; no se
+        // guarda en la base de datos ni en el CSV.
         const FIELDS = [
-            'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
+            'plaza','tipo_plaza','tipo_plaza_desc','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
             'antig_anios','antig_quincenas','antig_dias',
             'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
-            'curp','servicio1','servicio2','tipo_contratacion'
+            'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','unidad','matricula_titular','nombre_titular'
         ];
+        // Campos que sí se guardan (todo menos la descripción calculada).
+        const STORE_FIELDS = FIELDS.filter(f => f !== 'tipo_plaza_desc');
 
         const CSV_HEADER = [
             'PLAZA','TIPO DE PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO','TURNO','FECHA DE INGRESO',
             'AÑOS','QUINCENAS','DIAS','R1','M1','R2','M2','R3','M3','R4','M4',
-            'CURP','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION'
+            'CURP','RFC','N° SEGURIDAD SOCIAL','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION','UNIDAD','MATRICULA DEL TITULAR','NOMBRE DEL TITULAR'
         ];
 
         const CSV_SAMPLE = [
             '15659','A0','99360450','COLIN GALICIA WILMA PATRICIA','ENFERMERA ESPECIALISTA','ENF. ESP.','SAB-DOM','13:00-21:00','VESPERTINO','2020-01-15',
             '6','72','0','13','2','23','3','-','-','-','-',
-            'COGA800415MDFLRN09','PEDIATRIA MEDICA','URGENCIAS','BASE'
+            'COGA800415MDFLRN09','GAXX800415HDFRGRN07','9936045077','PEDIATRIA MEDICA','URGENCIAS','BASE','HGR 1','99360451','PEREZ LOPEZ JUAN'
         ];
 
         const STORAGE_KEY = 'baseDatosPersonal';
@@ -668,6 +706,20 @@
                 lista.map(v => '<option value="' + esc(v) + '">' + esc(_DIA_LABEL[v] || v) + '</option>').join('');
             const coincide = lista.filter(v => String(v).toUpperCase() === String(actual).toUpperCase());
             sel.value = (actual === 'todos' || coincide.length) ? (coincide[0] || 'todos') : 'todos';
+        }
+        // Llena el filtro de tipo de plaza: los tipos presentes en la base (la
+        // columna 4 muestra su descripción) más los números del catálogo.
+        function cargarTipoPlazaFiltro() {
+            const sel = document.getElementById('filtroTipoPlaza');
+            if (!sel) return;
+            const actual = sel.value || 'todos';
+            const lista = [];
+            const push = v => { const s = String(v == null ? '' : v).trim(); if (s && lista.indexOf(s) < 0) lista.push(s); };
+            DATA.forEach(r => push(r.tipo_plaza));
+            TIPOS_PLAZA.forEach((d, i) => push(String(i + 1)));
+            sel.innerHTML = '<option value="todos">Tipo de plaza</option>' +
+                lista.map(v => '<option value="' + esc(v) + '">' + esc(descTipoPlaza(v)) + '</option>').join('');
+            sel.value = (actual === 'todos' || lista.indexOf(actual) >= 0) ? actual : 'todos';
         }
 
         // ---- Listas desplegables propias para los filtros con ícono ----
@@ -816,6 +868,7 @@
             if (f.indexOf('vac_') === 0) return 'vac-cell';
             if (f === 'curp') return '';
             if (f === 'categoria_corta') return 'wrap-cell';
+            if (f === 'tipo_plaza_desc' || f === 'rfc' || f === 'nss' || f === 'unidad' || f === 'matricula_titular' || f === 'nombre_titular') return 'wrap-cell';
             return '';
         }
 
@@ -864,7 +917,7 @@
                         const row = rows[i];
                         if (!row || row.every(c => String(c).trim() === '')) continue;
                         const obj = {};
-                        FIELDS.forEach((f, j) => { obj[f] = String(row[j] != null ? row[j] : '').trim(); });
+                        STORE_FIELDS.forEach((f, j) => { obj[f] = String(row[j] != null ? row[j] : '').trim(); });
                         obj.__num = data.length + 1;
                         data.push(obj);
                     }
@@ -975,7 +1028,30 @@
                 if (inp) inp.focus();
             } else if (modoSeleccion === 'eliminar') {
                 eliminarTrabajadorIdx(idx);
+            } else if (modoSeleccion === 'descarga') {
+                const tipo = descargaFilaTipo;
+                descargaFilaTipo = null;
+                modoSeleccion = null;
+                render();
+                generarPDFPorFila(idx, tipo);
             }
+        }
+        // Nombres largos de los formatos, para el banner de selección de fila.
+        function nombreFormatoDescarga(tipo) {
+            const N = { 'kardex-blanco': 'Kardex en blanco', 'kardex-vacaciones': 'Kardex con vacaciones',
+                'anecdotario-h': 'Anecdotario horizontal', 'anecdotario-v': 'Anecdotario vertical', 'plantilla': 'Plantilla por servicio' };
+            return N[tipo] || 'el formato';
+        }
+        // Modo descarga por fila: se pulsa un botón de formato y luego la fila
+        // del trabajador cuyo PDF se quiere generar.
+        let descargaFilaTipo = null;
+        function pedirFilaDescarga(tipo) {
+            if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de descargar.'); return; }
+            if (modoSeleccion) { modoSeleccion = null; descargaFilaTipo = null; }
+            if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
+            descargaFilaTipo = tipo;
+            modoSeleccion = 'descarga';
+            render();
         }
         // Banner de acción: mensaje + (opcional) botones Guardar/Cancelar.
         // Banner de acción: siempre en tono rojo. modo 'edicion' muestra Guardar + Cancelar;
@@ -997,7 +1073,7 @@
         // Cancelar del banner: sale del modo selección o cancela la edición en curso.
         function cancelarModo() {
             if (editingRowIdx != null) { cancelarFila(); return; }
-            modoSeleccion = null;
+            modoSeleccion = null; descargaFilaTipo = null;
             render();
         }
         function ocultarBanner() {
@@ -1010,6 +1086,7 @@
             const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
             const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
             const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
+            const ftp = document.getElementById('filtroTipoPlaza'); if (ftp) ftp.value = 'todos';
             render();
         }
 
@@ -1057,7 +1134,7 @@
             const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
             modoSeleccion = null;
             const vacio = {};
-            FIELDS.forEach(f => { vacio[f] = ''; });
+            STORE_FIELDS.forEach(f => { vacio[f] = ''; });
             DATA.push(vacio);
             editingRowIdx = DATA.length - 1;
             addingNew = true;
@@ -1154,6 +1231,7 @@
             cargarTurnos();
             cargarCatCortas();
             cargarDescansos();
+            cargarTipoPlazaFiltro();
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
             const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
             const catCorta = (document.getElementById('filtroCatCorta') || {}).value || 'todas';
@@ -1161,7 +1239,9 @@
             const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
             const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
             const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => filaCumpleDescanso(r.descansos, descanso));
-            const list = q ? porDesc.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porDesc;
+            const tp = (document.getElementById('filtroTipoPlaza') || {}).value || 'todos';
+            const porTP = (tp === 'todos') ? porDesc : porDesc.filter(r => String(r.tipo_plaza || '').trim() === tp);
+            const list = q ? porTP.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porTP;
             actualizarDescChips(list);
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
@@ -1182,8 +1262,12 @@
             const html = list.map((r, i) => {
                 const idx = DATA.indexOf(r);
                 const enEdicion = (idx === editingRowIdx);
-                const cells = FIELDS.map(f => '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(f === 'categoria_corta' ? cortaEfectiva(r) : r[f])) + '</td>').join('');
-                return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + accionesHTML(idx) + '</tr>';
+                const cells = FIELDS.map(f => {
+                    if (f === 'tipo_plaza_desc') return '<td class="wrap-cell">' + esc(descTipoPlaza(r.tipo_plaza)) + '</td>';
+                    const val = (f === 'categoria_corta') ? cortaEfectiva(r) : r[f];
+                    return '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(val)) + '</td>';
+                }).join('');
+                return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + '</tr>';
             }).join('');
             tbody.innerHTML = html;
             if (editingRowIdx != null) {
@@ -1205,7 +1289,7 @@
             // Modo selección: marcar la tabla y el tipo (editar / eliminar).
             const tbl = document.querySelector('table.db-table');
             if (tbl) {
-                const sel = (modoSeleccion === 'editar' || modoSeleccion === 'eliminar');
+                const sel = !!modoSeleccion;   // editar / eliminar / descarga: filas clicables
                 tbl.classList.toggle('seleccionando', sel);
                 tbl.classList.toggle('seleccionando-eliminar', modoSeleccion === 'eliminar');
             }
@@ -1216,12 +1300,14 @@
                 mostrarBanner('Selecciona la fila que deseas editar.', 'select');
             } else if (modoSeleccion === 'eliminar') {
                 mostrarBanner('Selecciona la fila que deseas eliminar.', 'select');
+            } else if (modoSeleccion === 'descarga') {
+                mostrarBanner('Selecciona la fila del trabajador para generar: ' + nombreFormatoDescarga(descargaFilaTipo) + '.', 'select');
             } else {
                 ocultarBanner();
             }
             // Durante edición / selección, bloquear filtros y búsqueda para no perder la fila.
             const enAccion = (editingRowIdx != null || modoSeleccion != null);
-            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
+            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso','filtroTipoPlaza'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
 
             const total = DATA.length, shown = list.length;
@@ -1242,7 +1328,7 @@
         function downloadTemplate() { downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
         function exportCSV() {
             if (!DATA.length) { appAlert('No hay datos para exportar.'); return; }
-            const rows = [CSV_HEADER].concat(DATA.map(r => FIELDS.map(f => f === 'categoria_corta' ? cortaEfectiva(r) : r[f])));
+            const rows = [CSV_HEADER].concat(DATA.map(r => STORE_FIELDS.map(f => f === 'categoria_corta' ? cortaEfectiva(r) : r[f])));
             downloadCSV('base_de_datos_personal.csv', rows);
         }
 
@@ -1304,9 +1390,9 @@
                 return w;
             };
             // Grupo de la fila de búsqueda (Borrar filtros, Turnos, Categorías,
-            // Descansos, Editar, Agregar, Eliminar): mismo ancho, limitado para
-            // que la búsqueda y los 7 controles quepan en un solo renglón.
-            const accion = Array.from(document.querySelectorAll('.btn-acc-tb'));
+            // Descansos, Tipo de plaza): mismo ancho, limitado para que quepa
+            // junto a la búsqueda en un solo renglón.
+            const accion = Array.from(document.querySelectorAll('.filtros-row .btn-acc-tb'));
             if (accion.length) {
                 let w = Math.max.apply(null, accion.map(medir));
                 const tb = document.getElementById('toolbar');
@@ -1320,6 +1406,13 @@
                     if (cap > 0 && cap < w) w = Math.max(cap, 112);
                 }
                 if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px');
+            }
+            // Fila de descargas (Editar, Agregar, Eliminar + formatos): mismo ancho
+            // entre sí; los ocultos (versión XT) no se med
+            const desc = Array.from(document.querySelectorAll('.descargas-row .btn-acc-tb'));
+            if (desc.length) {
+                const vis = desc.filter(b => b.offsetParent !== null);
+                if (vis.length) { const w = Math.max.apply(null, vis.map(medir)); if (w > 0) vis.forEach(b => b.style.minWidth = w + 'px'); }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
             const foot = Array.from(document.querySelectorAll('.toolbar-foot .btn-foot'));
@@ -1427,6 +1520,7 @@
             document.getElementById('filtroTurno').addEventListener('change', render);
             document.getElementById('filtroCatCorta').addEventListener('change', render);
             document.getElementById('filtroDescanso').addEventListener('change', render);
+            document.getElementById('filtroTipoPlaza').addEventListener('change', render);
 
             // Botones
             const fileInput = document.getElementById('csvFile');
@@ -1466,13 +1560,6 @@
         // ============================================================
         //  GENERACIÓN DE PDF DESDE LA BASE DE DATOS (por fila y masivo)
         // ============================================================
-        function accionesHTML(idx) {
-            return '<td class="col-accion"><button class="btn-accion" title="Kardex en blanco" onclick="generarPDFPorFila('+idx+',\'kardex-blanco\')">Descargar KB</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Kardex con vacaciones" onclick="generarPDFPorFila('+idx+',\'kardex-vacaciones\')">Descargar KV</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion" title="Anecdotario horizontal" onclick="generarPDFPorFila('+idx+',\'anecdotario-h\')">Descargar AH</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Anecdotario vertical" onclick="generarPDFPorFila('+idx+',\'anecdotario-v\')">Descargar AV</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion" title="Plantilla por servicio" onclick="generarPDFPorFila('+idx+',\'plantilla\')">Descargar PXS</button></td>';
-        }
         // Descripción del tipo de plaza (número de la BD + catálogo tipo_de_plaza.html)
         function descTipoPlaza(valor) {
             var v = String(valor == null ? '' : valor).trim();

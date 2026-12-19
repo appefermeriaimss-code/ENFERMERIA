@@ -453,7 +453,13 @@
             const base = basePersonal();
             const w = base.find(function (r) { return String(r[campo] || '').toUpperCase() === v; });
             if (!w) return null;
-            const a = antiguedad(w.fecha_ingreso);
+            // Antigüedad tal cual está en la base de datos (columnas AÑOS /
+            // QUINCENAS / DIAS); solo si las tres vienen vacías se calcula
+            // desde la fecha de ingreso.
+            let a = { anos: w.antig_anios, qnas: w.antig_quincenas, dias: w.antig_dias };
+            if (String(a.anos == null ? '' : a.anos).trim() === '' && String(a.qnas == null ? '' : a.qnas).trim() === '' && String(a.dias == null ? '' : a.dias).trim() === '') {
+                a = antiguedad(w.fecha_ingreso);
+            }
             const vac = [w.vac_r1, w.vac_m1, w.vac_r2, w.vac_m2, w.vac_r3, w.vac_m3].map(function (x) {
                 const s = String(x == null ? '' : x).trim(); return s === '' ? '-' : s;
             });
