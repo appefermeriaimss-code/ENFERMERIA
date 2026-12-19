@@ -11,6 +11,8 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
 
     <style>
         :root {
@@ -798,6 +800,14 @@
         function cargarUnidadesFiltro() {
             const sel = document.getElementById('filtroUnidad');
             if (!sel) return;
+            // Privilegio 2 con unidad asignada: el filtro nace FIJO en su unidad
+            // (asignada en Usuarios), sin opción de cambio.
+            if (window.Sesion && Sesion.unidadFija()) {
+                const uf = Sesion.unidadAsignada();
+                sel.innerHTML = '<option value="' + esc(uf) + '">' + esc(uf) + '</option>';
+                sel.value = uf; sel.disabled = true;
+                return;
+            }
             const actual = String(sel.value || 'todas');
             try { UNIDADES = JSON.parse(localStorage.getItem(UNIDADES_KEY) || '[]') || []; } catch (e) { UNIDADES = []; }
             const lista = UNIDADES.map(v => String(v == null ? '' : v).trim()).filter(v => v);
@@ -818,6 +828,8 @@
         // Antes de usar cualquier botón de la base de datos se exige filtrar
         // por unidad: los formatos y reportes salen por unidad.
         function exigirUnidad() {
+            // Privilegio 2: página de consulta; nada que exigir
+            if (window.Sesion && Sesion.soloLectura()) return true;
             if (unidadElegida()) return true;
             appAlert('Filtra primero por una unidad (filtro "Unidad", a la izquierda de Borrar filtros) para poder usar los botones.');
             return false;
@@ -1435,7 +1447,12 @@
             }
             // Durante edición / selección, bloquear filtros y búsqueda para no perder la fila.
             const enAccion = (editingRowIdx != null || modoSeleccion != null);
-            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso','filtroTipoPlaza','filtroUnidad'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
+            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso','filtroTipoPlaza','filtroUnidad'].forEach(id => {
+                const el = document.getElementById(id); if (!el) return;
+                // Unidad fija (privilegio 2 con unidad asignada): siempre bloqueada
+                const esFija = (id === 'filtroUnidad' && window.Sesion && Sesion.unidadFija());
+                el.disabled = esFija || enAccion;
+            });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
 
             const total = DATA.length, shown = list.length;
@@ -1572,6 +1589,7 @@
             // Menú lateral
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
                 lucide.createIcons();
                 const link = document.getElementById('link-base-datos');
                 if (link) link.classList.add('active');
@@ -1595,6 +1613,10 @@
             initSelectIconos();
             lucide.createIcons();
             uniformizarBotonesToolbar();
+
+            // Unidad fija del usuario (privilegio 2): encabezados de SU unidad
+            // en el espejo que leen los formatos.
+            if (window.Sesion && Sesion.unidadFija()) Sesion.espejarDatosGenerales(Sesion.unidadAsignada());
 
             // Sincronización con Firebase: si la nube tiene datos, manda sobre lo local.
             // Así la base de datos del personal se ve desde cualquier computadora con la
@@ -1694,6 +1716,15 @@
             document.getElementById('btnClear').addEventListener('click', clearData);
             document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
             // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
+            // Privilegio 2: sin cambios -> botones CRUD ocultos (solo consulta y
+            // descargas de formatos), e importar/limpiar/plantilla también fuera.
+            function aplicarSoloLectura() {
+                if (!(window.Sesion && Sesion.soloLectura())) return;
+                ['btnEditar', 'btnAddTrab', 'btnDelTrab', 'btnImport', 'btnClear', 'btnTemplate'].forEach(id => {
+                    const b = document.getElementById(id); if (b) b.style.display = 'none';
+                });
+            }
+            aplicarSoloLectura();
             document.getElementById('btnEditar').addEventListener('click', toggleEditar);
             document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
             document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);

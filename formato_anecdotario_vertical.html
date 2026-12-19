@@ -15,6 +15,8 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
 
     <style>
         /* ============================================================
@@ -550,6 +552,7 @@
             // Cargar menú lateral
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
                 lucide.createIcons();
                 const link = document.getElementById('link-anecdotario');
                 if (link) link.classList.add('active');
@@ -584,9 +587,17 @@
                 ano: params.get('ano') || lsParsed.ano || 2027
             };
 
-            // Delegación / Unidad / Jefe vienen de la configuración institucional (Datos Generales)
+            // Delegación / Unidad / Jefe: de la configuración institucional (Datos
+            // Generales), y si el anecdotario trae unidad, de LOS DATOS DE ESA unidad
+            // (datosGeneralesUnidades) — capturada al elegir la unidad en Anecdotario.
+            const dgu = (window.Sesion && Sesion.datosGeneralesDe(merged.unidad)) || null;
+            if (dgu) {
+                merged.delegacion = merged.delegacion || dgu.delegacion || '';
+                merged.jefe_enfermeras = dgu.jefe_enfermeras || '';
+                pintarEncabezados(dgu);
+            }
             db.collection('configuracion').doc('datos_generales').get().then(doc => {
-                if (doc.exists) {
+                if (doc.exists && !dgu) {
                     const c = doc.data();
                     if (c.delegacion) merged.delegacion = merged.delegacion || c.delegacion;
                     if (!merged.delegacion && c.delegacion) merged.delegacion = c.delegacion;

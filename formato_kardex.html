@@ -18,6 +18,8 @@
 <!-- LIBRERÍAS DE FIREBASE (Compat/V8) -->
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
 
 <style>
     :root {
@@ -719,6 +721,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         fetch('menu.html').then(res => res.text()).then(html => {
             document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
             lucide.createIcons();
             const link = document.getElementById('link-kardex'); 
             if(link) link.classList.add('active');
@@ -756,6 +759,16 @@
             if(generalDoc.exists) {
                 generalData = generalDoc.data();
             }
+            // Datos generales por UNIDAD: si el trabajador trae unidad (kardex
+            // capturado con unidad elegida / BD filtrada), los encabezados y
+            // firmas salen de esa unidad (datosGeneralesUnidades).
+            try {
+                const uK = String(workerData.unidad || '').trim();
+                if (uK && window.Sesion) {
+                    const dgu = Sesion.datosGeneralesDe(uK);
+                    if (dgu) generalData = Object.assign({}, generalData, dgu);
+                }
+            } catch (e) {}
 
             const configData = {
                 marca: (marcaDoc.exists && marcaDoc.data() && marcaDoc.data().datos) ? marcaDoc.data() : { datos: [

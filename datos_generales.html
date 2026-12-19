@@ -11,6 +11,8 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
 
     <style>
         :root {
@@ -204,6 +206,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
                 lucide.createIcons();
                 
                 // Leer el parámetro de la URL para saber en qué botón se hizo clic
@@ -390,6 +393,13 @@
             if (window.lucide) lucide.createIcons();
         }
         document.addEventListener('DOMContentLoaded', () => {
+            // Modo consulta (privilegio 2): sin capturar datos generales
+            if (window.Sesion && Sesion.soloLectura()) {
+                const btnG = document.getElementById('btn-guardar');
+                if (btnG) btnG.style.display = 'none';
+                const form = document.getElementById('capturaForm');
+                if (form) Array.from(form.querySelectorAll('input')).forEach(i => i.disabled = true);
+            }
             const cerrarMsg = () => document.getElementById('modal-msg').classList.remove('show');
             document.getElementById('modal-msg-btn').addEventListener('click', cerrarMsg);
             document.getElementById('modal-msg').addEventListener('click', e => { if (e.target.id === 'modal-msg') cerrarMsg(); });

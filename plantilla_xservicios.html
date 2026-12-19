@@ -11,6 +11,8 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
     <!-- Catálogos (servicios, descansos) -->
     <script src="catalogos.js"></script>
 
@@ -1129,6 +1131,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             fetch('menu.html').then(function (r) { return r.text(); }).then(function (html) {
                 document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
                 lucide.createIcons();
                 const link = document.getElementById('link-servicios');
                 if (link) link.classList.add('active');
@@ -1150,11 +1153,18 @@
                 }
             }).catch(function (e) {});
 
-            // Mirror de Datos Generales (Firebase -> localStorage) para firmas y dirección
+            // Privilegio 2 con unidad asignada: la plantilla sale con los datos
+            // generales y el personal de SU unidad (asignada en Usuarios).
+            if (window.Sesion && Sesion.unidadFija()) Sesion.espejarDatosGenerales(Sesion.unidadAsignada());
+
+            // Mirror de Datos Generales (Firebase -> localStorage) para firmas y dirección.
+            // Con unidad fija no se pisa: el espejo queda en la unidad del usuario.
             db.collection('configuracion').doc('datos_generales').get().then(function (doc) {
                 if (doc.exists && doc.data()) {
-                    try { localStorage.setItem('datosGenerales', JSON.stringify(doc.data())); } catch (e) {}
-                    if (workingHoja) renderFormato();
+                    if (!(window.Sesion && Sesion.unidadFija())) {
+                        try { localStorage.setItem('datosGenerales', JSON.stringify(doc.data())); } catch (e) {}
+                        if (workingHoja) renderFormato();
+                    }
                 }
             }).catch(function (e) {});
 

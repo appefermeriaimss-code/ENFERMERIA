@@ -11,6 +11,8 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
 
     <style>
         :root {
@@ -153,6 +155,19 @@
                     <p>Ingresa tu información personal y laboral para generar tu formato de anecdotario.</p>
                 </div>
 
+                <!-- Primero se elige la unidad (como en Datos Generales); con
+                     privilegio 2 y unidad asignada queda fija automáticamente. -->
+                <div class="form-card" style="margin-bottom: 25px;">
+                    <h3 class="section-title"><i data-lucide="hospital"></i> Unidad</h3>
+                    <div class="form-group">
+                        <label class="form-label">Filtra por unidad para capturar o consultar el anecdotario</label>
+                        <select class="form-input" id="unidadSelector" style="-webkit-appearance:none; appearance:none; cursor:pointer;">
+                            <option value="">Selecciona la unidad…</option>
+                        </select>
+                    </div>
+                    <p class="help-line" style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">Elige la unidad del catálogo <b>Unidades</b>; el anecdotario toma los encabezados de esa unidad.</p>
+                </div>
+
                 <form id="capturaForm" class="form-card">
 
                     <h3 class="section-title"><i data-lucide="user"></i> Datos para anecdotario</h3>
@@ -257,10 +272,50 @@
         // Guarda aquí los datos institucionales traidos de la configuración
         let configInstitucional = { delegacion: '', unidad: '', jefe_enfermeras: '' };
 
+        // ===== Unidad del anecdotario (selector como Datos Generales) =====
+        // Privilegio 2 con unidad asignada: unidad fija, sin opción de cambio.
+        let UNIDAD_ANEC = '';
+        function unidadAnec() { return UNIDAD_ANEC; }
+        function escHtmlA(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+        function poblarUnidadAnec() {
+            const sel = document.getElementById('unidadSelector');
+            if (!sel) return;
+            let unidades = [];
+            try { unidades = JSON.parse(localStorage.getItem('unidadesHospital') || '[]') || []; } catch (e) { unidades = []; }
+            const fija = (window.Sesion && Sesion.unidadFija()) ? Sesion.unidadAsignada() : '';
+            if (fija) {
+                sel.innerHTML = '<option value="' + escHtmlA(fija) + '">' + escHtmlA(fija) + '</option>';
+                sel.value = fija; sel.disabled = true;
+            } else {
+                let html = '<option value="">Selecciona la unidad…</option>';
+                unidades.forEach(v => { html += '<option value="' + escHtmlA(v) + '">' + escHtmlA(v) + '</option>'; });
+                sel.innerHTML = html;
+                sel.value = UNIDAD_ANEC && unidades.indexOf(UNIDAD_ANEC) >= 0 ? UNIDAD_ANEC : '';
+            }
+        }
+        function aplicarUnidadAnec(u) {
+            UNIDAD_ANEC = String(u || '').trim();
+            // Encabezados de esa unidad en el espejo que leen los formatos
+            if (window.Sesion) Sesion.espejarDatosGenerales(UNIDAD_ANEC);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            // Selector de unidad: fija (privilegio 2) o del catálogo
+            const selA = document.getElementById('unidadSelector');
+            if (selA) {
+                if (window.Sesion && Sesion.unidadFija()) {
+                    aplicarUnidadAnec(Sesion.unidadAsignada());
+                    poblarUnidadAnec();
+                } else {
+                    poblarUnidadAnec();
+                    selA.addEventListener('change', () => aplicarUnidadAnec(selA.value));
+                }
+            }
+
             // Cargar menú lateral
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
                 lucide.createIcons();
                 const link = document.getElementById('link-anecdotario');
                 if (link) link.classList.add('active');
@@ -295,16 +350,21 @@
             //    redirección al formato elegido ocurren al pulsar Aceptar.
             document.getElementById('capturaForm').addEventListener('submit', function(e) {
                 e.preventDefault();
+                // Como en Datos Generales: primero se filtra por unidad
+                const unidadA = unidadAnec() || (document.getElementById('unidadSelector') || {}).value || '';
+                if (!unidadA) { alert('Filtra primero por una unidad (selector "Unidad") para generar el anecdotario.'); return; }
+                // Datos generales de la unidad elegida (delegación, jefe)
+                const dgu = (window.Sesion && Sesion.datosGeneralesDe(unidadA)) || {};
                 const datos = {
+                    unidad: unidadA.toUpperCase(),
+                    delegacion: (dgu.delegacion || configInstitucional.delegacion || '').toUpperCase(),
+                    jefe_enfermeras: (dgu.jefe_enfermeras || configInstitucional.jefe_enfermeras || '').toUpperCase(),
                     nombre: document.getElementById('nombre').value.toUpperCase(),
                     matricula: document.getElementById('matricula').value.toUpperCase(),
                     plaza: document.getElementById('plaza').value.toUpperCase(),
                     turno: document.getElementById('turno').value.toUpperCase(),
                     categoria: document.getElementById('categoria').value.toUpperCase(),
                     curp: document.getElementById('curp').value.toUpperCase(),
-                    delegacion: (configInstitucional.delegacion || '').toUpperCase(),
-                    unidad: (configInstitucional.unidad || '').toUpperCase(),
-                    jefe_enfermeras: (configInstitucional.jefe_enfermeras || '').toUpperCase(),
                     ano: 2027,
                     fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
                 };
@@ -382,13 +442,20 @@
     </script>
 
 <script>
-// BUSCARV: al ingresar matrícula o plaza, autocompleta desde la base de datos local.
+// BUSCARV: al ingresar matrícula o plaza, autocompleta desde la base de datos local
+// de la UNIDAD elegida en el selector (todas si no hay unidad elegida).
 (function () {
+    function unidadActivaA() {
+        var sel = document.getElementById('unidadSelector');
+        return (sel && !sel.disabled) ? String(sel.value || '').trim() : (window.Sesion && Sesion.unidadAsignada ? Sesion.unidadAsignada() : '');
+    }
     function buscar(campo, valor) {
         valor = (valor || '').trim().toUpperCase();
         if (!valor) return null;
         var datos = [];
         try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
+        var u = unidadActivaA();
+        if (u) datos = datos.filter(function (r) { return String(r.unidad || '').trim().toUpperCase() === u.toUpperCase(); });
         return datos.find(function (r) { return String(r[campo] || '').trim().toUpperCase() === valor; }) || null;
     }
     function setVal(id, val) { var el = document.getElementById(id); if (el) el.value = (val != null ? String(val) : ''); }
