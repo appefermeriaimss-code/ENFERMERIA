@@ -132,6 +132,10 @@
         table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
         table.db-table th, table.db-table td { border: 1px solid #c3cedd; padding: 7px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+        /* Al desplazarse, la fila 2 (AÑOS/QNAS/DÍAS, R1-M4) se pega justo
+           debajo de la fila 1, de modo que ANTIGÜEDAD y VACACIONES siguen
+           viéndose junto con sus subcolumnas. --row1-h la mide el código. */
+        table.db-table thead tr:nth-child(2) th { top: var(--row1-h, 33px); }
         table.db-table thead th.group { background: #0f2138; }
         table.db-table thead th.sub { background: #1b3556; font-size: 11px; font-weight: 600; }
         table.db-table thead th.col-num-h { background: #0a1726; }
@@ -290,7 +294,6 @@
             <div class="container">
                 <div class="page-header">
                     <h1><i data-lucide="database"></i> Base de Datos de Personal</h1>
-                    <p>Importa tu archivo CSV (UTF-8, delimitado por comas) y filtra la información por cualquier columna.</p>
                 </div>
 
                 <!-- TOOLBAR -->
@@ -331,7 +334,7 @@
                             </select>
                             <div class="si-popup" role="listbox"></div>
                         </div>
-                        <div class="select-icon si-outline btn-acc-tb" title="Filtrar por tipo de plaza">
+                        <div class="select-icon si-primary btn-acc-tb" title="Filtrar por tipo de plaza">
                             <i data-lucide="briefcase"></i>
                             <span class="si-label">Tipo de plaza</span>
                             <i data-lucide="chevron-down"></i>
@@ -348,11 +351,11 @@
                      a la derecha, los formatos. Al pulsar un formato el usuario
                      selecciona la fila del trabajador y se genera su PDF. -->
                 <div class="toolbar descargas-row" id="descargasRow">
-                    <button class="btn btn-primary btn-acc-tb" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                    <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
-                    <button class="btn btn-primary btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
+                    <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                    <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                    <button class="btn btn-primary btn-acc-tb btn-crud" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                     <span class="vbar"></span>
-                    <span class="descargas-legend"><i data-lucide="mouse-pointer-click"></i> Pulsa un formato y luego la fila del trabajador:</span>
+                    <span class="descargas-legend"><i data-lucide="mouse-pointer-click"></i> Pulsa un formato</span>
                     <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
                     <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
                     <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
@@ -404,9 +407,9 @@
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
-                                <col style="width: 260px;">  <!-- CURP x2 (130 -> 260) -->
-                                <col style="width: 150px;">  <!-- RFC -->
-                                <col style="width: 130px;">  <!-- N° SEGURIDAD SOCIAL -->
+                                <col style="width: 208px;">  <!-- CURP -20% (260 -> 208) -->
+                                <col style="width: 208px;">  <!-- RFC: igual a CURP -->
+                                <col style="width: 208px;">  <!-- N° SEGURIDAD SOCIAL: igual a CURP -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
@@ -1408,15 +1411,34 @@
                 if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px');
             }
             // Fila de descargas (Editar, Agregar, Eliminar + formatos): mismo ancho
-            // entre sí; los ocultos (versión XT) no se med
+            // entre sí; los ocultos (versión XT) no se miden
             const desc = Array.from(document.querySelectorAll('.descargas-row .btn-acc-tb'));
             if (desc.length) {
                 const vis = desc.filter(b => b.offsetParent !== null);
-                if (vis.length) { const w = Math.max.apply(null, vis.map(medir)); if (w > 0) vis.forEach(b => b.style.minWidth = w + 'px'); }
+                if (vis.length) {
+                    const w = Math.max.apply(null, vis.map(medir));   // el más ancho: un formato
+                    // Editar/Agregar/Eliminar: 40% más angostos que los formatos.
+                    const crud = vis.filter(b => b.classList.contains('btn-crud'));
+                    const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
+                    if (formatos.length && w > 0) formatos.forEach(b => b.style.minWidth = w + 'px');
+                    if (crud.length && w > 0) { const wc = Math.round(w * 0.6); crud.forEach(b => b.style.minWidth = wc + 'px'); }
+                }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
             const foot = Array.from(document.querySelectorAll('.toolbar-foot .btn-foot'));
             if (foot.length) { const w = Math.max.apply(null, foot.map(medir)); if (w > 0) foot.forEach(b => b.style.minWidth = w + 'px'); }
+        }
+        // Altura de la fila 1 del encabezado: la fila 2 se pega a esa altura
+        // al hacer scroll (ver table.db-table thead tr:nth-child(2) th).
+        function ajustarAlturasThead() {
+            const tabla = document.querySelector('table.db-table');
+            if (!tabla || !tabla.tHead) return;
+            const sub = tabla.querySelector('thead tr:nth-child(2) th');
+            if (!sub) return;
+            const h2 = sub.getBoundingClientRect().height;
+            const H = tabla.tHead.getBoundingClientRect().height;
+            const h1 = Math.max(0, H - h2);
+            tabla.style.setProperty('--row1-h', h1 + 'px');
         }
         document.addEventListener('DOMContentLoaded', () => {
             // Menú lateral
@@ -1513,7 +1535,9 @@
                 console.error('Error al sincronizar con Firebase: ', error);
             });
 
-            if (document.fonts && document.fonts.ready) document.fonts.ready.then(uniformizarBotonesToolbar);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ajustarAlturasThead(); uniformizarBotonesToolbar(); });
+            window.addEventListener('resize', ajustarAlturasThead);
+            ajustarAlturasThead();
 
             // Buscador: filtra al escribir
             document.getElementById('searchInput').addEventListener('input', render);
