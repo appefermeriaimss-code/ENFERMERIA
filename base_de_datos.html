@@ -72,6 +72,9 @@
         .descargas-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
         .descargas-legend { font-size: 12px; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
         .descargas-legend i, .descargas-legend svg { width: 15px; height: 15px; }
+        /* Leyenda y formatos pegados al lado derecho, a la altura del filtro
+           Tipo de plaza; Editar/Agregar/Eliminar quedan a la izquierda. */
+        .descargas-derecha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
         .bulk-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
         .bulk-legend { font-size: 12px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; }
         .bulk-legend i, .bulk-legend svg { width: 14px; height: 14px; }
@@ -115,6 +118,10 @@
 
         .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
         .result-count b { color: var(--text-main); }
+        /* Contador de registros al lado derecho del encabezado de la página */
+        .page-header.db-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+        .reg-count { font-size: 13px; color: var(--text-muted); font-weight: 700; white-space: nowrap; text-align: right; }
+        .reg-count b { color: var(--text-main); }
         /* Etiquetas de descansos (1 a 15) y vacantes: ocho etiquetas arriba y
            ocho abajo, en una rejilla de 8 columnas que llena toda la barra. */
         .desc-chips { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 8px; width: 100%; }
@@ -245,8 +252,8 @@
         table.db-table .c0 { left: 0; }
         table.db-table .c1 { left: 44px; }
         table.db-table .c2 { left: 122px; }
-        table.db-table .c3 { left: 342px; }   /* 44+78+70+150: ahora sigue a TIPO DE PLAZA (DESC) */
-        table.db-table .c4 { left: 430px; }
+        table.db-table .c3 { left: 192px; }   /* 44+78+70: sigue a TIPO DE PLAZA */
+        table.db-table .c4 { left: 280px; }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
         table.db-table td.col-accion { background: #fff; }
@@ -292,8 +299,9 @@
 
         <main class="content">
             <div class="container">
-                <div class="page-header">
+                <div class="page-header db-head">
                     <h1><i data-lucide="database"></i> Base de Datos de Personal</h1>
+                    <span class="reg-count" id="result-count">No hay registros.</span>
                 </div>
 
                 <!-- TOOLBAR -->
@@ -306,6 +314,15 @@
                          Borrar filtros; Editar/Agregar/Eliminar van después de
                          Descansos, hasta la derecha de la aplicación. -->
                     <div class="filtros-row">
+                        <div class="select-icon si-primary btn-acc-tb" title="Filtrar por unidad">
+                            <i data-lucide="hospital"></i>
+                            <span class="si-label">Unidad</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroUnidad" class="si-source" aria-hidden="true" tabindex="-1">
+                                <option value="todas">Unidad</option>
+                            </select>
+                            <div class="si-popup" role="listbox"></div>
+                        </div>
                         <button class="btn btn-primary btn-acc-tb" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
                         <div class="select-icon si-outline btn-acc-tb" title="Filtrar por turno">
                             <i data-lucide="clock"></i>
@@ -354,13 +371,16 @@
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
                     <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
-                    <span class="vbar"></span>
+                    <!-- Leyenda + formatos pegados al lado derecho, a la altura
+                         del filtro Tipo de plaza; los CRUD van a la izquierda. -->
+                    <div class="descargas-derecha">
                     <span class="descargas-legend"><i data-lucide="mouse-pointer-click"></i> Pulsa un formato</span>
                     <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
                     <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
                     <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
                     <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
                     <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('plantilla')"><i data-lucide="table-2"></i> Plantilla por servicio</button>
+                    </div>
                 </div>
 
                 <!-- DESCANSOS (1 a 15) + VACANTES: etiquetas con contador que
@@ -369,10 +389,6 @@
                     <div class="desc-chips" id="descChips"></div>
                 </div>
 
-                <div class="result-count" id="result-count">No hay registros. Importa un archivo CSV para empezar.</div>
-                <div class="help-line" id="help-line">
-                    ¿Sin CSV todavía? <a id="lnkTemplate">Descarga la plantilla</a> con el orden de columnas y rellénala en Excel o Bloc de notas.
-                </div>
 
                 <div class="banner-accion" id="banner-accion">
                     <span class="banner-msg" id="banner-msg"></span>
@@ -387,7 +403,6 @@
                                 <col style="width: 44px;">
                                 <col style="width: 78px;">
                                 <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
-                                <col style="width: 150px;">  <!-- TIPO DE PLAZA (DESC): descripción del catálogo -->
                                 <col style="width: 88px;">
                                 <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
                                 <col style="width: 360px;">  <!-- CATEGORÍA -->
@@ -422,7 +437,6 @@
                                     <th rowspan="2" class="col-num-h sticky-col c0">#</th>
                                     <th rowspan="2" class="sticky-col c1">PLAZA</th>
                                     <th rowspan="2" class="wrap sticky-col c2">TIPO DE PLAZA</th>
-                                    <th rowspan="2" class="wrap">TIPO DE PLAZA (DESC)</th>
                                     <th rowspan="2" class="sticky-col c3">MATRÍCULA</th>
                                     <th rowspan="2" class="sticky-col c4">NOMBRE</th>
                                     <th rowspan="2">CATEGORÍA</th>
@@ -549,17 +563,17 @@
         //  categoria_corta: se llena en la página Categoría (mapeo) y
         //  aquí se refleja automáticamente.
         // ============================================================
-        // Columnas de la tabla. 'tipo_plaza_desc' (columna 4) se calcula al
-        // mostrarla: número del tipo de plaza + descripción del catálogo; no se
-        // guarda en la base de datos ni en el CSV.
+        // Columnas de la tabla. La descripción del tipo de plaza ya no es una
+        // columna: el filtro Tipo de plaza toma el nombre y la descripción del
+        // código tipo de plaza (tipo_de_plaza.html).
         const FIELDS = [
-            'plaza','tipo_plaza','tipo_plaza_desc','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
+            'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
             'antig_anios','antig_quincenas','antig_dias',
             'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
             'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','unidad','matricula_titular','nombre_titular'
         ];
-        // Campos que sí se guardan (todo menos la descripción calculada).
-        const STORE_FIELDS = FIELDS.filter(f => f !== 'tipo_plaza_desc');
+        // Campos que se guardan (todos: ya no hay columna calculada).
+        const STORE_FIELDS = FIELDS.slice();
 
         const CSV_HEADER = [
             'PLAZA','TIPO DE PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO','TURNO','FECHA DE INGRESO',
@@ -710,19 +724,85 @@
             const coincide = lista.filter(v => String(v).toUpperCase() === String(actual).toUpperCase());
             sel.value = (actual === 'todos' || coincide.length) ? (coincide[0] || 'todos') : 'todos';
         }
-        // Llena el filtro de tipo de plaza: los tipos presentes en la base (la
-        // columna 4 muestra su descripción) más los números del catálogo.
+        // Nombres del código de tipos de plaza (tipo_de_plaza.html): la
+        // columna TIPO DE PLAZA de esa página; las descripciones siguen en
+        // TIPOS_PLAZA (tiposPlazaHospital).
+        function nombresTiposPlaza() {
+            let nom = [];
+            try { nom = JSON.parse(localStorage.getItem('tiposPlazaNombres') || '[]') || []; } catch (e) { nom = []; }
+            const out = [];
+            for (let i = 0; i < Math.max(nom.length, TIPOS_PLAZA.length); i++) {
+                const n = String(nom[i] == null ? '' : nom[i]).trim();
+                const d = String(TIPOS_PLAZA[i] == null ? '' : TIPOS_PLAZA[i]).trim();
+                if (n) out.push({ nombre: n, desc: d });
+                else if (d) out.push({ nombre: String(i + 1), desc: d });
+            }
+            return out;
+        }
+        // Etiqueta de una opción del filtro: "nombre - descripción" si la hay.
+        function etiquetaTipoPlaza(v) {
+            const s = String(v == null ? '' : v).trim();
+            const nom = nombresTiposPlaza();
+            for (let i = 0; i < nom.length; i++) {
+                if (nom[i].nombre.toUpperCase() === s.toUpperCase()) return nom[i].nombre + (nom[i].desc ? ' - ' + nom[i].desc : '');
+            }
+            return s;
+        }
+        // Llena el filtro de tipo de plaza con los NOMBRES del código de tipos
+        // de plaza más los valores presentes en la base.
         function cargarTipoPlazaFiltro() {
             const sel = document.getElementById('filtroTipoPlaza');
             if (!sel) return;
             const actual = sel.value || 'todos';
             const lista = [];
             const push = v => { const s = String(v == null ? '' : v).trim(); if (s && lista.indexOf(s) < 0) lista.push(s); };
+            nombresTiposPlaza().forEach(o => push(o.nombre));
             DATA.forEach(r => push(r.tipo_plaza));
-            TIPOS_PLAZA.forEach((d, i) => push(String(i + 1)));
             sel.innerHTML = '<option value="todos">Tipo de plaza</option>' +
-                lista.map(v => '<option value="' + esc(v) + '">' + esc(descTipoPlaza(v)) + '</option>').join('');
+                lista.map(v => '<option value="' + esc(v) + '">' + esc(etiquetaTipoPlaza(v)) + '</option>').join('');
             sel.value = (actual === 'todos' || lista.indexOf(actual) >= 0) ? actual : 'todos';
+        }
+        // Una fila cumple el filtro si su TIPO DE PLAZA es el nombre elegido,
+        // o el número (1-15) cuya fila del código lleva ese nombre.
+        function filaCumpleTipoPlaza(r, elegido) {
+            const v = String(r.tipo_plaza || '').trim();
+            if (!v) return false;
+            if (v.toUpperCase() === String(elegido).toUpperCase()) return true;
+            const n = parseInt(v, 10);
+            const nom = nombresTiposPlaza();
+            if (!isNaN(n) && n >= 1 && n <= nom.length && String(nom[n - 1].nombre).toUpperCase() === String(elegido).toUpperCase()) return true;
+            return false;
+        }
+
+        // ---- Filtro por unidad (catálogo unidades.html) ----
+        const UNIDADES_KEY = 'unidadesHospital';
+        let UNIDADES = [];
+        function cargarUnidadesFiltro() {
+            const sel = document.getElementById('filtroUnidad');
+            if (!sel) return;
+            const actual = String(sel.value || 'todas');
+            try { UNIDADES = JSON.parse(localStorage.getItem(UNIDADES_KEY) || '[]') || []; } catch (e) { UNIDADES = []; }
+            const lista = UNIDADES.map(v => String(v == null ? '' : v).trim()).filter(v => v);
+            const todos = lista.concat(distinctField('unidad'));
+            const seen = {}, out = [];
+            todos.forEach(v => { const t = String(v).trim(); if (t && !seen[t.toUpperCase()]) { seen[t.toUpperCase()] = true; out.push(t); } });
+            sel.innerHTML = '<option value="todas">Unidad</option>' +
+                out.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+            sel.value = (actual === 'todas' || out.indexOf(actual) >= 0) ? actual : 'todas';
+        }
+        // Unidad elegida en el filtro ('' si no hay ninguna).
+        function unidadElegida() {
+            const sel = document.getElementById('filtroUnidad');
+            if (!sel) return '';
+            const v = String(sel.value || 'todas').trim();
+            return (v && v !== 'todas') ? v : '';
+        }
+        // Antes de usar cualquier botón de la base de datos se exige filtrar
+        // por unidad: los formatos y reportes salen por unidad.
+        function exigirUnidad() {
+            if (unidadElegida()) return true;
+            appAlert('Filtra primero por una unidad (filtro "Unidad", a la izquierda de Borrar filtros) para poder usar los botones.');
+            return false;
         }
 
         // ---- Listas desplegables propias para los filtros con ícono ----
@@ -871,7 +951,7 @@
             if (f.indexOf('vac_') === 0) return 'vac-cell';
             if (f === 'curp') return '';
             if (f === 'categoria_corta') return 'wrap-cell';
-            if (f === 'tipo_plaza_desc' || f === 'rfc' || f === 'nss' || f === 'unidad' || f === 'matricula_titular' || f === 'nombre_titular') return 'wrap-cell';
+            if (f === 'rfc' || f === 'nss' || f === 'unidad' || f === 'matricula_titular' || f === 'nombre_titular') return 'wrap-cell';
             return '';
         }
 
@@ -908,6 +988,7 @@
         // ---- Importar CSV ----
         function importCSVFile(file) {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de importar.'); return; }
+            if (!exigirUnidad()) return;
             const reader = new FileReader();
             reader.onload = e => {
                 try {
@@ -1050,6 +1131,7 @@
         let descargaFilaTipo = null;
         function pedirFilaDescarga(tipo) {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de descargar.'); return; }
+            if (!exigirUnidad()) return;
             if (modoSeleccion) { modoSeleccion = null; descargaFilaTipo = null; }
             if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
             descargaFilaTipo = tipo;
@@ -1085,11 +1167,13 @@
         // Borra la barra de búsqueda y los filtros de Turnos / Categorías / Descansos.
         function borrarFiltros() {
             if (editingRowIdx != null || modoSeleccion) { appAlert('Termina o cancela la acción en curso antes de borrar los filtros.'); return; }
+            if (!exigirUnidad()) return;
             const s = document.getElementById('searchInput'); if (s) s.value = '';
             const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
             const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
             const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
             const ftp = document.getElementById('filtroTipoPlaza'); if (ftp) ftp.value = 'todos';
+            const fu = document.getElementById('filtroUnidad'); if (fu) fu.value = 'todas';
             render();
         }
 
@@ -1122,6 +1206,7 @@
         // ---- Editar: pide seleccionar la fila y luego la edita en línea. ----
         function toggleEditar() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('No hay registros para editar. Importa un CSV primero.'); return; }
             modoSeleccion = (modoSeleccion === 'editar') ? null : 'editar';
             render();
@@ -1130,6 +1215,7 @@
         // ---- Agregar: añade una fila al final, la muestra y la deja lista para capturar. ----
         function agregarTrabajador() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!exigirUnidad()) return;
             // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
             const s = document.getElementById('searchInput'); if (s) s.value = '';
             const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
@@ -1138,6 +1224,7 @@
             modoSeleccion = null;
             const vacio = {};
             STORE_FIELDS.forEach(f => { vacio[f] = ''; });
+            vacio.unidad = unidadElegida();   // la fila nueva nace en la unidad filtrada
             DATA.push(vacio);
             editingRowIdx = DATA.length - 1;
             addingNew = true;
@@ -1152,6 +1239,7 @@
         // ---- Eliminar: pide seleccionar la fila y confirma con un submenú. ----
         function toggleEliminar() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('No hay registros para eliminar.'); return; }
             modoSeleccion = (modoSeleccion === 'eliminar') ? null : 'eliminar';
             render();
@@ -1235,6 +1323,7 @@
             cargarCatCortas();
             cargarDescansos();
             cargarTipoPlazaFiltro();
+            cargarUnidadesFiltro();
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
             const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
             const catCorta = (document.getElementById('filtroCatCorta') || {}).value || 'todas';
@@ -1243,8 +1332,10 @@
             const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
             const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => filaCumpleDescanso(r.descansos, descanso));
             const tp = (document.getElementById('filtroTipoPlaza') || {}).value || 'todos';
-            const porTP = (tp === 'todos') ? porDesc : porDesc.filter(r => String(r.tipo_plaza || '').trim() === tp);
-            const list = q ? porTP.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porTP;
+            const porTP = (tp === 'todos') ? porDesc : porDesc.filter(r => filaCumpleTipoPlaza(r, tp));
+            const un = (document.getElementById('filtroUnidad') || {}).value || 'todas';
+            const porUn = (un === 'todas') ? porTP : porTP.filter(r => String(r.unidad || '').trim().toUpperCase() === un.toUpperCase());
+            const list = q ? porUn.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porUn;
             actualizarDescChips(list);
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
@@ -1266,7 +1357,6 @@
                 const idx = DATA.indexOf(r);
                 const enEdicion = (idx === editingRowIdx);
                 const cells = FIELDS.map(f => {
-                    if (f === 'tipo_plaza_desc') return '<td class="wrap-cell">' + esc(descTipoPlaza(r.tipo_plaza)) + '</td>';
                     const val = (f === 'categoria_corta') ? cortaEfectiva(r) : r[f];
                     return '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(val)) + '</td>';
                 }).join('');
@@ -1310,7 +1400,7 @@
             }
             // Durante edición / selección, bloquear filtros y búsqueda para no perder la fila.
             const enAccion = (editingRowIdx != null || modoSeleccion != null);
-            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso','filtroTipoPlaza'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
+            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso','filtroTipoPlaza','filtroUnidad'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
 
             const total = DATA.length, shown = list.length;
@@ -1328,8 +1418,9 @@
             a.href = url; a.download = filename; document.body.appendChild(a); a.click();
             document.body.removeChild(a); URL.revokeObjectURL(url);
         }
-        function downloadTemplate() { downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
+        function downloadTemplate() { if (!exigirUnidad()) return; downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
         function exportCSV() {
+            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('No hay datos para exportar.'); return; }
             const rows = [CSV_HEADER].concat(DATA.map(r => STORE_FIELDS.map(f => f === 'categoria_corta' ? cortaEfectiva(r) : r[f])));
             downloadCSV('base_de_datos_personal.csv', rows);
@@ -1338,6 +1429,7 @@
         // ---- Limpiar ----
         function clearData() {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
+            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
             appConfirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.', () => {
                 DATA = []; saveLocal(); saveCloud();
@@ -1417,11 +1509,12 @@
                 const vis = desc.filter(b => b.offsetParent !== null);
                 if (vis.length) {
                     const w = Math.max.apply(null, vis.map(medir));   // el más ancho: un formato
-                    // Editar/Agregar/Eliminar: 40% más angostos que los formatos.
+                    // Editar/Agregar/Eliminar: 15% más anchos que antes (0.6 -> 0.69
+                    // del ancho de un formato; siguen más angostos que los formatos).
                     const crud = vis.filter(b => b.classList.contains('btn-crud'));
                     const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
                     if (formatos.length && w > 0) formatos.forEach(b => b.style.minWidth = w + 'px');
-                    if (crud.length && w > 0) { const wc = Math.round(w * 0.6); crud.forEach(b => b.style.minWidth = wc + 'px'); }
+                    if (crud.length && w > 0) { const wc = Math.round(w * 0.69); crud.forEach(b => b.style.minWidth = wc + 'px'); }
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
@@ -1483,9 +1576,10 @@
                 fsCfg.doc('contrataciones').get(),
                 fsCfg.doc('servicios').get(),
                 fsCfg.doc('rol').get(),
-                fsCfg.doc('marca').get()
+                fsCfg.doc('marca').get(),
+                fsCfg.doc('unidades').get()
             ]).then(docs => {
-                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar] = docs;
+                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni] = docs;
                 // Catálogos de los dropdowns
                 if (dCat.exists && dCat.data() && dCat.data().mapa) {
                     CORTAS = dCat.data().mapa || {};
@@ -1506,6 +1600,12 @@
                 if (dTpl.exists && Array.isArray(dTpl.data().tiposPlaza)) {
                     TIPOS_PLAZA = dTpl.data().tiposPlaza.slice();
                     try { localStorage.setItem(TIPOS_PLAZA_KEY, JSON.stringify(TIPOS_PLAZA)); } catch (e) {}
+                }
+                if (dTpl.exists && Array.isArray(dTpl.data().nombres)) {
+                    try { localStorage.setItem('tiposPlazaNombres', JSON.stringify(dTpl.data().nombres)); } catch (e) {}
+                }
+                if (dUni.exists && Array.isArray(dUni.data().unidades)) {
+                    try { localStorage.setItem(UNIDADES_KEY, JSON.stringify(dUni.data().unidades)); } catch (e) {}
                 }
                 if (dCont.exists && Array.isArray(dCont.data().contrataciones)) {
                     CONTRATACIONES = dCont.data().contrataciones.slice();
@@ -1545,6 +1645,7 @@
             document.getElementById('filtroCatCorta').addEventListener('change', render);
             document.getElementById('filtroDescanso').addEventListener('change', render);
             document.getElementById('filtroTipoPlaza').addEventListener('change', render);
+            document.getElementById('filtroUnidad').addEventListener('change', render);
 
             // Botones
             const fileInput = document.getElementById('csvFile');
@@ -1554,7 +1655,6 @@
                 e.target.value = ''; // permite reimportar el mismo archivo
             });
             document.getElementById('btnTemplate').addEventListener('click', downloadTemplate);
-            document.getElementById('lnkTemplate').addEventListener('click', downloadTemplate);
             document.getElementById('btnExport').addEventListener('click', exportCSV);
             document.getElementById('btnClear').addEventListener('click', clearData);
             document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
@@ -1695,6 +1795,7 @@
         var descargaPendiente = null;
         var opcionTurnoSel = null;
         function descargarTodos(tipo) {
+            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
             var turnos = { MATUTINO: 0, VESPERTINO: 0, NOCTURNO: 0 };
             DATA.forEach(function (r) {

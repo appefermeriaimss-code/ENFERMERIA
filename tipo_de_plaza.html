@@ -105,7 +105,7 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Tipo de plaza</h1>
-                    <p>Lista de hasta 15 tipos de plaza, numerados del 1 al 15. Cada número lleva una descripción de a qué se refiere ese tipo de plaza. Se enlazan al kárdex y formato de kárdex (el campo "tipo de plaza" de la base de datos trae el número, y aquí se obtiene la descripción). Presiona "Editar" para modificar las descripciones.</p>
+                    <p>Código de tipos de plaza, numerados del 1 al 15. Captura el nombre de cada tipo de plaza (p. ej. MANDO, BASE) y su descripción: el filtro "Tipo de plaza" de la base de datos toma el nombre de aquí, y la descripción se muestra junto al nombre. Presiona "Editar" para modificar.</p>
                 </div>
 
                 <div class="form-card">
@@ -122,7 +122,7 @@
                             <tbody id="cont-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">La columna <b>TIPO DE PLAZA</b> muestra los valores tal como aparecen en la base de datos (campo "tipo de plaza"), en orden de aparición; el <b>número</b> (1 a 15) los identifica y aquí describes a qué se refiere cada uno. Captura la descripción de los tipos de plaza que utilices y deja el resto en "Sin asignar". Guarda con el botón flotante.</p>
+                    <p class="help-line">Captura el <b>nombre</b> del tipo de plaza en la primera columna y su <b>descripción</b> en la segunda. El filtro "Tipo de plaza" de la base de datos se llena con los nombres de aquí; si un número no tiene nombre, el filtro usa el número. Deja en "Sin asignar" lo que no ocupe. Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -165,12 +165,14 @@
         //  base de datos; aquí se describe a qué se refiere cada uno.
         //  Se enlaza al kárdex / formato de kárdex (campo tipo_plaza).
         // ============================================================
-        const TIPOS_PLAZA_KEY = 'tiposPlazaHospital';
+        const TIPOS_PLAZA_KEY = 'tiposPlazaHospital';       // descripciones
+        const NOMBRES_KEY = 'tiposPlazaNombres';            // nombres (columna TIPO DE PLAZA)
         const TOTAL = 15;
         const SIN_ASIGNAR = 'Sin asignar';
         const DEFAULTS = new Array(TOTAL).fill('');
 
         let TIPOS_PLAZA = DEFAULTS.slice();
+        let NOMBRES = new Array(TOTAL).fill('');
         let isEditing = false;
 
         const btnEditar = document.getElementById('btnEditar');
@@ -194,9 +196,17 @@
                     TIPOS_PLAZA = DEFAULTS.slice();
                 }
             } catch (e) { TIPOS_PLAZA = DEFAULTS.slice(); }
+            try {
+                const rawN = localStorage.getItem(NOMBRES_KEY);
+                if (rawN) {
+                    const arrN = JSON.parse(rawN) || [];
+                    NOMBRES = new Array(TOTAL).fill('').map((v, i) => arrN[i] != null && String(arrN[i]).trim() !== '' ? String(arrN[i]) : '');
+                }
+            } catch (e) { NOMBRES = new Array(TOTAL).fill(''); }
         }
         function saveTiposPlaza() {
             try { localStorage.setItem(TIPOS_PLAZA_KEY, JSON.stringify(TIPOS_PLAZA)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+            try { localStorage.setItem(NOMBRES_KEY, JSON.stringify(NOMBRES)); } catch (e) {}
         }
 
         // Base de datos del personal: de aquí se toman los valores reales de la
@@ -221,21 +231,31 @@
             let html = '';
             for (let i = 0; i < TOTAL; i++) {
                 const val = TIPOS_PLAZA[i] && TIPOS_PLAZA[i].trim() !== '' ? TIPOS_PLAZA[i] : SIN_ASIGNAR;
+                const nom = NOMBRES[i] && NOMBRES[i].trim() !== '' ? NOMBRES[i] : SIN_ASIGNAR;
                 const tpBD = TIPOS_PLAZA_BD[i] || '';
                 html += '<tr>'
                     + '<td class="row-num">' + (i + 1) + '</td>'
                     + '<td class="tp-bd-cell">' + esc(tpBD) + '</td>'
-                    + '<td><input type="text" class="form-input-table tp-input" data-idx="' + i + '" value="' + val.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
+                    + '<td><input type="text" class="form-input-table tp-input" data-idx="' + i + '" value="' + nom.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
+                    + '<td><input type="text" class="form-input-table tp-desc-input" data-idx="' + i + '" value="' + val.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
                     + '</tr>';
             }
             tbody.innerHTML = html;
-            document.querySelectorAll('.tp-input').forEach(inp => {
+            document.querySelectorAll('.tp-input, .tp-desc-input').forEach(inp => {
                 inp.disabled = !isEditing;
                 inp.addEventListener('input', () => marcarPendiente());
             });
         }
 
         function recolectar() {
+            const arr = new Array(TOTAL).fill('');
+            document.querySelectorAll('.tp-desc-input').forEach(inp => {
+                const v = String(inp.value || '').trim();
+                arr[parseInt(inp.dataset.idx, 10)] = (v === SIN_ASIGNAR) ? '' : v;
+            });
+            return arr;
+        }
+        function recolectarNombres() {
             const arr = new Array(TOTAL).fill('');
             document.querySelectorAll('.tp-input').forEach(inp => {
                 const v = String(inp.value || '').trim();
@@ -277,6 +297,11 @@
                     TIPOS_PLAZA = new Array(TOTAL).fill('').map((v, i) => arr[i] != null && String(arr[i]).trim() !== '' ? String(arr[i]) : '');
                     saveTiposPlaza();
                 }
+                if (dTpl.exists && dTpl.data() && Array.isArray(dTpl.data().nombres)) {
+                    const arrN = dTpl.data().nombres || [];
+                    NOMBRES = new Array(TOTAL).fill('').map((v, i) => arrN[i] != null && String(arrN[i]).trim() !== '' ? String(arrN[i]) : '');
+                    try { localStorage.setItem(NOMBRES_KEY, JSON.stringify(NOMBRES)); } catch (e) {}
+                }
                 TIPOS_PLAZA_BD = tiposPlazaUnicosBD();
                 buildTable();
             }).catch(error => {
@@ -287,18 +312,19 @@
             btnEditar.addEventListener('click', function() {
                 if (!isEditing) {
                     isEditing = true;
-                    document.querySelectorAll('.tp-input').forEach(input => input.disabled = false);
+                    document.querySelectorAll('.tp-input, .tp-desc-input').forEach(input => input.disabled = false);
                     btnEditar.classList.remove('edit-mode');
                     btnEditar.classList.add('save-mode');
                     btnEditar.innerHTML = saveIcon;
                 } else {
                     isEditing = false;
-                    document.querySelectorAll('.tp-input').forEach(input => input.disabled = true);
+                    document.querySelectorAll('.tp-input, .tp-desc-input').forEach(input => input.disabled = true);
 
-                    // Guardar el listado: localStorage + Firebase
+                    // Guardar el listado: nombres + descripciones (localStorage + Firebase)
                     TIPOS_PLAZA = recolectar();
+                    NOMBRES = recolectarNombres();
                     saveTiposPlaza();
-                    db.collection('configuracion').doc('tiposPlaza').set({ tiposPlaza: TIPOS_PLAZA })
+                    db.collection('configuracion').doc('tiposPlaza').set({ tiposPlaza: TIPOS_PLAZA, nombres: NOMBRES })
                         .then(() => {
                             document.getElementById('modal-success').style.display = 'flex';
                             lucide.createIcons();

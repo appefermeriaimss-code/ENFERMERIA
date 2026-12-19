@@ -23,6 +23,9 @@ const APP_SHELL = [
     './veladas.html',
     './servicio.html',
     './categoria.html',
+    './tipo_de_plaza.html',
+    './unidades.html',
+    './usuarios.html',
     './manifest.json'
 ];
 

@@ -277,7 +277,8 @@
                     
                     db.collection("usuarios").doc(user).set({
                         nombre: respuesta.nombre, 
-                        usuario: user
+                        usuario: user,
+                        privilegio: respuesta.privilegio
                     }, { merge: true })
                     .then(() => {
                         console.log("Usuario registrado/actualizado en Firebase");
@@ -293,7 +294,9 @@
                         { doc: 'servicios',      field: 'servicios',      key: 'serviciosHospital' },
                         { doc: 'contrataciones', field: 'contrataciones', key: 'contratacionesHospital' },
                         { doc: 'turnos',         field: 'turnos',         key: 'turnosHospital' },
-                        { doc: 'descansos',      field: 'descansos',      key: 'descansosHospital' }
+                        { doc: 'descansos',      field: 'descansos',      key: 'descansosHospital' },
+                        { doc: 'unidades',       field: 'unidades',      key: 'unidadesHospital' },
+                        { doc: 'tiposPlaza',     field: 'nombres',        key: 'tiposPlazaNombres' }
                     ];
                     var precarga = catalogos.map(function (it) {
                         return db.collection('configuracion').doc(it.doc).get().then(function (doc) {

@@ -90,6 +90,19 @@
                     <p>Ingresa la información institucional y de personal para que se refleje en los formatos del sistema.</p>
                 </div>
 
+                <!-- Primero se elige la unidad del catálogo Unidades: los datos
+                     generales se guardan por unidad. -->
+                <div class="form-card" style="margin-bottom: 25px;">
+                    <h3 class="section-title"><i data-lucide="hospital"></i> Unidad</h3>
+                    <div class="form-group">
+                        <label class="form-label">Filtra por unidad para capturar o consultar sus datos generales</label>
+                        <select class="form-input" id="unidadSelector" style="-webkit-appearance:none; appearance:none; cursor:pointer;">
+                            <option value="">Selecciona la unidad…</option>
+                        </select>
+                    </div>
+                    <p class="help-line" style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">Elige la unidad del catálogo <b>Unidades</b>; la información institucional y el personal de enfermería se guardan por unidad.</p>
+                </div>
+
                 <form id="capturaForm" class="form-card">
                     <h3 class="section-title"><i data-lucide="building"></i> Información Institucional</h3>
                     
@@ -195,8 +208,62 @@
                 document.getElementById('sidebar').classList.toggle('open'); 
             });
 
-            // Cargar datos guardados (Firebase con respaldo en localStorage)
+            // Al elegir una unidad: se muestran (o limpian) sus datos.
+            const selUni = document.getElementById('unidadSelector');
+            if (selUni) {
+                selUni.addEventListener('change', () => {
+                    const u = unidadElegidaDG();
+                    aplicarDatosGenerales(u ? (DG_UNIDADES[u] || { unidad: u }) : {});
+                    if (u) { document.getElementById('unidad').value = u; }
+                });
+            }
+
+            // ============================================================
+            //  DATOS GENERALES POR UNIDAD: primero se elige la unidad (del
+            //  catálogo unidades.html); la información institucional y el
+            //  personal de enfermería se guardan por unidad en
+            //  configuracion/datosGeneralesUnidades (mapa unidad -> datos)
+            //  con espejo en localStorage. El espejo 'datosGenerales' (sin
+            //  unidad) mantiene compatibilidad con los formatos.
+            // ============================================================
+            const UNIDADES_KEY = 'unidadesHospital';
+            const DG_UNIDADES_KEY = 'datosGeneralesUnidades';
             const DIR_DEFAULT = 'AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536';
+            let UNIDADES = [];
+            let DG_UNIDADES = {};   // unidad -> datos generales
+
+            function esc(s) {
+                return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+            }
+            function leerUnidadesCat() {
+                try { UNIDADES = (JSON.parse(localStorage.getItem(UNIDADES_KEY) || '[]') || []).map(v => String(v || '').trim()).filter(v => v); } catch (e) { UNIDADES = []; }
+            }
+            function leerDGLocales() {
+                try { DG_UNIDADES = JSON.parse(localStorage.getItem(DG_UNIDADES_KEY) || '{}') || {}; } catch (e) { DG_UNIDADES = {}; }
+                return DG_UNIDADES;
+            }
+            function guardarDGLocales() {
+                try { localStorage.setItem(DG_UNIDADES_KEY, JSON.stringify(DG_UNIDADES)); } catch (e) {}
+            }
+
+            // Llena el selector de unidades con el catálogo de unidades.html.
+            function poblarSelectorUnidades() {
+                const sel = document.getElementById('unidadSelector');
+                if (!sel) return;
+                const actual = String(sel.value || '');
+                let optHtml = '<option value="">Selecciona la unidad…</option>';
+                UNIDADES.forEach(v => { optHtml += '<option value="' + esc(v) + '">' + esc(v) + '</option>'; });
+                sel.innerHTML = optHtml;
+                sel.value = (actual && UNIDADES.indexOf(actual) >= 0) ? actual : '';
+            }
+
+            // Unidad elegida en el selector ('' si aún no se elige).
+            function unidadElegidaDG() {
+                const sel = document.getElementById('unidadSelector');
+                if (!sel) return '';
+                const v = String(sel.value || '').trim();
+                return v || '';
+            }
             function aplicarDatosGenerales(data) {
                 data = data || {};
                 document.getElementById('unidad').value = data.unidad || '';
@@ -213,17 +280,36 @@
             function datosLocales() {
                 try { return JSON.parse(localStorage.getItem('datosGenerales')) || {}; } catch (e) { return {}; }
             }
-            db.collection('configuracion').doc('datos_generales').get().then(doc => {
-                aplicarDatosGenerales(doc.exists ? doc.data() : datosLocales());
+            // Carga inicial: catálogo de unidades + mapa por unidad (Firebase manda);
+            // llena el selector y aplica la primera unidad si es la única.
+            Promise.all([
+                db.collection('configuracion').doc('unidades').get(),
+                db.collection('configuracion').doc('datosGeneralesUnidades').get()
+            ]).then(([dUni, dDGU]) => {
+                if (dUni.exists && Array.isArray(dUni.data().unidades)) {
+                    try { localStorage.setItem(UNIDADES_KEY, JSON.stringify(dUni.data().unidades)); } catch (e) {}
+                }
+                if (dDGU.exists && dDGU.data() && dDGU.data().unidades) {
+                    DG_UNIDADES = dDGU.data().unidades || {};
+                    guardarDGLocales();
+                } else {
+                    leerDGLocales();
+                }
+                leerUnidadesCat();
+                poblarSelectorUnidades();
             }).catch(error => {
                 console.error("Error al cargar datos: ", error);
-                aplicarDatosGenerales(datosLocales());
+                leerDGLocales(); leerUnidadesCat(); poblarSelectorUnidades();
             });
 
-            // Guardar datos en Firebase
+            // Guardar datos en Firebase: exige unidad elegida y guarda los
+            // datos de esa unidad en el mapa por unidad.
             document.getElementById('capturaForm').addEventListener('submit', function(e) {
-                e.preventDefault(); 
-                
+                e.preventDefault();
+
+                const unidadDG = unidadElegidaDG();
+                if (!unidadDG) { alert('Filtra primero por una unidad (selector "Unidad") para guardar sus datos generales.'); return; }
+
                 const btn = document.getElementById('btn-guardar');
                 const oldTxt = btn.innerHTML;
                 btn.disabled = true;
@@ -242,12 +328,17 @@
                     enfermera_vespertino: document.getElementById('enfermera_vespertino').value.toUpperCase(),
                     enfermera_nocturno: document.getElementById('enfermera_nocturno').value.toUpperCase()
                 };
-                // Espejo en localStorage para que el formato por servicio lea la dirección sin Firebase
+                // Espejo en localStorage para que el formato por servicio lea la
+                // dirección sin Firebase: mapa por unidad + compatibilidad simple.
+                datos.unidad = unidadDG;
+                DG_UNIDADES[unidadDG] = datos;
+                guardarDGLocales();
                 try { localStorage.setItem('datosGenerales', JSON.stringify(datos)); } catch (e) {}
 
                 db.collection('configuracion').doc('datos_generales').set(datos)
+                .then(() => db.collection('configuracion').doc('datosGeneralesUnidades').set({ unidades: DG_UNIDADES }))
                 .then(() => {
-                    alert("Datos guardados correctamente en la base de datos.");
+                    alert("Datos guardados correctamente para la unidad \"" + unidadDG + "\".");
                     btn.disabled = false;
                     btn.innerHTML = oldTxt;
                     lucide.createIcons();
