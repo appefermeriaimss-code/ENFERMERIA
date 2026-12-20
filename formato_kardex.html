@@ -1113,8 +1113,18 @@
   try {
     var origen = localStorage.getItem('formatoOrigen');
     if (origen === 'base-datos' || origen === 'base-datos-xt') {
+      // El formato se abrió en una PESTAÑA NUEVA desde la Base de Datos:
+      // Regresar APP cierra esta pestaña y el usuario vuelve a la pestaña
+      // de la base que ya tenía abierta (con sus filtros intactos).
       a.setAttribute('href', (origen === 'base-datos-xt') ? 'base_de_datos_xt.html' : 'base_de_datos.html');
-      a.addEventListener('click', function () { try { localStorage.removeItem('formatoOrigen'); } catch (e) {} });
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        try { localStorage.removeItem('formatoOrigen'); } catch (e) {}
+        window.close();
+        // window.close() solo funciona en pestañas abiertas por script;
+        // si el navegador lo bloquea, se navega a la base igualmente.
+        setTimeout(function () { window.location.href = a.getAttribute('href'); }, 150);
+      });
     }
   } catch (e) {}
 })();

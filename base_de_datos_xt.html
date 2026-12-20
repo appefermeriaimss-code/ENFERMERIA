@@ -255,14 +255,19 @@
         table.db-table .c3 { left: 192px; }   /* 44+78+70: sigue a TIPO DE PLAZA */
         table.db-table .c4 { left: 280px; }
         /* ===== Columna CATEGORÍA agrupada (botón +/-) ===== */
+        /* El botón vive en NOMBRE (siempre visible): – oculta CATEGORÍA y +
+           la abre. La columna se oculta con ANCHO 0 (no display:none) para
+           que el colgroup NO desplace los anchos de las demás columnas. */
         table.db-table .cat-toggle { margin-left: 6px; width: 18px; height: 18px; line-height: 1; padding: 0; border: 1px solid rgba(255,255,255,.55); border-radius: 5px; background: rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; vertical-align: middle; }
         table.db-table .cat-toggle:hover { background: rgba(255,255,255,.3); }
-        body.cat-oculta table.db-table th.cat-col, body.cat-oculta table.db-table td.cat-col { display: none; }
-        /* Inmovilizada hasta DESCANSOS (columna 8): c0-c8 */
+        body.cat-oculta .db-table colgroup col.col-categoria { width: 0 !important; }
+        body.cat-oculta table.db-table th.cat-col, body.cat-oculta table.db-table td.cat-col { width: 0 !important; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden; }
+        /* Inmovilizada hasta DESCANSOS (columna 8): c0-c7 */
         table.db-table .c5 { left: 640px; }
         table.db-table .c6 { left: 1000px; }
         table.db-table .c7 { left: 1102px; }
-        /* Con la columna CATEGORÍA oculta, las que siguen se recorren 360px */
+        /* Con la columna CATEGORÍA oculta (ancho 0) las que siguen se
+           recorren 360px a la izquierda, respetando SUS anchos. */
         body.cat-oculta table.db-table .c6 { left: 640px; }
         body.cat-oculta table.db-table .c7 { left: 742px; }
         table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
@@ -408,7 +413,7 @@
                                 <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
                                 <col style="width: 88px;">
                                 <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
-                                <col style="width: 360px;">  <!-- CATEGORÍA (agrupada: botón +/- entre NOMBRE y CATEGORÍA CORTA) -->
+                                <col style="width: 360px;" class="col-categoria">  <!-- CATEGORÍA (agrupada: botón +/- en NOMBRE; ancho 0 al ocultarla) -->
                                 <col style="width: 102px;">  <!-- CATEGORÍA CORTA -15% (120 -> 102) -->
                                 <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
                                 <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
@@ -441,8 +446,8 @@
                                     <th rowspan="2" class="sticky-col c1">PLAZA</th>
                                     <th rowspan="2" class="wrap sticky-col c2">TIPO DE PLAZA</th>
                                     <th rowspan="2" class="sticky-col c3">MATRÍCULA</th>
-                                    <th rowspan="2" class="sticky-col c4">NOMBRE</th>
-                                    <th rowspan="2" class="cat-col sticky-col c5">CATEGORÍA <button type="button" class="cat-toggle" id="catToggle" title="Mostrar u ocultar la columna CATEGORÍA" onclick="toggleCatCol()">–</button></th>
+                                    <th rowspan="2" class="sticky-col c4">NOMBRE <button type="button" class="cat-toggle" id="catToggle" title="Mostrar u ocultar la columna CATEGORÍA" onclick="toggleCatCol()">–</button></th>
+                                    <th rowspan="2" class="cat-col sticky-col c5">CATEGORÍA</th>
                                     <th rowspan="2" class="wrap sticky-col c6">CATEGORÍA CORTA</th>
                                     <th rowspan="2" class="sticky-col c7">DESCANSOS</th>
                                     <th rowspan="2">HORARIO</th>
@@ -1366,16 +1371,24 @@
         }
 
         // ===== Columna CATEGORÍA agrupada (+/-) =====
-        // El botón del encabezado muestra u oculta la columna CATEGORÍA
-        // (queda visible el resto de la tabla igual).
-        function toggleCatCol() {
-            var oculta = document.body.classList.toggle('cat-oculta');
+        // El botón (en el encabezado NOMBRE) oculta la columna CATEGORÍA con
+        // ANCHO 0 y la vuelve a abrir. El colgroup lleva clase col-categoria
+        // en la columna 6 para poder colapsarla sin tocar las demás.
+        function aplicarCatOculta(oculta) {
+            document.body.classList.toggle('cat-oculta', !!oculta);
             var b = document.getElementById('catToggle');
-            if (b) b.textContent = oculta ? '+' : '–';
+            if (b) { b.textContent = oculta ? '+' : '–'; b.setAttribute('aria-label', oculta ? 'Mostrar la columna CATEGORÍA' : 'Ocultar la columna CATEGORÍA'); }
+            // Recolocar el ancho del col de CATEGORÍA (360 al abrir, 0 al cerrar)
+            var col = document.querySelector('.db-table colgroup col.col-categoria');
+            if (col) col.style.width = oculta ? '0px' : '360px';
+        }
+        function toggleCatCol() {
+            var oculta = !document.body.classList.contains('cat-oculta');
+            aplicarCatOculta(oculta);
             try { localStorage.setItem('catColOculta', oculta ? '1' : '0'); } catch (e) {}
         }
         (function () {
-            try { if (localStorage.getItem('catColOculta') === '1') { document.body.classList.add('cat-oculta'); var b = document.getElementById('catToggle'); if (b) b.textContent = '+'; } } catch (e) {}
+            try { if (localStorage.getItem('catColOculta') === '1') aplicarCatOculta(true); } catch (e) {}
         })();
 
         // ---- Render de la tabla ----
@@ -1661,9 +1674,16 @@
                 fsCfg.doc('servicios').get(),
                 fsCfg.doc('rol').get(),
                 fsCfg.doc('marca').get(),
-                fsCfg.doc('unidades').get()
+                fsCfg.doc('unidades').get(),
+                fsCfg.doc('usuariosUnidades').get()
             ]).then(docs => {
-                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni] = docs;
+                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu] = docs;
+                // Unidad de trabajo del usuario: restaurar el mapa usuario ->
+                // unidad de la nube para que la XT filtre por SU unidad aunque
+                // el localStorage esté vacío (código recién subido).
+                if (dUsu.exists && dUsu.data() && dUsu.data().unidades) {
+                    try { localStorage.setItem('usuariosUnidades', JSON.stringify(dUsu.data().unidades || {})); } catch (e) {}
+                }
                 // Catálogos de los dropdowns
                 if (dCat.exists && dCat.data() && dCat.data().mapa) {
                     CORTAS = dCat.data().mapa || {};

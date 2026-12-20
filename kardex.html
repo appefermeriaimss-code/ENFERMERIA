@@ -488,6 +488,35 @@
                 }
             }).catch(function (e) {});
 
+// ===== Unidad de trabajo desde Firebase =====
+// El mapa usuario -> unidad (configuracion/usuariosUnidades) se respalda en
+// la nube al guardarlo en Usuarios. Al subir un código nuevo (localStorage
+// vacío) la unidad no se pierde: aquí se relee de Firebase y se restaura en
+// localStorage; la guía y el filtro de la página se refrescan con la unidad
+// detectada.
+(function () {
+  try {
+    if (!window.firebase || !window.firebase.firestore) return;
+    var aplicar = function () {
+      if (typeof aplicarUnidadKardex === 'function') aplicarUnidadKardex((window.Sesion && Sesion.unidadAsignada()) || '');
+      var g = document.getElementById('guia-unidad');
+      if (g && window.Sesion) {
+        var b = g.querySelector('b');
+        var u = (window.Sesion && Sesion.unidadAsignada()) || '';
+        if (b) b.textContent = u || 'Sin unidad asignada';
+      }
+    };
+    firebase.firestore().collection('configuracion').doc('usuariosUnidades').get().then(function (doc) {
+      if (doc.exists && doc.data() && doc.data().unidades) {
+        var map = doc.data().unidades || {};
+        try { localStorage.setItem('usuariosUnidades', JSON.stringify(map)); } catch (e) {}
+        aplicar();
+      }
+    }).catch(function (e) {});
+  } catch (e) {}
+})();
+
+
             document.getElementById('toggle-menu').addEventListener('click', () => {
                 document.getElementById('sidebar').classList.toggle('open');
             });

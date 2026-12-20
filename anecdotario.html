@@ -327,6 +327,17 @@
                 console.error('Error al cargar configuración:', err);
             });
 
+            // Unidad de trabajo desde Firebase: restaurar el mapa
+            // usuario -> unidad aunque el localStorage esté vacío.
+            db.collection('configuracion').doc('usuariosUnidades').get().then(doc => {
+                if (doc.exists && doc.data() && doc.data().unidades) {
+                    try { localStorage.setItem('usuariosUnidades', JSON.stringify(doc.data().unidades || {})); } catch (e) {}
+                    aplicarUnidadAnec((window.Sesion && Sesion.unidadAsignada()) || '');
+                    const g = document.getElementById('guia-unidad');
+                    if (g) { const b = g.querySelector('b'); if (b) b.textContent = (Sesion.unidadAsignada() || 'Sin unidad asignada'); }
+                }
+            }).catch(err => {});
+
             // 2) El formulario inicia VACÍO: no se precargan datos del último usuario
             //    (mismo comportamiento que kardex.html). Los datos solo se guardan al enviar.
 

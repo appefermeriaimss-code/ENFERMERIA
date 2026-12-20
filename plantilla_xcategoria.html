@@ -653,6 +653,17 @@
             render();
             lucide.createIcons();
 
+            // Unidad de trabajo desde Firebase: restaurar el mapa usuario ->
+            // unidad aunque el localStorage esté vacío (código recién subido).
+            db.collection('configuracion').doc('usuariosUnidades').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().unidades) {
+                    try { localStorage.setItem('usuariosUnidades', JSON.stringify(doc.data().unidades || {})); } catch (e) {}
+                    if (window.Sesion && Sesion.unidadFija()) Sesion.espejarDatosGenerales(Sesion.unidadAsignada());
+                    var g = document.getElementById('guia-unidad');
+                    if (g) { var b = g.querySelector('b'); if (b) b.textContent = (Sesion.unidadAsignada() || 'Sin unidad asignada'); }
+                }
+            }).catch(function (e) {});
+
             // Privilegio 2 con unidad asignada: la plantilla sale con los datos
             // generales y el personal de SU unidad (asignada en Usuarios).
             if (window.Sesion && Sesion.unidadFija()) Sesion.espejarDatosGenerales(Sesion.unidadAsignada());
