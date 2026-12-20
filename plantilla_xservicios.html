@@ -279,6 +279,8 @@
         const db = firebase.firestore();
 
         document.getElementById('user-initial').innerText = (localStorage.getItem('nombre') || 'Trabajador').charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
 
         // ===== Estado =====
         // HOJAS (guardadas) = { "PEDIATRÍA": { servicio, anio, categorias:[ {categoria, trabajadores:[worker]} ] } }
@@ -305,7 +307,14 @@
 
         // ----- Base de datos de personal -----
         function basePersonal() {
-            try { return JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { return []; }
+            let datos = [];
+            try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { datos = []; }
+            // Privilegio 2 con unidad asignada: la plantilla se llena con el
+            // personal de SU unidad (la que el administrador puso en Usuarios).
+            if (window.Sesion && Sesion.unidadFija()) {
+                datos = Sesion.filtrarPorUnidad(datos);
+            }
+            return datos;
         }
 
         // ----- Datos generales (dirección de la unidad) -----
@@ -791,6 +800,7 @@
         function autoConstruirHoja(servicio, turno) {
             var datos = [];
             try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
+            if (window.Sesion && Sesion.unidadFija()) datos = Sesion.filtrarPorUnidad(datos);
             var trabajadores = datos.filter(function (r) { return String(r.servicio1 || '').toUpperCase() === String(servicio || '').toUpperCase(); });
             if (!trabajadores.length) { appAlert('No hay trabajadores en la base de datos para el servicio: ' + servicio); return false; }
             var grupos = {};
@@ -1132,6 +1142,8 @@
             fetch('menu.html').then(function (r) { return r.text(); }).then(function (html) {
                 document.getElementById('sidebar').innerHTML = html;
                 if (window.Sesion) Sesion.aplicarMenu();
+                // Guía arriba: unidad asignada al usuario que inició sesión
+                if (window.Sesion) Sesion.montarGuiaUnidad();
                 lucide.createIcons();
                 const link = document.getElementById('link-servicios');
                 if (link) link.classList.add('active');

@@ -254,6 +254,8 @@
         const db = firebase.firestore();
 
         document.getElementById('user-initial').innerText = (localStorage.getItem('nombre') || 'Trabajador').charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
 
         // ===== Estado =====
         const ANIO_DEF = 2027; // año que muestra la plantilla por categoría
@@ -269,7 +271,14 @@
 
         // ----- Base de datos de personal -----
         function basePersonal() {
-            try { return JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { return []; }
+            let datos = [];
+            try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { datos = []; }
+            // Privilegio 2 con unidad asignada: la plantilla se llena con el
+            // personal de SU unidad (la que el administrador puso en Usuarios).
+            if (window.Sesion && Sesion.unidadFija()) {
+                datos = Sesion.filtrarPorUnidad(datos);
+            }
+            return datos;
         }
 
         // ----- Datos generales (dirección de la unidad, firmas) -----
@@ -625,6 +634,8 @@
             fetch('menu.html').then(function (r) { return r.text(); }).then(function (html) {
                 document.getElementById('sidebar').innerHTML = html;
                 if (window.Sesion) Sesion.aplicarMenu();
+                // Guía arriba: unidad asignada al usuario que inició sesión
+                if (window.Sesion) Sesion.montarGuiaUnidad();
                 lucide.createIcons();
                 const link = document.getElementById('link-plxcategoria');
                 if (link) link.classList.add('active');

@@ -25,6 +25,9 @@
 //                                  privilegio no debe ver: privilegio 2 solo ve
 //                                  "Datos" (ni Usuario ni Administración).
 //   Sesion.soloLectura()        -> true si el privilegio es 2: los catálogos del
+//   Sesion.montarMenuUsuario()  -> menú de la bolita (nombre, unidad, cerrar sesión)
+//   Sesion.montarGuiaUnidad()   -> guía de unidad hasta arriba de la página
+//   Sesion.filtrarPorUnidad(l)  -> lista filtrada a la unidad asignada del usuario
 //                                  menú Datos quedan en modo consulta (sin Editar).
 //
 // Reglas del sistema:
@@ -101,8 +104,92 @@
         // Catálogos en modo consulta (privilegio 2, menú Datos).
         soloLectura: function () {
             return this.privilegio() === '2';
+        },
+
+        // Personal de una lista reflejado a la unidad asignada del usuario
+        // (la que el administrador puso en Usuarios).
+        filtrarPorUnidad: function (lista) {
+            var u = this.unidadAsignada();
+            if (!u) return lista || [];
+            return (lista || []).filter(function (r) {
+                return String((r && r.unidad) || '').trim().toUpperCase() === u.toUpperCase();
+            });
+        },
+
+        // ---- Estilos compartidos del menú de usuario y la guía de unidad ----
+        _estilos: function () {
+            if (document.getElementById('sesion-estilos')) return;
+            var st = document.createElement('style');
+            st.id = 'sesion-estilos';
+            st.textContent = ''
+                + '.user-initial { position: relative; cursor: pointer; }'
+                + '#guia-unidad { display: flex; align-items: center; gap: 8px; background: #eef2ff; border: 1px solid #e2e8f0; color: #112A49; font-weight: 600; font-size: 13px; padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }'
+                + '#guia-unidad svg { width: 16px; height: 16px; flex: none; }'
+                + '.sesion-menu { position: absolute; top: calc(100% + 10px); right: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 30px rgba(15,23,42,.18); padding: 14px; width: 240px; z-index: 1000; display: none; font-family: inherit; text-align: left; }'
+                + '.sesion-menu.open { display: block; }'
+                + '.sesion-menu .sm-nombre { font-weight: 800; color: #112A49; font-size: 14px; margin: 0; }'
+                + '.sesion-menu .sm-dato { color: #64748b; font-size: 12px; margin: 3px 0 0 0; }'
+                + '.sesion-menu .sm-unidad { color: #112A49; font-weight: 700; }'
+                + '.sesion-menu .sm-cerrar { margin-top: 12px; width: 100%; background: #d93025; color: #fff; border: none; border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }'
+                + '.sesion-menu .sm-cerrar:hover { background: #b3261e; }'
+                + '.sesion-menu .sm-cerrar svg { width: 14px; height: 14px; }';
+            document.head.appendChild(st);
+        },
+
+        // ---- Menú de usuario: pulsar la bolita (inicial) abre una tarjeta con
+        //      el nombre, la unidad asignada y el botón "Cerrar sesión".
+        montarMenuUsuario: function () {
+            var self = this;
+            var bolita = document.getElementById('user-initial');
+            if (!bolita || bolita.dataset.sesionLista) return;
+            bolita.dataset.sesionLista = '1';
+            this._estilos();
+            var nombre = String(lsGet('nombre') || 'Usuario');
+            if (!bolita.textContent || bolita.textContent === 'U') bolita.textContent = nombre.charAt(0).toUpperCase();
+            var svgOut = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+            var unidad = this.unidadAsignada();
+            var menu = document.createElement('div');
+            menu.className = 'sesion-menu';
+            menu.innerHTML = ''
+                + '<p class="sm-nombre">' + escTxt(nombre) + '</p>'
+                + '<p class="sm-dato">Usuario: ' + escTxt(this.usuario()) + '</p>'
+                + '<p class="sm-dato">Unidad: <span class="sm-unidad">' + escTxt(unidad || 'Sin unidad asignada') + '</span></p>'
+                + '<button type="button" class="sm-cerrar">' + svgOut + ' Cerrar sesión</button>';
+            bolita.appendChild(menu);
+            bolita.addEventListener('click', function (e) {
+                e.stopPropagation();
+                menu.classList.toggle('open');
+            });
+            document.addEventListener('click', function (e) {
+                if (!bolita.contains(e.target)) menu.classList.remove('open');
+            });
+            menu.querySelector('.sm-cerrar').addEventListener('click', function () {
+                // Cerrar sesión: limpia la sesión y regresa al login
+                ['usuario', 'privilegio', 'nombre'].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
+                window.location.href = 'index.html';
+            });
+        },
+
+        // ---- Guía de unidad hasta arriba de la página: refleja la unidad que
+        //      el administrador le colocó al usuario que inició sesión.
+        montarGuiaUnidad: function () {
+            var cont = document.querySelector('main .container') || document.querySelector('.container');
+            if (!cont || document.getElementById('guia-unidad')) return;
+            this._estilos();
+            var unidad = this.unidadAsignada();
+            var svg = '<svg viewBox="0 0 24 24" fill="none" stroke="#112A49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>';
+            var d = document.createElement('div');
+            d.id = 'guia-unidad';
+            d.innerHTML = svg + '<span>Unidad de trabajo:</span> <b>' + escTxt(unidad || 'Sin unidad asignada') + '</b>';
+            cont.insertBefore(d, cont.firstChild);
         }
     };
+
+    function escTxt(s) {
+        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
 
     window.Sesion = Sesion;
 })();

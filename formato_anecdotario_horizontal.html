@@ -490,6 +490,8 @@
 
         const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
 
         // Orientación de la hoja en PANTALLA para este archivo.
         // 'h' = Carta horizontal (1056x816), 'v' = Carta vertical (816x1056).

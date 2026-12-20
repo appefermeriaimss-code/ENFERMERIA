@@ -557,6 +557,8 @@
 
         const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
 
         // ============================================================
         //  DEFINICIÓN DE COLUMNAS (24 datos + # de numeración)
@@ -1585,6 +1587,8 @@
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
                 if (window.Sesion) Sesion.aplicarMenu();
+                // Guía arriba: unidad asignada al usuario que inició sesión
+                if (window.Sesion) Sesion.montarGuiaUnidad();
                 lucide.createIcons();
                 const link = document.getElementById('link-base-datos-xt') || document.getElementById('link-base-datos');
                 if (link) link.classList.add('active');

@@ -345,6 +345,8 @@
 
         const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
 
         // Llenar dinámicamente las listas desplegables con "-" al inicio
         function populateAntiguedad(id, max) {
@@ -446,6 +448,10 @@
                     poblarUnidadKardex();
                 } else {
                     poblarUnidadKardex();
+                    // Por defecto se refleja la unidad asignada al usuario (la que
+                    // puso el administrador en Usuarios); se puede cambiar.
+                    const uDefK = (window.Sesion && Sesion.unidadAsignada()) || '';
+                    if (uDefK && selK.value === '') { selK.value = uDefK; aplicarUnidadKardex(uDefK); }
                     selK.addEventListener('change', () => aplicarUnidadKardex(selK.value));
                 }
             }

@@ -722,6 +722,8 @@
         fetch('menu.html').then(res => res.text()).then(html => {
             document.getElementById('sidebar').innerHTML = html;
                 if (window.Sesion) Sesion.aplicarMenu();
+                // Menú de usuario (bolita): nombre, unidad y Cerrar sesión
+                if (window.Sesion) Sesion.montarMenuUsuario();
             lucide.createIcons();
             const link = document.getElementById('link-kardex'); 
             if(link) link.classList.add('active');

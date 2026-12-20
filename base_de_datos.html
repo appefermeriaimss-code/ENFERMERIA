@@ -562,6 +562,8 @@
 
         const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
 
         // ============================================================
         //  DEFINICIÓN DE COLUMNAS (24 datos + # de numeración)
