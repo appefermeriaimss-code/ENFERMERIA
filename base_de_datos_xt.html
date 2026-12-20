@@ -254,6 +254,18 @@
         table.db-table .c2 { left: 122px; }
         table.db-table .c3 { left: 192px; }   /* 44+78+70: sigue a TIPO DE PLAZA */
         table.db-table .c4 { left: 280px; }
+        /* ===== Columna CATEGORÍA agrupada (botón +/-) ===== */
+        table.db-table .cat-toggle { margin-left: 6px; width: 18px; height: 18px; line-height: 1; padding: 0; border: 1px solid rgba(255,255,255,.55); border-radius: 5px; background: rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; vertical-align: middle; }
+        table.db-table .cat-toggle:hover { background: rgba(255,255,255,.3); }
+        body.cat-oculta table.db-table th.cat-col, body.cat-oculta table.db-table td.cat-col { display: none; }
+        /* Inmovilizada hasta DESCANSOS (columna 8): c0-c8 */
+        table.db-table .c5 { left: 640px; }
+        table.db-table .c6 { left: 1000px; }
+        table.db-table .c7 { left: 1102px; }
+        /* Con la columna CATEGORÍA oculta, las que siguen se recorren 360px */
+        body.cat-oculta table.db-table .c6 { left: 640px; }
+        body.cat-oculta table.db-table .c7 { left: 742px; }
+        table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
         table.db-table td.col-accion { background: #fff; }
@@ -396,8 +408,8 @@
                                 <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
                                 <col style="width: 88px;">
                                 <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
-                                <col style="width: 360px;">  <!-- CATEGORÍA -->
-                                <col style="width: 120px;">  <!-- CATEGORÍA CORTA: 1/3 del tamaño de CATEGORÍA -->
+                                <col style="width: 360px;">  <!-- CATEGORÍA (agrupada: botón +/- entre NOMBRE y CATEGORÍA CORTA) -->
+                                <col style="width: 102px;">  <!-- CATEGORÍA CORTA -15% (120 -> 102) -->
                                 <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
                                 <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
                                 <col style="width: 118px;">  <!-- TURNO (+25%: 94 -> 118) -->
@@ -413,9 +425,9 @@
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
-                                <col style="width: 208px;">  <!-- CURP -20% (260 -> 208) -->
-                                <col style="width: 208px;">  <!-- RFC: igual a CURP -->
-                                <col style="width: 208px;">  <!-- N° SEGURIDAD SOCIAL: igual a CURP -->
+                                <col style="width: 187px;">  <!-- CURP -10% (208 -> 187) -->
+                                <col style="width: 166px;">  <!-- RFC -20% (208 -> 166) -->
+                                <col style="width: 187px;">  <!-- N° SEGURIDAD SOCIAL -10% (208 -> 187) -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
@@ -430,9 +442,9 @@
                                     <th rowspan="2" class="wrap sticky-col c2">TIPO DE PLAZA</th>
                                     <th rowspan="2" class="sticky-col c3">MATRÍCULA</th>
                                     <th rowspan="2" class="sticky-col c4">NOMBRE</th>
-                                    <th rowspan="2">CATEGORÍA</th>
-                                    <th rowspan="2" class="wrap">CATEGORÍA CORTA</th>
-                                    <th rowspan="2">DESCANSOS</th>
+                                    <th rowspan="2" class="cat-col sticky-col c5">CATEGORÍA <button type="button" class="cat-toggle" id="catToggle" title="Mostrar u ocultar la columna CATEGORÍA" onclick="toggleCatCol()">–</button></th>
+                                    <th rowspan="2" class="wrap sticky-col c6">CATEGORÍA CORTA</th>
+                                    <th rowspan="2" class="sticky-col c7">DESCANSOS</th>
                                     <th rowspan="2">HORARIO</th>
                                     <th rowspan="2">TURNO</th>
                                     <th rowspan="2" class="wrap">FECHA DE INGRESO</th>
@@ -480,7 +492,6 @@
                         <button class="btn btn-primary btn-foot" id="btnImport" style="display:none;"><i data-lucide="upload"></i> Importar CSV</button>
                         <button class="btn btn-outline btn-foot" id="btnTemplate" style="display:none;"><i data-lucide="file-down"></i> Plantilla</button>
                         <button class="btn btn-success btn-foot" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
-                        <button class="btn btn-danger btn-foot" id="btnClear" style="display:none;"><i data-lucide="trash-2"></i> Limpiar</button>
                         <span class="vbar" style="display:none;"></span>
                         <!-- Grupo de descarga masiva: rayita + leyenda + 4 botones, pegado a la derecha -->
                         <div class="bulk-group" style="display:none;">
@@ -698,6 +709,8 @@
         // contenido completo. Si el valor no se reconoce como días, coincidencia exacta.
         function filaCumpleDescanso(descRow, valorSel) {
             if (valorSel === 'todos') return true;
+            // (En blanco): filas SIN descanso asignado.
+            if (valorSel === '__blanco__') return !String(descRow == null ? '' : descRow).trim();
             const diasSel = parseDescansosADias(valorSel);
             if (!diasSel.length) return String(descRow || '').trim().toUpperCase() === String(valorSel).trim().toUpperCase();
             const diasRow = parseDescansosADias(descRow);
@@ -706,15 +719,31 @@
         // Llena el <select> de descansos: siempre con los descansos del código
         // descansos (catálogo descansosHospital), sin importar el turno que
         // esté elegido en el filtro.
+        // Descansos por defecto del catálogo (cuando el localStorage está
+        // vacío, p. ej. en una máquina nueva): las 14 del kárdex + LUN-VIER.
+        const DESCANSOS_DEFAULT = [
+            'LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN',
+            'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER'
+        ];
         function cargarDescansos() {
             const sel = document.getElementById('filtroDescanso');
             if (!sel) return;
             const actual = (sel && sel.value) || 'todos';
-            const lista = loadCatalogoArr(DESCANSOS_KEY)
-                .map(d => String(d || '').trim())
-                .filter(d => d && d.toUpperCase() !== 'SIN ASIGNAR');
+            // Catálogo local; si está VACÍO se usa el de Firebase (variable
+            // DESCANSOS) o el listado por defecto: la lista nunca sale vacía.
+            let lista = loadCatalogoArr(DESCANSOS_KEY).map(d => String(d || '').trim());
+            if (!lista.length && DESCANSOS.length) lista = DESCANSOS.map(d => String(d || '').trim());
+            if (!lista.length) lista = DESCANSOS_DEFAULT.slice();
+            // Los descansos presentes en la base también aparecen (aunque el
+            // catálogo no los tenga), sin duplicados.
+            DATA.forEach(r => { const v = String(r.descansos == null ? '' : r.descansos).trim(); if (v && v.toUpperCase() !== 'SIN ASIGNAR') lista.push(v); });
+            const seen = {}; const out = [];
+            lista.forEach(v => { const k = v.toUpperCase(); if (k && !seen[k]) { seen[k] = true; out.push(v); } });
+            lista = out;
             sel.innerHTML = '<option value="todos">Descansos</option>' +
-                lista.map(v => '<option value="' + esc(v) + '">' + esc(_DIA_LABEL[v] || v) + '</option>').join('');
+                lista.map(v => '<option value="' + esc(v) + '">' + esc(_DIA_LABEL[v] || v) + '</option>').join('') +
+                '<option value="__blanco__">(En blanco)</option>';
+            if (actual === '__blanco__') { sel.value = '__blanco__'; return; }
             const coincide = lista.filter(v => String(v).toUpperCase() === String(actual).toUpperCase());
             sel.value = (actual === 'todos' || coincide.length) ? (coincide[0] || 'todos') : 'todos';
         }
@@ -952,9 +981,12 @@
             if (f === 'matricula') return 'sticky-col c3';
             if (f === 'tipo_plaza') return 'wrap-cell sticky-col c2';
             if (f === 'plaza') return 'sticky-col c1';
+            // Inmovilizada hasta DESCANSOS (columna 8)
+            if (f === 'categoria') return 'cat-col sticky-col c5';
+            if (f === 'categoria_corta') return 'wrap-cell sticky-col c6';
+            if (f === 'descansos') return 'sticky-col c7';
             if (f.indexOf('vac_') === 0) return 'vac-cell';
             if (f === 'curp') return '';
-            if (f === 'categoria_corta') return 'wrap-cell';
             if (f === 'rfc' || f === 'nss' || f === 'unidad' || f === 'matricula_titular' || f === 'nombre_titular') return 'wrap-cell';
             return '';
         }
@@ -1044,7 +1076,13 @@
             const val = String(r[f] == null ? '' : r[f]);
             const valEsc = esc(val);
             if (DROP_FIELDS.indexOf(f) >= 0) {
-                const opts = opcionesCampo(f);
+                let opts = opcionesCampo(f);
+                // SERVICIO 1/2 (y descansos): siempre con opción en blanco al
+                // inicio; así un registro sin servicio no muestra por defecto
+                // el primero del catálogo (p. ej. C. EXT.).
+                if (f === 'servicio1' || f === 'servicio2' || f === 'descansos') {
+                    opts = [''].concat(opts);
+                }
                 // Para categoría corta, el valor efectivo es el del mapeo (cortaEfectiva);
                 // para tipo de plaza, la opción del catálogo cuyo número coincide.
                 const cur = (f === 'categoria_corta') ? cortaEfectiva(r) : ((f === 'tipo_plaza') ? String(tipoPlazaCombo(val)) : val);
@@ -1052,10 +1090,14 @@
                 opts.forEach(o => {
                     let etiqueta = String(o);
                     if (f === 'tipo_plaza') etiqueta = tipoPlazaCombo(o);
+                    if (o === '' ) etiqueta = '(En blanco)';
                     const sel = String(o) === String(cur) || (f === 'tipo_plaza' && String(etiqueta) === String(cur));
                     if (sel) curInOpts = true;
                     optHtml += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(etiqueta) + '</option>';
                 });
+                // Con valor vacío, la opción en blanco queda seleccionada
+                // (sin arrastrar el primero del catálogo como C. EXT.).
+                if (String(cur) === '') curInOpts = true;
                 // Asegurar que el valor actual siempre esté visible aunque no esté en el catálogo.
                 const extra = (!curInOpts && String(cur) !== '') ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' : '';
                 return '<select class="cell-select" data-idx="' + idx + '" data-field="' + f + '">' + extra + optHtml + '</select>';
@@ -1323,6 +1365,19 @@
             if (v) v.textContent = String(vacantes);
         }
 
+        // ===== Columna CATEGORÍA agrupada (+/-) =====
+        // El botón del encabezado muestra u oculta la columna CATEGORÍA
+        // (queda visible el resto de la tabla igual).
+        function toggleCatCol() {
+            var oculta = document.body.classList.toggle('cat-oculta');
+            var b = document.getElementById('catToggle');
+            if (b) b.textContent = oculta ? '+' : '–';
+            try { localStorage.setItem('catColOculta', oculta ? '1' : '0'); } catch (e) {}
+        }
+        (function () {
+            try { if (localStorage.getItem('catColOculta') === '1') { document.body.classList.add('cat-oculta'); var b = document.getElementById('catToggle'); if (b) b.textContent = '+'; } } catch (e) {}
+        })();
+
         // ---- Render de la tabla ----
         function render() {
             cargarTurnos();
@@ -1578,6 +1633,9 @@
             cargarDescansos();
             loadCatalogos();
             loadLocal();
+            // Vuelta con "Regresar APP" desde un formato: recuperar los
+            // filtros que el usuario tenía al irse.
+            var volvio = restaurarFiltrosVuelta();
             render();
             initSelectIconos();
             lucide.createIcons();
@@ -1681,24 +1739,17 @@
             });
             document.getElementById('btnTemplate').addEventListener('click', downloadTemplate);
             document.getElementById('btnExport').addEventListener('click', exportCSV);
-            document.getElementById('btnClear').addEventListener('click', clearData);
             document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
             // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
             // Privilegio 2: sin cambios -> botones CRUD ocultos (solo consulta y
             // descargas de formatos), e importar/limpiar/plantilla también fuera.
             function aplicarSoloLectura() {
                 if (!(window.Sesion && Sesion.soloLectura())) return;
-                ['btnEditar', 'btnAddTrab', 'btnDelTrab', 'btnImport', 'btnClear', 'btnTemplate'].forEach(id => {
+                ['btnEditar', 'btnAddTrab', 'btnDelTrab', 'btnImport', 'btnTemplate'].forEach(id => {
                     const b = document.getElementById(id); if (b) b.style.display = 'none';
                 });
             }
             aplicarSoloLectura();
-            // Administrador (privilegio 1) en la XT: puede Limpiar la base
-            // (p. ej. para eliminar una base cargada sin unidad).
-            if (window.Sesion && Sesion.esAdmin()) {
-                const bc = document.getElementById('btnClear');
-                if (bc) { bc.style.display = ''; bc.style.visibility = 'visible'; }
-            }
             document.getElementById('btnEditar').addEventListener('click', toggleEditar);
             document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
             document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);
@@ -1772,27 +1823,71 @@
                 ano: 2027
             };
         }
+        // Filtros al abrir un formato: se guardan para que "Regresar APP"
+        // devuelva a esta página con los filtros que el usuario tenía.
+        function guardarFiltrosVuelta() {
+            try {
+                var f = {
+                    q: (document.getElementById('searchInput') || {}).value || '',
+                    turno: (document.getElementById('filtroTurno') || {}).value || 'todos',
+                    catCorta: (document.getElementById('filtroCatCorta') || {}).value || 'todas',
+                    descanso: (document.getElementById('filtroDescanso') || {}).value || 'todos',
+                    tipoPlaza: (document.getElementById('filtroTipoPlaza') || {}).value || 'todos'
+                };
+                var fu = document.getElementById('filtroUnidad');
+                if (fu) f.unidad = fu.value || 'todas';
+                localStorage.setItem('filtrosBaseDatosVuelta', JSON.stringify(f));
+            } catch (e) {}
+        }
+        // Restaura los filtros guardados por guardarFiltrosVuelta() cuando el
+        // usuario vuelve con "Regresar APP". Devuelve true si restauró algo.
+        function restaurarFiltrosVuelta() {
+            try {
+                var raw = localStorage.getItem('filtrosBaseDatosVuelta');
+                if (!raw) return false;
+                var f = JSON.parse(raw) || {};
+                var uso = false;
+                var s = document.getElementById('searchInput');
+                if (s && f.q != null) { s.value = f.q; uso = true; }
+                var ft = document.getElementById('filtroTurno');
+                if (ft && f.turno != null) { ft.value = f.turno; uso = true; }
+                var fc = document.getElementById('filtroCatCorta');
+                if (fc && f.catCorta != null) { fc.value = f.catCorta; uso = true; }
+                var fd = document.getElementById('filtroDescanso');
+                if (fd && f.descanso != null) { fd.value = f.descanso; uso = true; }
+                var ftp = document.getElementById('filtroTipoPlaza');
+                if (ftp && f.tipoPlaza != null) { ftp.value = f.tipoPlaza; uso = true; }
+                var fu = document.getElementById('filtroUnidad');
+                if (fu && f.unidad != null) { fu.value = f.unidad; uso = true; }
+                return uso;
+            } catch (e) { return false; }
+        }
         function generarPDFPorFila(idx, tipo) {
             var r = DATA[idx];
             if (!r) { return; }
+            guardarFiltrosVuelta();
             if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
                 localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones')));
                 localStorage.removeItem('bulkPDF');
                 localStorage.setItem('autoDownloadPDF', 'kardex');
+                localStorage.setItem('formatoOrigen', 'base-datos');
                 window.open('formato_kardex.html', '_blank');
             } else if (tipo === 'anecdotario-h') {
                 localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
                 localStorage.removeItem('bulkPDF');
                 localStorage.setItem('autoDownloadPDF', 'anecdotarioH');
+                localStorage.setItem('formatoOrigen', 'base-datos');
                 window.open('formato_anecdotario_horizontal.html', '_blank');
             } else if (tipo === 'anecdotario-v') {
                 localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
                 localStorage.removeItem('bulkPDF');
                 localStorage.setItem('autoDownloadPDF', 'anecdotarioV');
+                localStorage.setItem('formatoOrigen', 'base-datos');
                 window.open('formato_anecdotario_vertical.html', '_blank');
             } else if (tipo === 'plantilla') {
                 var serv = encodeURIComponent(r.servicio1 || '');
                 var tur = encodeURIComponent(r.turno || 'MATUTINO');
+                localStorage.setItem('formatoOrigen', 'base-datos');
                 window.open('plantilla_xservicios.html?autoServicio=' + serv + '&autoTurno=' + tur, '_blank');
             }
         }

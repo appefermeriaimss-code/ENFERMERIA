@@ -409,7 +409,10 @@
 </div>
 
 <!-- BOTONES -->
-<a href="kardex.html" class="btn-back">
+<!-- Regresar APP: si el formato se abrió desde la Base de Datos, regresa a
+     ella con los filtros que el usuario tenía; si vino del formulario del
+     kardex, regresa y conserva los datos capturados. -->
+<a href="kardex.html" class="btn-back" id="btn-regresar-app">
     <i data-lucide="arrow-left"></i> Regresar APP
 </a>
 
@@ -1099,6 +1102,22 @@
             button.disabled = false;
         });
     });
+
+// ===== Regresar APP: destino según el origen =====
+// 'formatoOrigen' lo escriben la Base de Datos y sus descargas; el kardex
+// (formulario) no lo escribe, así que su vuelta conserva los datos del
+// formulario porque 'kardexDatos' sigue en localStorage.
+(function () {
+  var a = document.getElementById('btn-regresar-app');
+  if (!a) return;
+  try {
+    var origen = localStorage.getItem('formatoOrigen');
+    if (origen === 'base-datos' || origen === 'base-datos-xt') {
+      a.setAttribute('href', (origen === 'base-datos-xt') ? 'base_de_datos_xt.html' : 'base_de_datos.html');
+      a.addEventListener('click', function () { try { localStorage.removeItem('formatoOrigen'); } catch (e) {} });
+    }
+  } catch (e) {}
+})();
 
 // ===== Auto-descarga desde la Base de Datos (por fila o masivo) =====
 (function () {

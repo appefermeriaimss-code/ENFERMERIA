@@ -458,7 +458,10 @@
     </div>
 
     <!-- BOTONES FLOTANTES (igual que formato_kardex) -->
-    <a href="anecdotario.html" class="btn-back">
+    <!-- Regresar APP: si el formato se abrió desde la Base de Datos, regresa a
+         ella con los filtros que el usuario tenía; si vino del formulario del
+         anecdotario, regresa y conserva los datos capturados. -->
+    <a href="anecdotario.html" class="btn-back" id="btn-regresar-app">
         <i data-lucide="arrow-left"></i> Regresar APP
     </a>
     <div class="download-group">
@@ -751,6 +754,19 @@
             });
         }
     
+// ===== Regresar APP: destino según el origen =====
+(function () {
+  var a = document.getElementById('btn-regresar-app');
+  if (!a) return;
+  try {
+    var origen = localStorage.getItem('formatoOrigen');
+    if (origen === 'base-datos' || origen === 'base-datos-xt') {
+      a.setAttribute('href', (origen === 'base-datos-xt') ? 'base_de_datos_xt.html' : 'base_de_datos.html');
+      a.addEventListener('click', function () { try { localStorage.removeItem('formatoOrigen'); } catch (e) {} });
+    }
+  } catch (e) {}
+})();
+
 // ===== Auto-descarga desde la Base de Datos (por fila o masivo) =====
 (function () {
   function intentarAuto() {

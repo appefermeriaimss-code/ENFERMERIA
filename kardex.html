@@ -77,6 +77,8 @@
         .btn-guardar:hover { background: #1a2a6e; }
         .btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
         .btn-cancelar:hover { background: var(--bg-color); }
+        .btn-borrar-datos { background: #d93025; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1.5; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn-borrar-datos:hover { background: #b3261e; }
     
         /* ===== Modal Kardex en blanco / con vacaciones ===== */
         .modal-overlay {
@@ -321,6 +323,7 @@
 
                     <div class="action-buttons">
                         <button type="button" class="btn-cancelar" onclick="limpiarFormulario()"><i data-lucide="x"></i> Cancelar</button>
+                        <button type="button" class="btn-borrar-datos" onclick="borrarDatosFormulario()"><i data-lucide="trash-2"></i> Borrar datos</button>
                         <button type="submit" class="btn-guardar" id="btn-guardar"><i data-lucide="save"></i> Enviar al Kardex</button>
                     </div>
                 </form>
@@ -528,6 +531,31 @@
             });
         });
 
+        // Al volver del formato (Regresar APP): si hay kardexDatos de una
+        // captura anterior (mismo usuario, escritos por ESTE formulario),
+        // se rellena el formulario para no perder lo capturado.
+        function restaurarKardexForm() {
+            try {
+                const raw = localStorage.getItem('kardexDatos');
+                if (!raw) return;
+                const d = JSON.parse(raw) || {};
+                if (!d || !d.nombre) return;
+                const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v == null ? '' : String(v)); };
+                set('nombre', d.nombre); set('matricula', d.matricula);
+                set('categoria', d.categoria); set('plaza', d.plaza);
+                set('cc', d.cc); set('turno', d.turno); set('descansos', d.descansos);
+                set('curp', d.curp); set('servicio1', d.servicio1); set('servicio2', d.servicio2);
+                set('fingreso', d.fingreso); set('contratacion', d.contratacion);
+                if (typeof d.antiguedad === 'string') {
+                    const p = d.antiguedad.split('-').map(x => String(x || '').trim());
+                    set('ant_anios', p[0]); set('ant_quincenas', p[1]); set('ant_dias', p[2]);
+                }
+                set('rol1', d.rol1); set('rol2', d.rol2); set('rol3', d.rol3); set('rol4', d.rol4);
+                set('marca1', d.marca1); set('marca2', d.marca2); set('marca3', d.marca3); set('marca4', d.marca4);
+            } catch (e) {}
+        }
+        document.addEventListener('DOMContentLoaded', restaurarKardexForm);
+
         // ============================================================
         //  MODAL: Kardex en blanco / Kardex con vacaciones
         //  Sustituye al confirm() anterior. "En blanco" ignora roles y
@@ -576,8 +604,24 @@
             }, 400);
         }
 
+        // Borrar datos: limpia TODO el formulario (y el espejo) para que el
+        // usuario capture de nuevo; es el botón rojo entre Cancelar y Enviar.
+        function borrarDatosFormulario() {
+            try { localStorage.removeItem('kardexDatos'); } catch (e) {}
+            document.getElementById('capturaForm').reset();
+            document.getElementById('contratacion').value = "BASE";
+            document.getElementById('ant_anios').value = "00";
+            document.getElementById('ant_quincenas').value = "00";
+            document.getElementById('ant_dias').value = "00";
+            ['rol1', 'rol2', 'rol3', 'rol4', 'marca1', 'marca2', 'marca3', 'marca4'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.value = '-';
+            });
+            if (typeof validarCascadaRolesMarcas === 'function') validarCascadaRolesMarcas();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         function limpiarFormulario() {
             document.getElementById('capturaForm').reset();
+            try { localStorage.removeItem('kardexDatos'); } catch (e) {}
             document.getElementById('contratacion').value = "BASE";
             document.getElementById('ant_anios').value = "00";
             document.getElementById('ant_quincenas').value = "00";

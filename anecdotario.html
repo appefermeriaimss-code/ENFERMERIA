@@ -75,6 +75,8 @@
         .btn-guardar:disabled { background: #0a1b33; cursor: not-allowed; }
         .btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
         .btn-cancelar:hover { background: var(--bg-color); }
+        .btn-borrar-datos { background: #d93025; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1.5; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn-borrar-datos:hover { background: #b3261e; }
 
         /* ---- Modal: elegir orientación del anecdotario (Horizontal / Vertical) ---- */
         .modal-overlay {
@@ -212,6 +214,7 @@
 
                     <div class="action-buttons">
                         <button type="button" class="btn-cancelar" onclick="limpiarFormulario()"><i data-lucide="x"></i> Cancelar</button>
+                        <button type="button" class="btn-borrar-datos" onclick="borrarDatosFormulario()"><i data-lucide="trash-2"></i> Borrar datos</button>
                         <button type="submit" class="btn-guardar" id="btn-guardar"><i data-lucide="send"></i> Enviar anecdotario</button>
                     </div>
                 </form>
@@ -405,8 +408,35 @@
             setTimeout(() => { window.location.href = destino; }, 400);
         }
 
+        // Borrar datos: limpia TODO el formulario (y el espejo) para que el
+        // usuario capture de nuevo; es el botón rojo entre Cancelar y Enviar.
+        function borrarDatosFormulario() {
+            try { localStorage.removeItem('anecdotarioDatos'); } catch (e) {}
+            document.getElementById('capturaForm').reset();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Al volver del formato (Regresar APP): si hay anecdotarioDatos de
+        // una captura anterior (escritos por ESTE formulario), se rellena el
+        // formulario para no perder lo capturado.
+        function restaurarAnecForm() {
+            try {
+                const raw = localStorage.getItem('anecdotarioDatos');
+                if (!raw) return;
+                const d = JSON.parse(raw) || {};
+                if (!d || !d.nombre) return;
+                const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v == null ? '' : String(v)); };
+                set('nombre', d.nombre); set('matricula', d.matricula);
+                set('plaza', d.plaza); set('categoria', d.categoria);
+                set('curp', d.curp); set('turno', d.turno);
+            } catch (e) {}
+        }
+        document.addEventListener('DOMContentLoaded', restaurarAnecForm);
+
         function limpiarFormulario() {
             document.getElementById('capturaForm').reset();
+            try { localStorage.removeItem('kardexDatos'); } catch (e) {}
+            try { localStorage.removeItem('anecdotarioDatos'); } catch (e) {}
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     </script>
