@@ -1439,11 +1439,18 @@
         }
 
         // ---- Limpiar ----
+        // Permite eliminar también la base de datos SIN unidad (filas con la
+        // columna Unidad vacía): el aviso lo informa y borra igual.
         function clearData() {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
             if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
-            appConfirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.', () => {
+            const sinUnidad = DATA.filter(r => !String(r.unidad || '').trim()).length;
+            const aviso = sinUnidad
+                ? '¿Eliminar los ' + DATA.length + ' registros de la base de datos?\n' +
+                  'Incluye ' + sinUnidad + ' registro(s) SIN unidad asignada.\nEsta acción no se puede deshacer.'
+                : '¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.';
+            appConfirm(aviso, () => {
                 DATA = []; saveLocal(); saveCloud();
                 document.getElementById('searchInput').value = '';
                 render();
@@ -1686,6 +1693,12 @@
                 });
             }
             aplicarSoloLectura();
+            // Administrador (privilegio 1) en la XT: puede Limpiar la base
+            // (p. ej. para eliminar una base cargada sin unidad).
+            if (window.Sesion && Sesion.esAdmin()) {
+                const bc = document.getElementById('btnClear');
+                if (bc) { bc.style.display = ''; bc.style.visibility = 'visible'; }
+            }
             document.getElementById('btnEditar').addEventListener('click', toggleEditar);
             document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
             document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);

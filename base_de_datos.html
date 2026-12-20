@@ -827,14 +827,11 @@
             const v = String(sel.value || 'todas').trim();
             return (v && v !== 'todas') ? v : '';
         }
-        // Antes de usar cualquier botón de la base de datos se exige filtrar
-        // por unidad: los formatos y reportes salen por unidad.
+        // La unidad ya no se exige para usar los botones: la asigna el
+        // administrador (leyenda "Unidad de trabajo"); el botón Limpiar puede
+        // eliminar incluso una base cargada SIN unidad.
         function exigirUnidad() {
-            // Privilegio 2: página de consulta; nada que exigir
-            if (window.Sesion && Sesion.soloLectura()) return true;
-            if (unidadElegida()) return true;
-            appAlert('Filtra primero por una unidad (filtro "Unidad", a la izquierda de Borrar filtros) para poder usar los botones.');
-            return false;
+            return true;
         }
 
         // ---- Listas desplegables propias para los filtros con ícono ----
@@ -1481,11 +1478,18 @@
         }
 
         // ---- Limpiar ----
+        // Permite eliminar también la base de datos SIN unidad (filas con la
+        // columna Unidad vacía): el aviso lo informa y borra igual.
         function clearData() {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
             if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
-            appConfirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.', () => {
+            const sinUnidad = DATA.filter(r => !String(r.unidad || '').trim()).length;
+            const aviso = sinUnidad
+                ? '¿Eliminar los ' + DATA.length + ' registros de la base de datos?\n' +
+                  'Incluye ' + sinUnidad + ' registro(s) SIN unidad asignada.\nEsta acción no se puede deshacer.'
+                : '¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.';
+            appConfirm(aviso, () => {
                 DATA = []; saveLocal(); saveCloud();
                 document.getElementById('searchInput').value = '';
                 render();

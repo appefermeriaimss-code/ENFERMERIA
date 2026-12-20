@@ -234,8 +234,18 @@
             if (selUni) {
                 selUni.addEventListener('change', () => {
                     const u = unidadElegidaDG();
+                    // Texto previo del campo (lo que el usuario pudo personalizar)
+                    const previo = String(document.getElementById('unidad').value || '').trim();
                     aplicarDatosGenerales(u ? (DG_UNIDADES[u] || { unidad: u }) : {});
-                    if (u) { document.getElementById('unidad').value = u; }
+                    // Se rellena con la unidad del catálogo solo si el campo estaba
+                    // vacío o mostraba otra unidad del catálogo (no lo
+                    // personalizado); si ya guardó datos, esos datos mandan.
+                    if (u) {
+                        const guardado = DG_UNIDADES[u] && DG_UNIDADES[u].unidad;
+                        if (guardado) document.getElementById('unidad').value = guardado;
+                        else document.getElementById('unidad').value = u;
+                        void previo;
+                    }
                 });
             }
 
@@ -310,8 +320,12 @@
                 if (dUni.exists && Array.isArray(dUni.data().unidades)) {
                     try { localStorage.setItem(UNIDADES_KEY, JSON.stringify(dUni.data().unidades)); } catch (e) {}
                 }
-                if (dDGU.exists && dDGU.data() && dDGU.data().unidades) {
-                    DG_UNIDADES = dDGU.data().unidades || {};
+                const dguRemoto = (dDGU.exists && dDGU.data() && dDGU.data().unidades) ? dDGU.data().unidades : null;
+                if (dguRemoto && Object.keys(dguRemoto).length) {
+                    // Firebase manda, PERO sin perder lo local de unidades que
+                    // el remoto no traiga (se conservan las personalizadas).
+                    leerDGLocales();
+                    Object.keys(dguRemoto).forEach(k => { DG_UNIDADES[k] = dguRemoto[k]; });
                     guardarDGLocales();
                 } else {
                     leerDGLocales();
@@ -351,7 +365,10 @@
                 };
                 // Espejo en localStorage para que el formato por servicio lea la
                 // dirección sin Firebase: mapa por unidad + compatibilidad simple.
-                datos.unidad = unidadDG;
+                // "Unidad de Servicios Médicos" es editable: se guarda el texto
+                // que el usuario personalizó (p. ej. el nombre completo de la
+                // unidad), no el nombre corto del selector.
+                datos.unidad = (document.getElementById('unidad').value || unidadDG).toUpperCase();
                 DG_UNIDADES[unidadDG] = datos;
                 guardarDGLocales();
                 try { localStorage.setItem('datosGenerales', JSON.stringify(datos)); } catch (e) {}
