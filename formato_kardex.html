@@ -736,26 +736,20 @@
             });
         }
 
-        // Cargar datos del trabajador, datos generales y configuraciones adicionales de Firebase
+        // Cargar datos del trabajador (kardex NO se guarda en la base de datos:
+        // los datos viajan por localStorage) y configuraciones de Firebase
         Promise.all([
-            db.collection('kardex').doc('datosTrabajador').get(),
             db.collection('configuracion').doc('datos_generales').get(),
             db.collection('configuracion').doc('marca').get(),
             db.collection('configuracion').doc('veladas').get(),
             db.collection('configuracion').doc('dias_festivos').get(),
             db.collection('configuracion').doc('rol').get()
-        ]).then(([workerDoc, generalDoc, marcaDoc, veladasDoc, festivosDoc, rolDoc]) => {
+        ]).then(([generalDoc, marcaDoc, veladasDoc, festivosDoc, rolDoc]) => {
             let workerData = {};
-            // Si viene desde la Base de Datos (flag autoDownloadPDF), usar SIEMPRE
-            // los datos de la fila (kardexDatos) y no el documento guardado en Firebase.
-            if (localStorage.getItem('autoDownloadPDF') === 'kardex' && localStorage.getItem('kardexDatos')) {
-                workerData = JSON.parse(localStorage.getItem('kardexDatos'));
-            } else if(workerDoc.exists) {
-                workerData = workerDoc.data();
-            } else {
-                const stored = localStorage.getItem('kardexDatos');
-                if (stored) workerData = JSON.parse(stored);
-            }
+            // El kardex del trabajador viene de localStorage (capturado en kardex.html
+            // o desde la Base de Datos con autoDownloadPDF).
+            const storedWK = localStorage.getItem('kardexDatos');
+            if (storedWK) workerData = JSON.parse(storedWK);
 
             let generalData = {};
             if(generalDoc.exists) {

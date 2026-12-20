@@ -130,7 +130,22 @@
         }
         .btn-modal-accept:hover { background: #1e3a8a; }
         .btn-modal-accept:disabled { opacity: 0.6; cursor: not-allowed; }
-    </style>
+            /* Panel de autocompletado de trabajadores (plaza / matrícula / nombre)
+           que muestra plaza + matrícula + nombre + categoría corta (como la
+           plantilla por servicios). */
+        .ac-panel { position: absolute; z-index: 10001; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.18); max-height: 280px; overflow-y: auto; min-width: 460px; font-size: 12px; }
+        .ac-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: center; }
+        .ac-row:last-child { border-bottom: none; }
+        .ac-row:hover, .ac-row.active { background: var(--light-blue); }
+        .ac-row .ac-plaza, .ac-row .ac-mat, .ac-row .ac-nom, .ac-row .ac-corta { color: var(--text-main); font-size: 12px; }
+        .ac-row .ac-plaza { min-width: 72px; }
+        .ac-row .ac-mat { min-width: 92px; }
+        .ac-row .ac-nom { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ac-row .ac-corta { min-width: 86px; text-align: right; }
+        .ac-head { display: flex; gap: 10px; padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+        .ac-head .ac-plaza { min-width: 72px; } .ac-head .ac-mat { min-width: 92px; } .ac-head .ac-nom { flex: 1; } .ac-head .ac-corta { min-width: 86px; text-align: right; }
+        .ac-empty { padding: 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
+</style>
 </head>
 <body>
 
@@ -156,18 +171,6 @@
                     <p>Ingresa tu información personal y laboral para generar tu formato de kardex.</p>
                 </div>
 
-                <!-- Primero se elige la unidad (como en Datos Generales); con
-                     privilegio 2 y unidad asignada queda fija automáticamente. -->
-                <div class="form-card" style="margin-bottom: 25px;">
-                    <h3 class="section-title"><i data-lucide="hospital"></i> Unidad</h3>
-                    <div class="form-group">
-                        <label class="form-label">Filtra por unidad para capturar o consultar el kardex</label>
-                        <select class="form-input" id="unidadSelector" style="-webkit-appearance:none; appearance:none; cursor:pointer;">
-                            <option value="">Selecciona la unidad…</option>
-                        </select>
-                    </div>
-                    <p class="help-line" style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">Elige la unidad del catálogo <b>Unidades</b>; el kardex y sus encabezados se generan con los datos de esa unidad.</p>
-                </div>
 
                 <form id="capturaForm" class="form-card">
                     <input type="hidden" id="edit-log-id">
@@ -413,27 +416,11 @@
             if (lvl4Disabled) { rol4.value = '-'; marca4.value = '-'; }
         }
 
-        // ===== Unidad del kardex (selector como Datos Generales) =====
-        // Privilegio 2 con unidad asignada: unidad fija, sin opción de cambio.
-        let UNIDAD_KARDEX = '';   // unidad elegida ('' si no hay)
+        // ===== Unidad del kardex =====
+        // Ya no se elige: es la que el administrador asignó al usuario en
+        // Usuarios (leyenda "Unidad de trabajo" arriba de la página).
+        let UNIDAD_KARDEX = '';   // unidad asignada al usuario
         function unidadKardex() { return UNIDAD_KARDEX; }
-        function poblarUnidadKardex() {
-            const sel = document.getElementById('unidadSelector');
-            if (!sel) return;
-            let unidades = [];
-            try { unidades = JSON.parse(localStorage.getItem('unidadesHospital') || '[]') || []; } catch (e) { unidades = []; }
-            const fija = (window.Sesion && Sesion.unidadFija()) ? Sesion.unidadAsignada() : '';
-            if (fija) {
-                // Unidad automática del usuario (asignada en Usuarios), sin cambio:
-                sel.innerHTML = '<option value="' + escHtmlK(fija) + '">' + escHtmlK(fija) + '</option>';
-                sel.value = fija; sel.disabled = true;
-            } else {
-                let html = '<option value="">Selecciona la unidad…</option>';
-                unidades.forEach(v => { html += '<option value="' + escHtmlK(v) + '">' + escHtmlK(v) + '</option>'; });
-                sel.innerHTML = html;
-                sel.value = UNIDAD_KARDEX && unidades.indexOf(UNIDAD_KARDEX) >= 0 ? UNIDAD_KARDEX : '';
-            }
-        }
         function escHtmlK(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
         function aplicarUnidadKardex(u) {
             UNIDAD_KARDEX = String(u || '').trim();
@@ -441,20 +428,8 @@
             if (window.Sesion) Sesion.espejarDatosGenerales(UNIDAD_KARDEX);
         }
         document.addEventListener('DOMContentLoaded', () => {
-            const selK = document.getElementById('unidadSelector');
-            if (selK) {
-                if (window.Sesion && Sesion.unidadFija()) {
-                    aplicarUnidadKardex(Sesion.unidadAsignada());
-                    poblarUnidadKardex();
-                } else {
-                    poblarUnidadKardex();
-                    // Por defecto se refleja la unidad asignada al usuario (la que
-                    // puso el administrador en Usuarios); se puede cambiar.
-                    const uDefK = (window.Sesion && Sesion.unidadAsignada()) || '';
-                    if (uDefK && selK.value === '') { selK.value = uDefK; aplicarUnidadKardex(uDefK); }
-                    selK.addEventListener('change', () => aplicarUnidadKardex(selK.value));
-                }
-            }
+            // Unidad del kardex = la asignada al usuario (administrador, Usuarios)
+            aplicarUnidadKardex((window.Sesion && Sesion.unidadAsignada()) || '');
             populateAntiguedad('ant_anios', 50);
             populateAntiguedad('ant_quincenas', 24);
             populateAntiguedad('ant_dias', 31);
@@ -470,6 +445,8 @@
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
                 if (window.Sesion) Sesion.aplicarMenu();
+                // Leyenda arriba: Unidad de trabajo (la asignada al usuario)
+                if (window.Sesion) Sesion.montarGuiaUnidad();
                 lucide.createIcons();
                 const linkKardex = document.getElementById('link-kardex'); 
                 if(linkKardex) linkKardex.classList.add('active');
@@ -516,7 +493,7 @@
                 e.preventDefault(); 
 
                 // Como en Datos Generales: primero se filtra por unidad
-                const unidadK = unidadKardex() || (document.getElementById('unidadSelector') || {}).value || '';
+                const unidadK = unidadKardex();
                 if (!unidadK) { alert('Filtra primero por una unidad (selector "Unidad") para generar el kardex.'); return; }
 
                 const antiguedadFormateada = `${document.getElementById('ant_anios').value} - ${document.getElementById('ant_quincenas').value} - ${document.getElementById('ant_dias').value}`;
@@ -591,24 +568,12 @@
             btn.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
             lucide.createIcons();
 
+            // El kardex NO se guarda en la base de datos: los datos viajan al
+            // formato por localStorage y de ahí se imprime/descarga.
             localStorage.setItem('kardexDatos', JSON.stringify(datos));
-
-            db.collection('kardex').doc('datosTrabajador').set(datos)
-            .then(() => {
-                setTimeout(() => {
-                    window.location.href = 'formato_kardex.html';
-                }, 500);
-            })
-            .catch(error => {
-                console.error("Error guardando en Firebase:", error);
-                alert("Ocurrió un error al guardar en la base de datos.");
-                btn.disabled = false;
-                btn.innerHTML = oldTxt;
-                btnAc.disabled = false;
-                btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
-                cerrarModalKardex();
-                lucide.createIcons();
-            });
+            setTimeout(() => {
+                window.location.href = 'formato_kardex.html';
+            }, 400);
         }
 
         function limpiarFormulario() {
@@ -658,13 +623,152 @@
             </div>
         </div>
     </div>
+
+<script>
+// ===== Autocompletado de trabajadores (plaza / matrícula / nombre) =====
+// Como la plantilla por servicios: al escribir aparece la lista desplegable
+// con plaza + matrícula + nombre + categoría corta; al elegir un trabajador
+// se llena el formulario (BUSCARV). Solo busca en la unidad asignada al
+// usuario (la que puso el administrador en Usuarios).
+(function () {
+    function unidadFiltro() {
+        return (window.Sesion && Sesion.unidadAsignada ? Sesion.unidadAsignada() : '') || '';
+    }
+    function basePersonal() {
+        var datos = [];
+        try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]') || []; } catch (e) { datos = []; }
+        var u = unidadFiltro();
+        if (u) datos = datos.filter(function (r) { return String((r && r.unidad) || '').trim().toUpperCase() === u.toUpperCase(); });
+        return datos;
+    }
+    function cortaDe(r) {
+        var C = {};
+        try { C = JSON.parse(localStorage.getItem('categoriasCortas') || '{}') || {}; } catch (e) { C = {}; }
+        var c = C[r.categoria];
+        if (c != null && String(c).trim() !== '') return String(c);
+        return String(r.categoria_corta || r.categoria || '');
+    }
+    function escA(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    var acPanel = null, acInput = null, acRows = [], acActive = -1;
+    function acCampo(input) {
+        if (!input) return null;
+        var id = input.id;
+        if (id === 'plaza') return 'plaza';
+        if (id === 'matricula') return 'matricula';
+        if (id === 'nombre') return 'nombre';
+        return null;
+    }
+    function acEnsurePanel() {
+        if (acPanel) return acPanel;
+        acPanel = document.createElement('div');
+        acPanel.className = 'ac-panel';
+        acPanel.style.display = 'none';
+        document.body.appendChild(acPanel);
+        acPanel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        acPanel.addEventListener('click', function (e) {
+            var row = e.target.closest('.ac-row'); if (!row) return;
+            acSelect(parseInt(row.dataset.i, 10));
+        });
+        return acPanel;
+    }
+    function acPosition(input) {
+        var r = input.getBoundingClientRect();
+        acPanel.style.top = (r.bottom + window.scrollY + 4) + 'px';
+        acPanel.style.left = (r.left + window.scrollX) + 'px';
+    }
+    function acRender(q) {
+        var base = basePersonal();
+        var Q = String(q || '').trim().toUpperCase();
+        var matches = base.filter(function (r) {
+            if (!Q) return true;
+            return String(r.plaza || '').toUpperCase().indexOf(Q) >= 0
+                || String(r.matricula || '').toUpperCase().indexOf(Q) >= 0
+                || String(r.nombre || '').toUpperCase().indexOf(Q) >= 0;
+        });
+        matches = matches.slice(0, 15);
+        acRows = matches; acActive = -1;
+        if (!matches.length) {
+            acPanel.innerHTML = '<div class="ac-empty">Sin coincidencias en la base de datos</div>';
+            return;
+        }
+        var head = '<div class="ac-head"><span class="ac-plaza">Plaza</span><span class="ac-mat">Matrícula</span><span class="ac-nom">Nombre</span><span class="ac-corta">Cat. corta</span></div>';
+        var rows = matches.map(function (r, i) {
+            return '<div class="ac-row" data-i="' + i + '">'
+                + '<span class="ac-plaza">' + escA(r.plaza || '') + '</span>'
+                + '<span class="ac-mat">' + escA(r.matricula || '') + '</span>'
+                + '<span class="ac-nom">' + escA(r.nombre || '') + '</span>'
+                + '<span class="ac-corta">' + escA(cortaDe(r)) + '</span>'
+                + '</div>';
+        }).join('');
+        acPanel.innerHTML = head + rows;
+    }
+    function acShow(input) {
+        var campo = acCampo(input); if (!campo) return;
+        acInput = input;
+        acRender(input.value);
+        acPosition(input);
+        acPanel.style.display = 'block';
+    }
+    function acSelect(i) {
+        if (!acInput || !acRows[i]) return;
+        var r = acRows[i];
+        var input = acInput;                      // guardar antes de acHide
+        var campo = acCampo(input);
+        input.value = (campo === 'plaza') ? (r.plaza || '')
+                     : (campo === 'matricula') ? (r.matricula || '')
+                     : (r.nombre || '');
+        acHide();
+        // Llenar el formulario con el trabajador elegido (BUSCARV de la página
+        // escucha 'change' en matrícula/plaza y autocompleta todos los campos).
+        try { input.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    }
+    function acHide() {
+        if (acPanel) acPanel.style.display = 'none';
+        acInput = null; acRows = []; acActive = -1;
+    }
+    function acMove(delta) {
+        if (!acRows.length) return;
+        acActive = (acActive + delta + acRows.length) % acRows.length;
+        var rows = acPanel.querySelectorAll('.ac-row');
+        rows.forEach(function (el, i) { el.classList.toggle('active', i === acActive); });
+        if (rows[acActive]) rows[acActive].scrollIntoView({ block: 'nearest' });
+    }
+    function init() {
+        acEnsurePanel();
+        ['plaza', 'matricula', 'nombre'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.setAttribute('autocomplete', 'off');
+            el.addEventListener('focus', function () { acShow(el); });
+            el.addEventListener('input', function () { if (acPanel) { acRender(el.value); acPosition(el); acPanel.style.display = 'block'; } });
+            el.addEventListener('blur', function () { setTimeout(function () { if (acPanel) acPanel.style.display = 'none'; }, 150); });
+            el.addEventListener('keydown', function (e) {
+                if (!acPanel || acPanel.style.display !== 'block') return;
+                if (e.key === 'ArrowDown') { e.preventDefault(); acMove(1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); acMove(-1); }
+                else if (e.key === 'Enter') { if (acActive >= 0) { e.preventDefault(); acSelect(acActive); } }
+                else if (e.key === 'Escape') { acHide(); }
+            });
+        });
+        // La lista se recoloca pegada a su campo al desplazar la página
+        document.addEventListener('scroll', function (e) {
+            if (!acPanel || acPanel.style.display !== 'block') return;
+            if (e.target && e.target.nodeType === 1 && acPanel.contains(e.target)) return;
+            if (acInput && document.contains(acInput)) acPosition(acInput); else acHide();
+        }, true);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
+</script>
+
 <script>
 // BUSCARV: al ingresar matrícula o plaza, autocompleta desde la base de datos local
 // de la UNIDAD elegida en el selector (todas si no hay unidad elegida).
 (function () {
     function unidadActivaK() {
-        var sel = document.getElementById('unidadSelector');
-        return (sel && !sel.disabled) ? String(sel.value || '').trim() : (window.Sesion && Sesion.unidadAsignada ? Sesion.unidadAsignada() : '');
+        // Unidad asignada al usuario (la que puso el administrador en Usuarios)
+        return (window.Sesion && Sesion.unidadAsignada ? Sesion.unidadAsignada() : '') || '';
     }
     function buscar(campo, valor) {
         valor = (valor || '').trim().toUpperCase();

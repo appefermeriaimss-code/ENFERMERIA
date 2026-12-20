@@ -106,7 +106,7 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Control de Servicios</h1>
-                    <p>Registra aquí los 50 servicios del hospital. Presiona el botón "Editar" para poder escribir en la tabla.</p>
+                    <p>Registra aquí los 100 servicios del hospital. Presiona el botón "Editar" para poder escribir en la tabla.</p>
                 </div>
 
                 <div class="form-card">
@@ -160,12 +160,12 @@
         if (window.Sesion) Sesion.montarMenuUsuario();
 
         // ============================================================
-        //  LISTADO DE SERVICIOS DEL HOSPITAL (1 a 50)
-        //  Se guarda en localStorage 'serviciosHospital' (array de 50)
+        //  LISTADO DE SERVICIOS DEL HOSPITAL (1 a 100)
+        //  Se guarda en localStorage 'serviciosHospital' (array de 100)
         //  y en Firebase (configuracion/servicios) como respaldo.
         // ============================================================
         const SERVICIOS_KEY = 'serviciosHospital';
-        const TOTAL = 50;
+        const TOTAL = 100;
         const SIN_ASIGNAR = 'Sin asignar';
 
         let SERVICIOS = new Array(TOTAL).fill('');
