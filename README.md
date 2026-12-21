@@ -367,6 +367,26 @@ unidad se conservan siempre (visibles con Unidad = todas).
   proyecto restringen colecciones, dar a `baseDatosUnidades` el mismo acceso
   que a `configuracion` (la colección es nueva).
 
+### 10.10 "Unidad de Servicios Médicos" de los anecdotarios: texto institucional, no el nombre de la unidad — tanda 45
+- **Problema:** al descargar un anecdotario (horizontal o vertical, por fila o
+  masivo) el campo "Unidad de Servicios Médicos" salía con el NOMBRE de la
+  unidad del trabajador (p. ej. `HOSPITAL DE ORTOPEDIA`) en vez del texto de
+  Datos Generales → Información Institucional → primer campo
+  "Unidad de Servicios Médicos" (p. ej. `U.M.A.E. HOSPITAL DE ORTOPEDIA …`).
+- **Causa (tanda 43):** para que encabezados y jefe salieran de los datos
+  generales de la unidad del trabajador, `mapearAnecdotario()` empezó a mandar
+  la CLAVE de unidad con el trabajador, y el formato la imprimía tal cual en
+  el campo; ya nadie la sustituía por el texto institucional. El kardex no se
+  vio afectado (ya pinta `generalData.unidad`).
+- **Arreglo** (`formato_anecdotario_horizontal.html` /
+  `formato_anecdotario_vertical.html`, cubre por fila y masiva, BD y xt):
+  - `merged.unidad` sigue siendo la clave de búsqueda (no cambia).
+  - El campo pinta `merged.usm` = texto "Unidad de Servicios Médicos" de los
+    datos generales DE ESA unidad; si la unidad no tiene datos propios, usa el
+    texto del doc general de configuración (mismo criterio que el kardex); el
+    nombre de la unidad queda solo como último recurso para no dejar la línea
+    vacía.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

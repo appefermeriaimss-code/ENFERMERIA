@@ -517,7 +517,10 @@
                 if (el) el.textContent = (val && String(val).trim()) ? val : '\u00A0';
             };
             set('val-delegacion', data.delegacion);
-            set('val-unidad', data.unidad);
+            // Tanda 45: "Unidad de Servicios Médicos" muestra el TEXTO de
+            // información institucional de Datos Generales (data.usm), no el
+            // nombre de la unidad del trabajador que viene en data.unidad.
+            set('val-unidad', data.usm || data.unidad);
             set('val-ano', data.ano || 2027);
             set('val-nombre', data.nombre);
             set('val-matricula', data.matricula);
@@ -602,6 +605,9 @@
             if (dguLocal) {
                 merged.delegacion = merged.delegacion || dguLocal.delegacion || '';
                 merged.jefe_enfermeras = dguLocal.jefe_enfermeras || '';
+                // Tanda 45: texto institucional "Unidad de Servicios Médicos"
+                // de ESTA unidad (Datos Generales, información institucional).
+                if (String(dguLocal.unidad || '').trim()) merged.usm = String(dguLocal.unidad).trim();
                 pintarEncabezados(dguLocal);
             }
             // Refresca el mapa unidad -> datos generales desde la nube y
@@ -622,6 +628,9 @@
                 if (dgu) {
                     merged.delegacion = merged.delegacion || dgu.delegacion || '';
                     merged.jefe_enfermeras = dgu.jefe_enfermeras || '';
+                    // Tanda 45: texto institucional de ESTA unidad (igual que
+                    // en el mapa local de arriba).
+                    if (String(dgu.unidad || '').trim()) merged.usm = String(dgu.unidad).trim();
                     pintarEncabezados(dgu);
                 } else if (doc.exists) {
                     const c = doc.data();
@@ -630,6 +639,10 @@
                     // Si no había valor del trabajador, usar el de configuración
                     merged.delegacion = merged.delegacion || c.delegacion || '';
                     merged.unidad = merged.unidad || c.unidad || '';
+                    // Tanda 45: si la unidad no tiene datos propios, el texto
+                    // institucional del doc general es el respaldo (mismo
+                    // criterio que ya usaba el kardex).
+                    if (!merged.usm && String(c.unidad || '').trim()) merged.usm = String(c.unidad).trim();
                     merged.jefe_enfermeras = c.jefe_enfermeras || '';
                     // Encabezados institucionales + espejo en localStorage
                     try { localStorage.setItem('datosGenerales', JSON.stringify(c)); } catch (e) {}
