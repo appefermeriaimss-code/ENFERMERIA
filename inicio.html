@@ -127,10 +127,10 @@
                 <!-- Etiquetas de turnos con su cantidad (en vez de la gráfica) -->
                 <div class="turno-tags" id="turnoTags"></div>
 
-                <!-- Descansos: botones de turno y categoría, etiquetas por
-                     categoría, plazas vacantes y la gráfica -->
+                <!-- Categorías del turno: botones de turno y categoría
+                     arriba, luego las categorías y las plazas vacantes -->
                 <div class="chart-card">
-                    <h3>Distribución por Descansos</h3>
+                    <h3>Categorías del Turno</h3>
                     <div class="turno-cats">
                         <select class="turno-select" id="selTurnoDesc" title="Turno: se elige primero">
                             <option value="">— Turno —</option>
@@ -144,17 +144,22 @@
                         </select>
                     </div>
 
-                    <p class="sec-label" id="lblCatsTurno" style="display:none;">Categorías del turno</p>
                     <div class="cat-tags" id="catTagsTurno"></div>
 
-                    <p class="sec-label" id="lblVacantes" style="display:none;">Plazas vacantes</p>
+                    <p class="sec-label" id="lblVacantes" style="display:none;">Plazas vacantes por categoría</p>
                     <div class="cat-tags" id="vacantesTags"></div>
 
+                    <div class="sin-datos" id="sinCats" style="display:none;">Elige el turno para ver sus categorías y sus plazas vacantes.</div>
+                </div>
+
+                <!-- Tabla de distribución por descansos -->
+                <div class="chart-card">
+                    <h3>Distribución por Descansos</h3>
                     <div class="chart-wrapper" id="wrapperDescansos">
                         <canvas id="chartDescansos"></canvas>
                     </div>
                     <div class="sin-datos" id="sinDescansos" style="display:none;">Elige el turno y después la categoría para ver sus descansos.</div>
-                    <p class="help-line">Cuenta cuántos trabajadores de esa categoría descansan en cada etiqueta del catálogo de descansos; la última barra, "SIN DESCANSO", junta a los que no traen descanso asignado.</p>
+                    <p class="help-line">Una barra por descanso con trabajadores de esa categoría; los descansos sin nadie no salen y "SIN DESCANSO" (la última barra) junta a los que no traen descanso asignado.</p>
                 </div>
 
             </div>
@@ -283,12 +288,10 @@
                 else vacantes[k] = (vacantes[k] || 0) + 1;
             });
             const elC = document.getElementById('catTagsTurno');
-            const lblC = document.getElementById('lblCatsTurno');
             const cats = Object.keys(porCat).sort();
             elC.innerHTML = cats.map(function (c) {
                 return '<span class="cat-tag"><span class="tag-count">' + porCat[c] + '</span> ' + esc(cortas[c] || c) + '</span>';
             }).join('');
-            lblC.style.display = turno && cats.length ? 'block' : 'none';
 
             const elV = document.getElementById('vacantesTags');
             const lblV = document.getElementById('lblVacantes');
@@ -297,6 +300,9 @@
                 return '<span class="cat-tag vacante"><span class="tag-count">' + vacantes[c] + '</span> ' + esc(cortas[c] || c) + '</span>';
             }).join('');
             lblV.style.display = turno && vs.length ? 'block' : 'none';
+
+            // Sin turno elegido: la sección lo pide.
+            document.getElementById('sinCats').style.display = turno ? 'none' : 'block';
         }
 
         // ---- Pestaña de descansos: primero turno, luego categoría ----
@@ -332,7 +338,7 @@
                     && String(r.categoria || '').trim().toUpperCase() === cat
                     && String(r.nombre || '').trim();   // con trabajador
             });
-            const labels = catalogoDescansos().map(function (d) { return String(d).trim(); });
+            let labels = catalogoDescansos().map(function (d) { return String(d).trim(); });
             const conteo = {};
             labels.forEach(function (l) { conteo[String(l).toUpperCase()] = 0; });
             let sinDesc = 0;
@@ -341,10 +347,15 @@
                 if (d && conteo[d] != null) conteo[d]++;
                 else sinDesc++;
             });
-            const valores = labels.map(function (l) { return conteo[String(l).toUpperCase()] || 0; });
-            // SIN DESCANSO siempre al final (trabajadores sin descanso asignado)
-            labels.push('SIN DESCANSO');
-            valores.push(sinDesc);
+            // Solo barras con trabajadores: los descansos vacíos se
+            // eliminan y queda siempre "SIN DESCANSO" al final (con su
+            // espacio de barra, aunque no tenga a nadie).
+            const vivos = labels.map(function (l) {
+                return { l: l, v: conteo[String(l).toUpperCase()] || 0 };
+            }).filter(function (x) { return x.v > 0; });
+            vivos.push({ l: 'SIN DESCANSO', v: sinDesc });
+            labels = vivos.map(function (x) { return x.l; });
+            const valores = vivos.map(function (x) { return x.v; });
             wrapper.style.display = 'block';
             sin.style.display = 'none';
             const ctx = document.getElementById('chartDescansos').getContext('2d');
@@ -372,7 +383,9 @@
                         datalabels: false
                     },
                     scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+                        // El eje sube dos más del máximo para que el número
+                        // sobre la barra más alta siempre se alcance a ver.
+                        y: { beginAtZero: true, suggestedMax: Math.max.apply(null, valores.concat([0])) + 2, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
                         x: { grid: { display: false } }
                     },
                     animation: {

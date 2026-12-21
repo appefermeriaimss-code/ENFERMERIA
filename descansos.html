@@ -250,18 +250,17 @@
             return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
         }
         function exportarCSV() {
-            const filas = [];
-            DESCANSOS.forEach(function (d, i) {
-                const val = String(d || '').trim();
-                if (!val) return;               // espacios sin usar no se exportan
-                filas.push([(i + 1), val]);
-            });
-            if (!filas.length) { showToast('No hay descansos capturados para exportar.'); return; }
+            // Dos columnas: N° (1 a 16) y DESCANSO (los 16 espacios, con
+            // "Sin asignar" en los vacíos, igual que la tabla de arriba).
+            // La línea "sep=;" hace que Excel separe siempre en dos
+            // columnas aunque el separador de lista del equipo sea otro.
             let csv = '\uFEFF';                  // BOM: acentos correctos en Excel
+            csv += 'sep=;\r\n';
             csv += 'N\u00B0;DESCANSO\r\n';
-            filas.forEach(function (f) {
-                csv += csvCasilla(f[0]) + ';' + csvCasilla(f[1]) + '\r\n';
-            });
+            for (let i = 0; i < TOTAL; i++) {
+                const val = String(DESCANSOS[i] || '').trim() || SIN_ASIGNAR;
+                csv += (i + 1) + ';' + csvCasilla(val) + '\r\n';
+            }
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
