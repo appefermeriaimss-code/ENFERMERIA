@@ -263,10 +263,10 @@
         table.db-table tbody td.sticky-col { background: #fff; }
         table.db-table tbody tr:hover td.sticky-col { background: #eef3fb; }
         table.db-table .c0 { left: 0; }
-        table.db-table .c1 { left: 44px; }
-        table.db-table .c2 { left: 122px; }
-        table.db-table .c3 { left: 192px; }   /* 44+78+70: sigue a TIPO DE PLAZA */
-        table.db-table .c4 { left: 280px; }
+        table.db-table .c1 { left: 51px; }
+        table.db-table .c2 { left: 129px; }
+        table.db-table .c3 { left: 199px; }   /* 51+78+70: sigue a TIPO DE PLAZA */
+        table.db-table .c4 { left: 287px; }
         /* ===== Columna CATEGORÍA agrupada (botón +/-) ===== */
         /* El botón vive en NOMBRE (siempre visible): – oculta CATEGORÍA y +
            la abre. La columna se oculta con ANCHO 0 (no display:none) para
@@ -424,7 +424,7 @@
                     <div class="table-scroll">
                         <table class="db-table">
                             <colgroup>
-                                <col style="width: 44px;">
+                                <col style="width: 51px;">   <!-- # (número de fila): +15% (44 -> 51) -->
                                 <col style="width: 78px;">
                                 <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
                                 <col style="width: 88px;">
@@ -453,8 +453,9 @@
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
                                 <col style="width: 150px;">  <!-- UNIDAD -->
-                                <col style="width: 150px;">  <!-- MATRÍCULA DEL TITULAR -->
+                                <col style="width: 135px;">  <!-- MATRÍCULA DEL TITULAR -10% (150 -> 135) -->
                                 <col style="width: 230px;">  <!-- NOMBRE DEL TITULAR -->
+                                <col style="width: 230px;">  <!-- OBSERVACIONES: igual que NOMBRE DEL TITULAR -->
                             </colgroup>
                             <thead>
                                 <tr>
@@ -480,6 +481,7 @@
                                     <th rowspan="2" class="wrap">UNIDAD</th>
                                     <th rowspan="2" class="wrap">MATRÍCULA DEL TITULAR</th>
                                     <th rowspan="2" class="wrap">NOMBRE DEL TITULAR</th>
+                                    <th rowspan="2" class="wrap">OBSERVACIONES</th>
                                 </tr>
                                 <tr>
                                     <th class="sub">AÑOS</th>
@@ -596,7 +598,7 @@
             'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
             'antig_anios','antig_quincenas','antig_dias',
             'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
-            'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','unidad','matricula_titular','nombre_titular'
+            'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','unidad','matricula_titular','nombre_titular','observaciones'
         ];
         // Campos que se guardan (todos: ya no hay columna calculada).
         const STORE_FIELDS = FIELDS.slice();
@@ -604,13 +606,13 @@
         const CSV_HEADER = [
             'PLAZA','TIPO DE PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO','TURNO','FECHA DE INGRESO',
             'AÑOS','QUINCENAS','DIAS','R1','M1','R2','M2','R3','M3','R4','M4',
-            'CURP','RFC','N° SEGURIDAD SOCIAL','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION','UNIDAD','MATRICULA DEL TITULAR','NOMBRE DEL TITULAR'
+            'CURP','RFC','N° SEGURIDAD SOCIAL','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION','UNIDAD','MATRICULA DEL TITULAR','NOMBRE DEL TITULAR','OBSERVACIONES'
         ];
 
         const CSV_SAMPLE = [
             '15659','A0','99360450','COLIN GALICIA WILMA PATRICIA','ENFERMERA ESPECIALISTA','ENF. ESP.','SAB-DOM','13:00-21:00','VESPERTINO','2020-01-15',
             '6','72','0','13','2','23','3','-','-','-','-',
-            'COGA800415MDFLRN09','GAXX800415HDFRGRN07','9936045077','PEDIATRIA MEDICA','URGENCIAS','BASE','HGR 1','99360451','PEREZ LOPEZ JUAN'
+            'COGA800415MDFLRN09','GAXX800415HDFRGRN07','9936045077','PEDIATRIA MEDICA','URGENCIAS','BASE','HGR 1','99360451','PEREZ LOPEZ JUAN',''
         ];
 
         const STORAGE_KEY = 'baseDatosPersonal';
@@ -1008,7 +1010,7 @@
             if (f === 'descansos') return 'sticky-col c7';
             if (f.indexOf('vac_') === 0) return 'vac-cell';
             if (f === 'curp') return '';
-            if (f === 'rfc' || f === 'nss' || f === 'unidad' || f === 'matricula_titular' || f === 'nombre_titular') return 'wrap-cell';
+            if (f === 'rfc' || f === 'nss' || f === 'unidad' || f === 'matricula_titular' || f === 'nombre_titular' || f === 'observaciones') return 'wrap-cell';
             return '';
         }
 
@@ -1560,8 +1562,12 @@
             const tp = (document.getElementById('filtroTipoPlaza') || {}).value || 'todos';
             const porTP = (tp === 'todos') ? porDesc : porDesc.filter(r => filaCumpleTipoPlaza(r, tp));
             // Privilegio 2 (unidad asignada): la base se refleja a SU unidad.
-            const un = (window.Sesion && Sesion.unidadFija()) ? unidadElegida() : 'todas';
-            const porUn = (un === 'todas') ? porTP : porTP.filter(r => String(r.unidad || '').trim().toUpperCase() === un.toUpperCase());
+            // xt trae SOLO la base de datos de la unidad asignada al
+            // usuario en usuarios.html: se filtra SIEMPRE por la columna
+            // UNIDAD (no importa el privilegio). Sin unidad asignada no se
+            // muestra nada (nunca todas las bases de datos).
+            const un = unidadElegida();
+            const porUn = un ? porTP.filter(r => String(r.unidad || '').trim().toUpperCase() === un.toUpperCase()) : [];
             const list0 = q ? porUn.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porUn;
             // Orden de la base: por categoría y, dentro de ella, del
             // trabajador MÁS ANTIGUO al más reciente; sin antigüedad hasta
@@ -1575,8 +1581,11 @@
             if (list.length === 0) {
                 tbody.innerHTML = '';
                 empty.style.display = '';
-                if (DATA.length === 0) {
-                    counter.innerHTML = 'No hay registros en la base de datos.';
+                const uAs = unidadElegida();
+                if (!uAs) {
+                    counter.innerHTML = 'Sin unidad asignada: no hay registros que presentar.';
+                } else if (!DATA.some(r => String(r.unidad || '').trim().toUpperCase() === uAs.toUpperCase())) {
+                    counter.innerHTML = 'No hay registros de la unidad <b>' + esc(uAs) + '</b> en la base de datos.';
                 } else {
                     counter.innerHTML = 'Sin resultados para "<b>' + esc(document.getElementById('searchInput').value) + '</b>".';
                 }
@@ -1645,10 +1654,18 @@
             });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
 
-            const total = DATA.length, shown = list.length;
+            // Contador: con una unidad seleccionada cuenta SOLO los
+            // registros de ESA unidad (no la sumatoria total de la base).
+            const unidadVista = unidadElegida();
+            const totalDeVista = unidadVista
+                ? DATA.filter(r => String(r.unidad || '').trim().toUpperCase() === unidadVista.toUpperCase()).length
+                : DATA.length;
+            const shown = list.length;
             counter.innerHTML = q
-                ? 'Mostrando <b>' + shown + '</b> de <b>' + total + '</b> registros.'
-                : '<b>' + total + '</b> registros en la base de datos.';
+                ? 'Mostrando <b>' + shown + '</b> de <b>' + totalDeVista + '</b> registros.'
+                : (unidadVista
+                    ? '<b>' + totalDeVista + '</b> registros en la base de datos de <b>' + esc(unidadVista) + '</b>.'
+                    : '<b>' + totalDeVista + '</b> registros en la base de datos.');
         }
 
         // ---- Descargas CSV (con BOM UTF-8 para Excel) ----

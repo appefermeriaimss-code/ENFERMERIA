@@ -274,6 +274,23 @@ las unidades— sigue guardada en `localStorage('baseDatosPersonal')` y en el
 respaldo de Firebase `configuracion/baseDatosPersonal`). Las filas sin
 unidad se conservan siempre (visibles con Unidad = todas).
 
+### 10.5 Contador por unidad y columna OBSERVACIONES — tanda 40
+- **Contador de registros:** al seleccionar una unidad en el filtro cuenta
+  SOLO los registros de ESA unidad ("N registros en la base de datos de
+  UNIDAD"), no la sumatoria total de la base completa. Con Unidad = todas
+  sigue dando el total. `base_de_datos_xt.html` cuenta los de la unidad
+  asignada al usuario.
+- **`base_de_datos_xt.html` trae SOLO la unidad asignada:** la tabla se
+  filtra SIEMPRE por la columna UNIDAD con la unidad que el administrador
+  le asignó al usuario en `usuarios.html` (nunca muestra todas las bases);
+  sin unidad asignada no muestra registros y lo indica.
+- **Columna nueva OBSERVACIONES** (texto libre, editable por fila) después
+  de NOMBRE DEL TITULAR, mismo ancho (230px). Incluida en la plantilla,
+  importación y exportación de CSV; un CSV viejo sin esa columna sigue
+  importando sin romper (queda vacía).
+- **Anchos:** columna # +15% (44→51px), MATRÍCULA DEL TITULAR −10%
+  (150→135px).
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
