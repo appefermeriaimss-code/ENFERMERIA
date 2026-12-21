@@ -594,15 +594,36 @@
 
             // Delegación / Unidad / Jefe: de la configuración institucional (Datos
             // Generales), y si el anecdotario trae unidad, de LOS DATOS DE ESA unidad
-            // (datosGeneralesUnidades) — capturada al elegir la unidad en Anecdotario.
-            const dgu = (window.Sesion && Sesion.datosGeneralesDe(merged.unidad)) || null;
-            if (dgu) {
-                merged.delegacion = merged.delegacion || dgu.delegacion || '';
-                merged.jefe_enfermeras = dgu.jefe_enfermeras || '';
-                pintarEncabezados(dgu);
+            // (datosGeneralesUnidades). Tanda 43: el mapa unidad -> datos se
+            // refresca desde Firebase ANTES de decidir los encabezados: no hay
+            // que visitar "Datos Generales" ni elegir la unidad ahí para que el
+            // anecdotario de una base recién cargada salga con SUS datos.
+            const dguLocal = (window.Sesion && Sesion.datosGeneralesDe(merged.unidad)) || null;
+            if (dguLocal) {
+                merged.delegacion = merged.delegacion || dguLocal.delegacion || '';
+                merged.jefe_enfermeras = dguLocal.jefe_enfermeras || '';
+                pintarEncabezados(dguLocal);
             }
-            db.collection('configuracion').doc('datos_generales').get().then(doc => {
-                if (doc.exists && !dgu) {
+            // Refresca el mapa unidad -> datos generales desde la nube y
+            // después decide (mapa fresco + doc general como respaldo).
+            const refrescarDGU = db.collection('configuracion').doc('datosGeneralesUnidades').get().then(dguDoc => {
+                if (dguDoc.exists && dguDoc.data() && dguDoc.data().unidades) {
+                    try {
+                        const locDGU = JSON.parse(localStorage.getItem('datosGeneralesUnidades') || '{}') || {};
+                        const remDGU = dguDoc.data().unidades || {};
+                        Object.keys(remDGU).forEach(k => { locDGU[k] = remDGU[k]; });
+                        localStorage.setItem('datosGeneralesUnidades', JSON.stringify(locDGU));
+                    } catch (e) {}
+                }
+            }).catch(() => {});
+            refrescarDGU.then(() => db.collection('configuracion').doc('datos_generales').get()).then(doc => {
+                // Re-búsqueda con el mapa ya refrescado desde la nube.
+                const dgu = (window.Sesion && Sesion.datosGeneralesDe(merged.unidad)) || null;
+                if (dgu) {
+                    merged.delegacion = merged.delegacion || dgu.delegacion || '';
+                    merged.jefe_enfermeras = dgu.jefe_enfermeras || '';
+                    pintarEncabezados(dgu);
+                } else if (doc.exists) {
                     const c = doc.data();
                     if (c.delegacion) merged.delegacion = merged.delegacion || c.delegacion;
                     if (!merged.delegacion && c.delegacion) merged.delegacion = c.delegacion;

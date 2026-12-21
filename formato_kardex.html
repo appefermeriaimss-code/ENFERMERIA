@@ -743,11 +743,12 @@
         // los datos viajan por localStorage) y configuraciones de Firebase
         Promise.all([
             db.collection('configuracion').doc('datos_generales').get(),
+            db.collection('configuracion').doc('datosGeneralesUnidades').get(),
             db.collection('configuracion').doc('marca').get(),
             db.collection('configuracion').doc('veladas').get(),
             db.collection('configuracion').doc('dias_festivos').get(),
             db.collection('configuracion').doc('rol').get()
-        ]).then(([generalDoc, marcaDoc, veladasDoc, festivosDoc, rolDoc]) => {
+        ]).then(([generalDoc, dguMapDoc, marcaDoc, veladasDoc, festivosDoc, rolDoc]) => {
             let workerData = {};
             // El kardex del trabajador viene de localStorage (capturado en kardex.html
             // o desde la Base de Datos con autoDownloadPDF).
@@ -761,6 +762,17 @@
             // Datos generales por UNIDAD: si el trabajador trae unidad (kardex
             // capturado con unidad elegida / BD filtrada), los encabezados y
             // firmas salen de esa unidad (datosGeneralesUnidades).
+            // Tanda 43: el mapa unidad -> datos se refresca desde la nube antes
+            // de la búsqueda: el kardex de una unidad recién cargada (H. de
+            // Ortopedia, HGZ 24, ...) sale bien sin visitar "Datos Generales".
+            try {
+                if (dguMapDoc.exists && dguMapDoc.data() && dguMapDoc.data().unidades) {
+                    const locDGU = JSON.parse(localStorage.getItem('datosGeneralesUnidades') || '{}') || {};
+                    const remDGU = dguMapDoc.data().unidades || {};
+                    Object.keys(remDGU).forEach(k => { locDGU[k] = remDGU[k]; });
+                    localStorage.setItem('datosGeneralesUnidades', JSON.stringify(locDGU));
+                }
+            } catch (e) {}
             try {
                 const uK = String(workerData.unidad || '').trim();
                 if (uK && window.Sesion) {

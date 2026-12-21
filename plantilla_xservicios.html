@@ -797,10 +797,18 @@
         // ===== Acciones =====
         // Construye una hoja POR SERVICIO desde la Base de Datos (baseDatosPersonal)
         // para el servicio indicado, agrupando trabajadores por categoría.
+        // Tanda 43: unidad de la fila que abrió la plantilla (parámetro autoUnidad).
+        var T43_UNIDAD_AUTO = '';
         function autoConstruirHoja(servicio, turno) {
             var datos = [];
             try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
             if (window.Sesion && Sesion.unidadFija()) datos = Sesion.filtrarPorUnidad(datos);
+            // Tanda 43: abierta desde la Base de Datos con autoUnidad: el
+            // personal sale de la unidad de ESA fila.
+            if (T43_UNIDAD_AUTO) {
+                var uAuto = String(T43_UNIDAD_AUTO).trim().toUpperCase();
+                datos = datos.filter(function (r) { return String(r.unidad || '').trim().toUpperCase() === uAuto; });
+            }
             var trabajadores = datos.filter(function (r) { return String(r.servicio1 || '').toUpperCase() === String(servicio || '').toUpperCase(); });
             if (!trabajadores.length) { appAlert('No hay trabajadores en la base de datos para el servicio: ' + servicio); return false; }
             var grupos = {};
@@ -1191,6 +1199,23 @@
                 }
             }).catch(function (e) {});
 
+            // Tanda 43: mapa de Datos Generales por unidad desde la nube: la
+            // plantilla jala los datos de la unidad sin pasar antes por "Datos
+            // Generales" (unidad asignada del usuario o autoUnidad de la fila).
+            db.collection('configuracion').doc('datosGeneralesUnidades').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().unidades) {
+                    try {
+                        var locDGU = JSON.parse(localStorage.getItem('datosGeneralesUnidades') || '{}') || {};
+                        var remDGU = doc.data().unidades || {};
+                        Object.keys(remDGU).forEach(function (k) { locDGU[k] = remDGU[k]; });
+                        localStorage.setItem('datosGeneralesUnidades', JSON.stringify(locDGU));
+                    } catch (e) {}
+                }
+                var uDG = (window.Sesion && Sesion.unidadFija()) ? Sesion.unidadAsignada() : T43_UNIDAD_AUTO;
+                if (uDG && window.Sesion) Sesion.espejarDatosGenerales(uDG);
+                if (workingHoja) renderFormato();
+            }).catch(function (e) {});
+
             // Mirror de servicios: la lista del combo aparece sin visitar antes el catálogo,
             // y se mantiene fresca si se editó "Servicios".
             db.collection('configuracion').doc('servicios').get().then(function (doc) {
@@ -1224,6 +1249,9 @@
                 var autoServ = urlP.get('autoServicio');
                 if (autoServ) {
                     var autoTur = urlP.get('autoTurno') || 'MATUTINO';
+                    // Tanda 43: unidad de la fila -> datos generales y personal de esa unidad.
+                    var autoUni = urlP.get('autoUnidad') || '';
+                    if (autoUni) { T43_UNIDAD_AUTO = autoUni; if (window.Sesion) Sesion.espejarDatosGenerales(autoUni); }
                     if (autoConstruirHoja(autoServ, autoTur)) {
                         renderFormato();
                         setTimeout(function () { try { descargarHoja(); } catch (e) { console.error('Auto-plantilla:', e); } }, 900);

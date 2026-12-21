@@ -1834,15 +1834,32 @@
                 fsCfg.doc('rol').get(),
                 fsCfg.doc('marca').get(),
                 fsCfg.doc('unidades').get(),
-                fsCfg.doc('usuariosUnidades').get()
+                fsCfg.doc('usuariosUnidades').get(),
+                fsCfg.doc('datosGeneralesUnidades').get()
             ]).then(docs => {
-                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu] = docs;
+                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu, dDGU] = docs;
+                // Tanda 43: mapa de Datos Generales por unidad desde la nube:
+                // los formatos descargados aquí encuentran los datos de la
+                // unidad sin visitar antes "Datos Generales" (base recién
+                // cargada de H. de Ortopedia, HGZ 24, ...).
+                if (dDGU.exists && dDGU.data() && dDGU.data().unidades) {
+                    try {
+                        const locDGU = JSON.parse(localStorage.getItem('datosGeneralesUnidades') || '{}') || {};
+                        const remDGU = dDGU.data().unidades || {};
+                        Object.keys(remDGU).forEach(k => { locDGU[k] = remDGU[k]; });
+                        localStorage.setItem('datosGeneralesUnidades', JSON.stringify(locDGU));
+                    } catch (e) {}
+                }
                 // Unidad de trabajo del usuario: restaurar el mapa usuario ->
                 // unidad de la nube para que la XT filtre por SU unidad aunque
                 // el localStorage esté vacío (código recién subido).
                 if (dUsu.exists && dUsu.data() && dUsu.data().unidades) {
                     try { localStorage.setItem('usuariosUnidades', JSON.stringify(dUsu.data().unidades || {})); } catch (e) {}
                 }
+                // Tanda 43: con el mapa por unidad ya refrescado y la unidad del
+                // usuario ya cargada, el espejo de datos generales queda en SU
+                // unidad (antes dependía de visitar "Datos Generales").
+                if (window.Sesion && Sesion.unidadFija()) Sesion.espejarDatosGenerales(Sesion.unidadAsignada());
                 // Catálogos de los dropdowns
                 if (dCat.exists && dCat.data() && dCat.data().mapa) {
                     CORTAS = dCat.data().mapa || {};
@@ -1981,6 +1998,9 @@
         }
         function mapearKardex(r, pintarVacaciones) {
             return {
+                // Tanda 43: la unidad viaja con el trabajador para que el formato
+                // tome los datos generales de SU unidad (mapa por unidad).
+                unidad: r.unidad || '',
                 nombre: r.nombre || '', matricula: r.matricula || '', categoria: cortaEfectiva(r),
                 plaza: r.plaza || '', cc: tipoPlazaCombo(r.tipo_plaza), turno: r.turno || '', descansos: r.descansos || '',
                 curp: r.curp || '', servicio1: r.servicio1 || '', servicio2: r.servicio2 || '',
@@ -1994,6 +2014,9 @@
         }
         function mapearAnecdotario(r) {
             return {
+                // Tanda 43: la unidad viaja con el trabajador (encabezados y
+                // jefe de SU unidad en el anecdotario).
+                unidad: r.unidad || '',
                 nombre: r.nombre || '', matricula: r.matricula || '', plaza: r.plaza || '',
                 turno: r.turno || '', categoria: r.categoria || '', categoria_corta: r.categoria_corta || '',
                 curp: r.curp || '',
@@ -2046,6 +2069,10 @@
         function generarPDFPorFila(idx, tipo) {
             var r = DATA[idx];
             if (!r) { return; }
+            // Tanda 43: el espejo de datos generales se pone a la UNIDAD de la
+            // fila antes de abrir el formato (antes quedaba el de la última
+            // unidad vista en "Datos Generales" y salían encabezados ajenos).
+            if (window.Sesion) Sesion.espejarDatosGenerales(String(r.unidad || '').trim());
             guardarFiltrosVuelta();
             if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
                 localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones')));
@@ -2068,8 +2095,11 @@
             } else if (tipo === 'plantilla') {
                 var serv = encodeURIComponent(r.servicio1 || '');
                 var tur = encodeURIComponent(r.turno || 'MATUTINO');
+                // Tanda 43: la unidad de la fila viaja a la plantilla para que
+                // use SUS datos generales y SU personal.
+                var uni = encodeURIComponent(r.unidad || '');
                 localStorage.setItem('formatoOrigen', 'base-datos');
-                window.open('plantilla_xservicios.html?autoServicio=' + serv + '&autoTurno=' + tur, '_blank');
+                window.open('plantilla_xservicios.html?autoServicio=' + serv + '&autoTurno=' + tur + (uni ? '&autoUnidad=' + uni : ''), '_blank');
             }
         }
         // ---- Descarga masiva (todos o por turno) por iframe + postMessage ----
@@ -2205,6 +2235,9 @@
             var item = bulkQueue.shift();
             var r = item.rec;
             var ts = Date.now();
+            // Tanda 43: espejo de datos generales a la unidad de ESTA fila (la
+            // masiva puede mezclar unidades: cada PDF sale con la suya).
+            if (window.Sesion) Sesion.espejarDatosGenerales(String((r || {}).unidad || '').trim());
             if (item.tipo === 'kardex-blanco' || item.tipo === 'kardex-vacaciones') {
                 localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, item.tipo === 'kardex-vacaciones')));
                 localStorage.setItem('autoDownloadPDF', 'kardex');

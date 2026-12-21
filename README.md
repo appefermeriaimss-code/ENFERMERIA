@@ -321,6 +321,25 @@ unidad se conservan siempre (visibles con Unidad = todas).
   (`aplicarMenu()`, comparación sin acentos), así que aplica a todas las
   páginas con menú lateral.
 
+### 10.8 Formatos con los Datos Generales de la unidad correcta — tanda 43
+- **Problema:** al subir una base nueva (p. ej. H. de Ortopedia o HGZ 24) y
+  descargar kárdex/anecdotarios (por fila o masivos) salían los encabezados y
+  firmas de la ÚLTIMA unidad visitada en "Datos Generales"; había que entrar
+  ahí, elegir el hospital y recién entonces descargar.
+- **Causa:** `mapearKardex`/`mapearAnecdotario` no llevaban la unidad del
+  trabajador (los formatos no podían buscar sus datos por unidad) y el mapa
+  `datosGeneralesUnidades` + el espejo `datosGenerales` de localStorage solo
+  se refrescaban al visitar datos_generales.html.
+- **Arreglos:** la unidad viaja con el trabajador en los 4 formatos por fila
+  y en la masiva (espejo a la unidad de CADA fila); base_de_datos y xt
+  refrescan el mapa por unidad desde Firebase al cargar (después de cargar
+  usuariosUnidades, con re-espejo para privilegio 2); formato_kardex y
+  anecdotarios H/V refrescan el mapa desde la nube antes de decidir
+  encabezados/jefe; plantilla de servicio y por categoría refrescan el mapa
+  y re-espejan la unidad asignada, y la plantilla por servicio abierta desde
+  la BD (parámetro `autoUnidad`) usa el personal y los datos generales de la
+  unidad de esa fila.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
