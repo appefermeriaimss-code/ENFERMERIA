@@ -1062,13 +1062,53 @@
                         obj.__num = data.length + 1;
                         data.push(obj);
                     }
-                    DATA = data;
+                    // Importación POR UNIDAD: los registros del CSV se
+                    // quedan con su unidad (columna UNIDAD del CSV; si viene
+                    // vacía, la del filtro) y sustituyen SOLO los registros
+                    // previos de esa unidad. Las demás unidades no se tocan:
+                    // ya no se borra la base que ya estaba subida.
+                    // La unidad de cada fila: la de su columna UNIDAD; si
+                    // viene vacía, la del filtro de unidad (la unidad que se
+                    // está viendo al importar). Las filas que acaben SIN
+                    // unidad se conservan siempre (visibles con Unidad=todas).
+                    const unidadImp = (unidadElegida() || '').trim();
+                    data.forEach(function (r) {
+                        const uCsv = String(r.unidad || '').trim();
+                        r.unidad = uCsv || unidadImp;
+                    });
+                    const sinUnidadCsv = data.filter(function (r) { return !String(r.unidad || '').trim(); });
+                    const conUnidadCsv = data.filter(function (r) { return !!String(r.unidad || '').trim(); });
+                    // Se sustituyen SOLO las unidades presentes en las filas
+                    // del CSV (nada más): una unidad que no salga en el CSV
+                    // no se toca, aunque el filtro esté en ella.
+                    const unidadesCsv = {};
+                    conUnidadCsv.forEach(function (r) {
+                        unidadesCsv[String(r.unidad).trim().toUpperCase()] = true;
+                    });
+                    const otrasUnidades = DATA.filter(function (r) {
+                        const u = String(r.unidad || '').trim().toUpperCase();
+                        return !u || !unidadesCsv[u];
+                    });
+                    DATA = otrasUnidades.concat(conUnidadCsv).concat(sinUnidadCsv);
+                    DATA.forEach(function (r, i) { r.__num = i + 1; });
                     saveLocal();
                     saveCloud();
+                    // Reflejo inmediato: el filtro salta a la unidad importada
+                    // (cuando hay una; con Unidad = todas se queda igual).
+                    const selU = document.getElementById('filtroUnidad');
+                    if (selU && !selU.disabled) {
+                        const imp = conUnidadCsv.length ? String(conUnidadCsv[0].unidad).trim() : '';
+                        if (imp) selU.value = imp;
+                    }
                     document.getElementById('searchInput').value = '';
                     render();
                     lucide.createIcons();
-                    appAlert('Se importaron ' + data.length + ' registros correctamente.');
+                    const nUnid = Object.keys(unidadesCsv).length;
+                    const msg = 'Se importaron ' + conUnidadCsv.length + ' registros de la unidad "' +
+                        (conUnidadCsv.length ? conUnidadCsv[0].unidad : unidadElegida()) + '"' +
+                        (sinUnidadCsv.length ? ' y ' + sinUnidadCsv.length + ' registro(s) sin unidad' : '') +
+                        '.\nLas demás unidades se conservan (' + otrasUnidades.length + ' registros).';
+                    appAlert(msg);
                 } catch (err) {
                     console.error(err);
                     appAlert('No se pudo leer el CSV. Verifica que esté en UTF-8 y delimitado por comas.\n\nDetalle: ' + err.message);

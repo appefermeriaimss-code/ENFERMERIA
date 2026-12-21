@@ -261,6 +261,19 @@ El selector de CATEGORÍA tiene el mismo estilo y el mismo ANCHO que el
 botón de TURNO (se uniformizan con JS al cargar y cuando la base llega de
 Firebase), como los botones de acción de la base de datos.
 
+### 10.4 Importar CSV por unidad (`base_de_datos.html` / `base_de_datos_xt.html`) — tanda 39
+Antes, importar el CSV de una unidad **borraba** la base de datos ya subida
+(la importación reemplazaba TODA la base). Ahora la importación es **por
+unidad**: los registros del CSV se quedan con su unidad (columna UNIDAD del
+CSV; si viene vacía, la del filtro de unidad) y sustituyen SOLO los
+registros previos de esa unidad; **las demás unidades se conservan
+intactas**. El filtro de unidad salta a la unidad importada para ver el
+reflejo al momento, y al elegir cualquier unidad en el filtro se presenta
+la base que ya se tenía guardada de esa unidad (la base completa —todas
+las unidades— sigue guardada en `localStorage('baseDatosPersonal')` y en el
+respaldo de Firebase `configuracion/baseDatosPersonal`). Las filas sin
+unidad se conservan siempre (visibles con Unidad = todas).
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
