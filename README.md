@@ -340,6 +340,33 @@ unidad se conservan siempre (visibles con Unidad = todas).
   la BD (parámetro `autoUnidad`) usa el personal y los datos generales de la
   unidad de esa fila.
 
+### 10.9 Respaldo de la base POR UNIDAD en Firestore — tanda 44
+- **Problema:** al importar el CSV de una 3ª unidad (p. ej. H. de Ortopedia
+  con Traumato y HGZ 24 ya cargadas) la importación se veía bien, pero al
+  cerrar y reabrir la aplicación la unidad nueva desaparecía.
+- **Causa:** `saveCloud()` escribía TODAS las unidades en UN solo documento
+  de Firestore (`configuracion/baseDatosPersonal`). Firestore limita cada
+  documento a 1 MB: con la 3ª unidad lo rebasaba, la escritura fallaba EN
+  SILENCIO (solo `console.warn`) y, al reabrir, la sincronización "la nube
+  manda" restauraba el doc viejo de 2 unidades y pisaba la base local.
+  Con el plan de ~100 unidades el doc único nunca habría funcionado.
+- **Arreglo:** la base se respalda en la colección **`baseDatosUnidades`**
+  (UN documento por hospital, sin límite práctico):
+  - Al guardar se escribe SOLO lo que cambió (snapshot por unidad): editar
+    una fila reescribe solo el doc de esa unidad, no los 100.
+  - Al cargar, los docs por unidad son la fuente de la verdad; el doc único
+    viejo aporta solo las unidades que aún no tienen doc propio (migración
+    automática: el primer guardado tras actualizar pasa todas las unidades
+    a docs propios). "Limpiar" borra también los docs por unidad.
+  - El doc único se sigue escribiendo como compatibilidad para versiones
+    viejas de la app en otros equipos (mejor esfuerzo; con muchas unidades
+    rebasa 1 MB y se omite sin aviso, porque ya no es la fuente de la verdad).
+  - Los fallos de respaldo ahora se AVISAN (antes eran silenciosos), y el
+    almacenamiento lleno del navegador también.
+- **Nota de despliegue:** si las reglas de seguridad de Firestore del
+  proyecto restringen colecciones, dar a `baseDatosUnidades` el mismo acceso
+  que a `configuracion` (la colección es nueva).
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

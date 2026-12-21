@@ -1769,7 +1769,13 @@
 
         // ---- Persistencia local ----
         function saveLocal() {
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
+            catch (e) {
+                console.warn('No se pudo guardar en localStorage', e);
+                // Tanda 44: el almacenamiento lleno era otro fallo silencioso;
+                // ahora se avisa para poder exportar un respaldo a tiempo.
+                appAlert('No se pudo guardar la base en este equipo (almacenamiento del navegador lleno).\nExporta un respaldo en CSV (Exportar) y libera espacio del navegador.');
+            }
         }
         function loadLocal() {
             try {
@@ -1789,11 +1795,63 @@
         // ---- Respaldo en Firebase (sincronización entre equipos) ----
         // La base de datos del personal se guarda también en la nube para
         // poder verla desde cualquier computadora con la sesión iniciada.
+        // Tanda 44: se respalda POR UNIDAD (colección baseDatosUnidades, un
+        // documento por hospital). El documento único anterior rebasaba el
+        // límite de 1 MB de Firestore al crecer: al cargar la 3ª unidad (p.
+        // ej. H. de Ortopedia tras Traumato y HGZ 24) la escritura fallaba en
+        // silencio y, al reabrir la aplicación, la nube (con las unidades
+        // viejas) pisaba la base local: la unidad nueva se perdía. Con un doc
+        // por unidad no hay límite práctico (100+ unidades).
+        const BDU_COLL = 'baseDatosUnidades';
+        const BDU_SIN_UNIDAD = '__SIN_UNIDAD';
+        var CLOUD_SNAPSHOT = {};   // unidad -> último { personal } respaldado
+        var avisoNubePend = false;
+        function avisoNubeBD() {
+            if (avisoNubePend) return;
+            avisoNubePend = true;
+            appAlert('No se pudo respaldar la base en Firebase (¿conexión?).\nLa base sigue guardada en este equipo, pero NO se verá en las demás computadoras hasta lograr el respaldo.\nRevisa la conexión y vuelve a guardar (por ejemplo, edita una fila) para reintentarlo.');
+            setTimeout(function () { avisoNubePend = false; }, 4000);
+        }
+        function idUnidadBD(u) {
+            var id = String(u == null ? '' : u).trim().replace(/\//g, '-');
+            return id || BDU_SIN_UNIDAD;
+        }
         function saveCloud() {
             try {
-                db.collection('configuracion').doc('baseDatosPersonal')
-                    .set({ personal: DATA })
-                    .catch(e => console.warn('No se pudo respaldar la base de datos en Firebase', e));
+                // Filas agrupadas por unidad (las que no traen unidad van en su
+                // propio doc). Se escribe SOLO lo que cambió desde el último
+                // respaldo: editar una fila no reescribe las 100 unidades.
+                var porUnidad = {};
+                DATA.forEach(function (r) {
+                    var id = idUnidadBD(r.unidad);
+                    if (!porUnidad[id]) porUnidad[id] = [];
+                    porUnidad[id].push(r);
+                });
+                Object.keys(porUnidad).forEach(function (id) {
+                    var json = JSON.stringify({ personal: porUnidad[id] });
+                    if (CLOUD_SNAPSHOT[id] === json) return;   // sin cambios
+                    CLOUD_SNAPSHOT[id] = json;
+                    db.collection(BDU_COLL).doc(id).set({ personal: porUnidad[id] })
+                        .catch(function (e) {
+                            console.warn('No se pudo respaldar la unidad "' + id + '" en Firebase', e);
+                            CLOUD_SNAPSHOT[id] = null;   // reintentar en el próximo guardado
+                            avisoNubeBD();
+                        });
+                });
+                // Unidades que desaparecieron por completo (p. ej. "Limpiar"):
+                // borrar su documento de la nube.
+                Object.keys(CLOUD_SNAPSHOT).forEach(function (id) {
+                    if (CLOUD_SNAPSHOT[id] !== null && !porUnidad[id]) {
+                        delete CLOUD_SNAPSHOT[id];
+                        db.collection(BDU_COLL).doc(id).delete()
+                            .catch(function (e) { console.warn('No se pudo borrar el doc de la unidad "' + id + '"', e); });
+                    }
+                });
+                // Compatibilidad con versiones anteriores (doc único): mejor
+                // esfuerzo; con muchas unidades rebasa 1 MB y falla, pero ya
+                // no es la fuente de la verdad: los docs por unidad sí.
+                db.collection('configuracion').doc('baseDatosPersonal').set({ personal: DATA })
+                    .catch(function (e) { console.warn('Respaldo único (compatibilidad) omitido', e); });
             } catch (e) { console.warn('saveCloud', e); }
         }
 
@@ -1951,9 +2009,10 @@
                 fsCfg.doc('marca').get(),
                 fsCfg.doc('unidades').get(),
                 fsCfg.doc('usuariosUnidades').get(),
-                fsCfg.doc('datosGeneralesUnidades').get()
+                fsCfg.doc('datosGeneralesUnidades').get(),
+                db.collection('baseDatosUnidades').get()
             ]).then(docs => {
-                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu, dDGU] = docs;
+                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu, dDGU, snapBDU] = docs;
                 // Tanda 43: mapa de Datos Generales por unidad desde la nube:
                 // los formatos descargados aquí encuentran los datos de la
                 // unidad sin visitar antes "Datos Generales" (base recién
@@ -2021,6 +2080,47 @@
                     // La nube está vacía pero aquí hay datos locales: respaldarlos
                     saveCloud();
                 }
+                // Tanda 44: fusión con los docs POR UNIDAD de la nube (la fuente
+                // de la verdad desde ahora). El doc único anterior aporta solo
+                // las unidades que aún no tienen doc propio (migración desde
+                // versiones viejas / otros equipos). Así, una unidad recién
+                // cargada (p. ej. H. de Ortopedia) sigue ahí al reabrir la
+                // aplicación aunque el doc único ya no quepa en Firestore.
+                var bduNubes = {};
+                if (snapBDU && typeof snapBDU.forEach === 'function') {
+                    snapBDU.forEach(function (d) {
+                        var filas = (d.data && d.data().personal) || null;
+                        if (Array.isArray(filas)) bduNubes[String(d.id || '')] = filas;
+                    });
+                }
+                var idsBdu = Object.keys(bduNubes).sort();   // orden estable
+                if (idsBdu.length) {
+                    var uConDoc = {};
+                    idsBdu.forEach(function (id) { uConDoc[id] = true; });   // __SIN_UNIDAD incluido
+                    var fusion = [];
+                    // Del doc único: solo las unidades (y las filas sin unidad)
+                    // que AÚN no tienen doc propio. Si lo tienen, el doc manda
+                    // y no se duplica nada.
+                    DATA.forEach(function (r) {
+                        var u = idUnidadBD(r.unidad);
+                        if (!uConDoc[u]) fusion.push(r);
+                    });
+                    // Los docs por unidad mandan sobre el doc único
+                    idsBdu.forEach(function (id) {
+                        bduNubes[id].forEach(function (r) {
+                            if (id === BDU_SIN_UNIDAD) r.unidad = String(r.unidad || '').trim();
+                            fusion.push(r);
+                        });
+                    });
+                    DATA = fusion;
+                    saveLocal();
+                }
+                // Snapshot de lo que hay en la nube: el siguiente guardado
+                // escribe SOLO las unidades que cambien.
+                CLOUD_SNAPSHOT = {};
+                idsBdu.forEach(function (id) {
+                    CLOUD_SNAPSHOT[id] = JSON.stringify({ personal: bduNubes[id] });
+                });
                 render();
                 lucide.createIcons();
             }).catch(error => {
