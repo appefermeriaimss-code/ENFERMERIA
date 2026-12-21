@@ -142,6 +142,13 @@
         /* TABLA */
         .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
         .table-scroll { overflow-x: auto; max-height: calc(100vh - 320px); overflow-y: auto; }
+        /* Scroll horizontal ARRIBA del encabezado: el usuario mueve la tabla
+           sin bajar hasta la barra de abajo. Ambas barras van sincronizadas. */
+        .scroll-arriba { overflow-x: scroll; overflow-y: hidden; height: 13px; margin-bottom: -1px; }
+        .scroll-arriba::-webkit-scrollbar { height: 13px; }
+        .scroll-arriba::-webkit-scrollbar-thumb { background: #9aa8bd; border-radius: 8px; }
+        .scroll-arriba::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 8px; }
+        .scroll-arriba .scroll-arriba-inner { height: 1px; width: 100%; }
         table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
         table.db-table th, table.db-table td { border: 1px solid #c3cedd; padding: 3px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
@@ -251,6 +258,10 @@
         /* ===== Columnas fijas al hacer scroll horizontal ===== */
         table.db-table thead th.sticky-col, table.db-table tbody td.sticky-col {
             position: sticky; z-index: 3;
+            /* Borde que NO desaparece al desplazar: los th/td pegajosos
+               pierden el contorno de la celda vecina ya desplazada, así que
+               el borde se repinta con sombra a ambos lados. */
+            box-shadow: inset 1px 0 0 #c3cedd, inset -1px 0 0 #c3cedd;
         }
         table.db-table thead th.sticky-col { background: var(--primary-blue); z-index: 5; }
         table.db-table tbody td.sticky-col { background: #fff; }
@@ -276,7 +287,7 @@
            recorren 360px a la izquierda, respetando SUS anchos. */
         body.cat-oculta table.db-table .c6 { left: 640px; }
         body.cat-oculta table.db-table .c7 { left: 742px; }
-        table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
+        table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: inset 1px 0 0 #c3cedd, inset -1px 0 0 #c3cedd, 4px 0 6px -2px rgba(15,23,42,.25); }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
         table.db-table td.col-accion { background: #fff; }
@@ -420,6 +431,9 @@
 
                 <!-- TABLA -->
                 <div class="table-card" id="tableCard">
+                    <!-- Barra de desplazamiento ARRIBA: mover la tabla a la
+                         izquierda/derecha sin bajar hasta el final. -->
+                    <div class="scroll-arriba" id="scrollArriba"><div class="scroll-arriba-inner" id="scrollArribaInner"></div></div>
                     <div class="table-scroll">
                         <table class="db-table">
                             <colgroup>
@@ -1433,6 +1447,102 @@
         })();
 
         // ---- Render de la tabla ----
+        // ============================================================
+        //  ANTIGÜEDADES: corte de ejemplo del requerimiento (16/11/2026,
+        //  conteo desde 01/01/2027). La página Antigüedades las guarda.
+        // ============================================================
+        const DEFAULT_CORTE_FECHA = '16/11/2026';
+        const DEFAULT_CORTE_CONTEO = '01/01/2027';
+
+        // ============================================================
+        //  ANTIGÜEDAD AL CORRIENTE (por quincenas) y ORDEN de la base
+        // ============================================================
+        // Fila 1 de Antigüedades (antiguedades.html):
+        //   ANTIG_FECHA[0]  = antigüedad a la fecha (p. ej. 16/11/2026)
+        //   ANTIG_CONTEO[0] = fecha de conteo (p. ej. 01/01/2027)
+        // Se lee de localStorage; si no hay, el ejemplo del requerimiento.
+        function antFechasCorte() {
+            var fecha = DEFAULT_CORTE_FECHA, conteo = DEFAULT_CORTE_CONTEO;
+            try {
+                var f = JSON.parse(localStorage.getItem('antiguedadesFecha') || '[]') || [];
+                if (f[0] && String(f[0]).trim()) fecha = String(f[0]).trim();
+            } catch (e) {}
+            try {
+                var c = JSON.parse(localStorage.getItem('antiguedadesHospital') || '[]') || [];
+                if (c[0] && String(c[0]).trim()) conteo = String(c[0]).trim();
+            } catch (e) {}
+            return { fecha: fecha, conteo: conteo };
+        }
+        // Fecha -> milisegundos (acepta DD/MM/AAAA y AAAA-MM-DD).
+        function antParseFecha(s) {
+            s = String(s || '').trim();
+            if (!s) return null;
+            var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+            if (m) { var y = parseInt(m[3], 10); if (y < 100) y += 2000; return new Date(y, parseInt(m[2], 10) - 1, parseInt(m[1], 10)); }
+            m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+            var d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+        // Quincenas completas + días de sobra entre la fecha de conteo y hoy.
+        // Todo el cálculo es una división: quincenas = dias / 15.
+        function antQuincenasDesdeConteo(hoy) {
+            var corte = antFechasCorte();
+            var ini = antParseFecha(corte.conteo);
+            if (!ini) return { qnas: 0, dias: 0 };
+            var ms = (hoy.getTime() - ini.getTime());
+            if (ms < 0) return { qnas: 0, dias: 0 };
+            var dias = Math.floor(ms / 86400000);
+            return { qnas: Math.floor(dias / 15), dias: dias % 15 };
+        }
+        // Antigüedad TOTAL de un trabajador en quincenas equivalentes
+        // (años*24 + quincenas + días/15): para ordenar del más antiguo al
+        // más reciente. Sin antigüedad -> -1 (va hasta abajo de su categoría).
+        function antTotalQnas(r) {
+            var a = parseInt(String(r.antig_anios == null ? '' : r.antig_anios).trim(), 10);
+            var q = parseInt(String(r.antig_quincenas == null ? '' : r.antig_quincenas).trim(), 10);
+            var d = parseInt(String(r.antig_dias == null ? '' : r.antig_dias).trim(), 10);
+            if (isNaN(a) && isNaN(q) && isNaN(d)) return -1;
+            a = isNaN(a) ? 0 : a; q = isNaN(q) ? 0 : q; d = isNaN(d) ? 0 : d;
+            return a * 24 + q + d / 15;
+        }
+        // Antigüedad al corriente: la guardada + lo corrido desde la fecha
+        // de conteo (quincenas completas), normalizada a años - quincenas - días.
+        // Ej.: guardado 05 - 06 - 09 y el usuario entra el 03/01/2027 con
+        // conteo desde 01/01/2027: 0 quincenas y 2 días -> 05 - 06 - 11.
+        // El 20/01/2027: 1 quincena y 4 días -> 05 - 07 - 13.
+        function antiguedadAlCorriente(r) {
+            var a = parseInt(String(r.antig_anios == null ? '' : r.antig_anios).trim(), 10);
+            var q = parseInt(String(r.antig_quincenas == null ? '' : r.antig_quincenas).trim(), 10);
+            var d = parseInt(String(r.antig_dias == null ? '' : r.antig_dias).trim(), 10);
+            if (isNaN(a) && isNaN(q) && isNaN(d)) return '';
+            a = isNaN(a) ? 0 : a; q = isNaN(q) ? 0 : q; d = isNaN(d) ? 0 : d;
+            var corrido = antQuincenasDesdeConteo(new Date());
+            q += corrido.qnas; d += corrido.dias;
+            q += Math.floor(d / 15); d = d % 15;      // 15 días = 1 quincena
+            a += Math.floor(q / 24); q = q % 24;      // 24 quincenas = 1 año
+            function pad2(v) { return (v < 10 ? '0' + v : '' + v); }
+            return pad2(a) + ' - ' + pad2(q) + ' - ' + pad2(d);
+        }
+        // ORDEN de la base de datos: por categoría y, dentro de ella, por
+        // antigüedad total (más antiguo arriba, sin antigüedad hasta abajo).
+        // Se aplica a la lista ya filtrada (los filtros se respetan).
+        // Parte (años/quincenas/días) de una cadena 'AA - QQ - DD'.
+        function antParte(antig, campo) {
+            var p = String(antig || '').split('-').map(function (x) { return x.trim(); });
+            if (campo === 'antig_anios') return p[0] || '';
+            if (campo === 'antig_quincenas') return p[1] || '';
+            return p[2] || '';
+        }
+        function ordenarPorCategoriaAntiguedad(lista) {
+            return (lista || []).slice().sort(function (x, y) {
+                var cx = String(x.categoria || '').toUpperCase(), cy = String(y.categoria || '').toUpperCase();
+                if (cx !== cy) return cx < cy ? -1 : 1;
+                var ax = antTotalQnas(x), ay = antTotalQnas(y);
+                if (ax !== ay) return ax > ay ? -1 : 1;   // más antiguo arriba
+                return 0;
+            });
+        }
         function render() {
             cargarTurnos();
             cargarCatCortas();
@@ -1450,7 +1560,11 @@
             const porTP = (tp === 'todos') ? porDesc : porDesc.filter(r => filaCumpleTipoPlaza(r, tp));
             const un = (document.getElementById('filtroUnidad') || {}).value || 'todas';
             const porUn = (un === 'todas') ? porTP : porTP.filter(r => String(r.unidad || '').trim().toUpperCase() === un.toUpperCase());
-            const list = q ? porUn.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porUn;
+            const list0 = q ? porUn.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porUn;
+            // Orden de la base: por categoría y, dentro de ella, del
+            // trabajador MÁS ANTIGUO al más reciente; sin antigüedad hasta
+            // abajo de su categoría.
+            const list = ordenarPorCategoriaAntiguedad(list0);
             actualizarDescChips(list);
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
@@ -1472,8 +1586,14 @@
                 const idx = DATA.indexOf(r);
                 const enEdicion = (idx === editingRowIdx);
                 const cells = FIELDS.map(f => {
-                    const val = (f === 'categoria_corta') ? cortaEfectiva(r) : r[f];
-                    return '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(val)) + '</td>';
+                    // AÑOS/QNAS./DÍAS: antigüedad AL CORRIENTE (la guardada +
+                    // quincenas corridas desde la fecha de conteo). En edición
+                    // se edita la guardada, como siempre.
+                    const val = (f === 'categoria_corta') ? cortaEfectiva(r)
+                        : ((f === 'antig_anios' || f === 'antig_quincenas' || f === 'antig_dias') ? null : r[f]);
+                    const celda = enEdicion ? cellEditHTML(r, f, idx)
+                        : ((f === 'antig_anios' || f === 'antig_quincenas' || f === 'antig_dias') ? esc(antParte(antiguedadAlCorriente(r), f)) : esc(val));
+                    return '<td class="' + cellClass(f) + '">' + celda + '</td>';
                 }).join('');
                 return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + '</tr>';
             }).join('');
@@ -1660,7 +1780,38 @@
             const h1 = Math.max(0, H - h2);
             tabla.style.setProperty('--row1-h', h1 + 'px');
         }
+        // ===== Scroll superior sincronizado =====
+        // La barra de arriba mueve la tabla; la de abajo (la del propio
+        // contenedor) también actualiza la de arriba. Se recalcula tras cada
+        // render para que el "ancho virtual" (ancho de la tabla) esté al día.
+        function initScrollArriba() {
+            const barra = document.getElementById('scrollArriba');
+            const inner = document.getElementById('scrollArribaInner');
+            const scroll = document.querySelector('.table-scroll');
+            if (!barra || !inner || !scroll) return;
+            function ajustar() {
+                const wTabla = scroll.scrollWidth;
+                const wVisible = scroll.clientWidth;
+                if (wTabla <= wVisible) { barra.style.display = 'none'; return; }
+                barra.style.display = '';
+                inner.style.width = wTabla + 'px';
+                barra.scrollLeft = scroll.scrollLeft;
+            }
+            barra.addEventListener('scroll', () => { scroll.scrollLeft = barra.scrollLeft; });
+            scroll.addEventListener('scroll', () => { barra.scrollLeft = scroll.scrollLeft; });
+            window.addEventListener('resize', ajustar);
+            ajustar();
+            // Recalcular cuando llegan los datos (el ancho de la tabla no
+            // cambia: es fijo por colgroup, pero por si la tabla cambia).
+            const _render = (typeof render === 'function') ? render : null;
+            if (_render) {
+                window.__renderT35 = function () { _render.apply(null, arguments); ajustar(); };
+                try { window.render = window.__renderT35; } catch (e) {}
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            initScrollArriba();
             // Menú lateral
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
@@ -1684,8 +1835,12 @@
             cargarDescansos();
             loadCatalogos();
             loadLocal();
+            // Limpieza de filtros viejos (versiones previas los dejaban en
+            // localStorage y reaparecían al iniciar sesión): ya no se guardan ahí.
+            try { localStorage.removeItem('filtrosBaseDatosVuelta'); } catch (e) {}
             // Vuelta con "Regresar APP" desde un formato: recuperar los
-            // filtros que el usuario tenía al irse.
+            // filtros que el usuario tenía al irse (sessionStorage: solo
+            // viven mientras esta pestaña de la app esté abierta).
             var volvio = restaurarFiltrosVuelta();
             render();
             initSelectIconos();
@@ -1902,14 +2057,18 @@
                 };
                 var fu = document.getElementById('filtroUnidad');
                 if (fu) f.unidad = fu.value || 'todas';
-                localStorage.setItem('filtrosBaseDatosVuelta', JSON.stringify(f));
+                // sessionStorage: los filtros viven SOLO mientras la app está
+                // abierta. Al cerrar la pestaña / la aplicación se borran, y al
+                // volver a iniciar sesión la base empieza sin filtros (solo la
+                // unidad asignada al usuario, que la da el administrador).
+                sessionStorage.setItem('filtrosBaseDatosVuelta', JSON.stringify(f));
             } catch (e) {}
         }
         // Restaura los filtros guardados por guardarFiltrosVuelta() cuando el
         // usuario vuelve con "Regresar APP". Devuelve true si restauró algo.
         function restaurarFiltrosVuelta() {
             try {
-                var raw = localStorage.getItem('filtrosBaseDatosVuelta');
+                var raw = sessionStorage.getItem('filtrosBaseDatosVuelta');
                 if (!raw) return false;
                 var f = JSON.parse(raw) || {};
                 var uso = false;

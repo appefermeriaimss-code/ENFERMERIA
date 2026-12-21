@@ -274,6 +274,10 @@
                     localStorage.setItem('usuario', user); 
                     localStorage.setItem('privilegio', respuesta.privilegio);
                     localStorage.setItem('nombre', respuesta.nombre); 
+                    // Nueva sesión = filtros de la base de datos en blanco:
+                    // solo se conserva la unidad asignada al usuario (la que
+                    // puso el administrador en Usuarios), no las búsquedas.
+                    try { localStorage.removeItem('filtrosBaseDatosVuelta'); sessionStorage.removeItem('filtrosBaseDatosVuelta'); } catch (e) {}
                     
                     db.collection("usuarios").doc(user).set({
                         nombre: respuesta.nombre, 

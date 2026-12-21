@@ -164,8 +164,11 @@
                 if (!bolita.contains(e.target)) menu.classList.remove('open');
             });
             menu.querySelector('.sm-cerrar').addEventListener('click', function () {
-                // Cerrar sesión: limpia la sesión y regresa al login
+                // Cerrar sesión: limpia la sesión y regresa al login.
+                // Los filtros de la base también se borran: la próxima sesión
+                // empieza en blanco (solo la unidad asignada del usuario).
                 ['usuario', 'privilegio', 'nombre'].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
+                try { localStorage.removeItem('filtrosBaseDatosVuelta'); sessionStorage.removeItem('filtrosBaseDatosVuelta'); } catch (err) {}
                 window.location.href = 'index.html';
             });
         },
