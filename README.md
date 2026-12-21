@@ -220,9 +220,36 @@ categoria.html  (placeholder)
 
 ---
 
-## 10. Módulo Anecdotario (detalle)
+## 10. Dashboard, antigüedades con calendario y plantilla por categoría
 
-### 10.1 Flujo
+### 10.1 Dashboard (`inicio.html`)
+Bajo el banner de bienvenida (intacto), con datos REALES de la unidad del
+usuario (`localStorage('baseDatosPersonal')` + `Sesion.filtrarPorUnidad`,
+respaldados en Firebase):
+- **Etiquetas de categorías cortas** con la cantidad de trabajadores de la
+  base de la unidad, arriba de la gráfica de turnos.
+- **Gráfica de distribución de turnos**: MATUTINO / VESPERTINO / NOCTURNO /
+  JORNADA ACUMULADA con su cantidad (y "SIN TURNO" si alguien no trae turno).
+- **Distribución por descansos**: primero se elige el TURNO, después la
+  CATEGORÍA, y se arma la gráfica con las etiquetas del catálogo de
+  descansos; lo que no coincide con el catálogo cuenta como "SIN DESCANSO".
+El administrador sin unidad ve todas; el privilegio 2 solo su unidad.
+
+### 10.2 Antigüedades con calendario (`antiguedades.html`)
+Al presionar "Editar" las dos fechas se capturan con el **calendario** del
+navegador (input `type=date`): no hay que teclear nada y se evita escribir
+fechas con error. En consulta se siguen viendo en formato DD/MM/AAAA y lo
+guardado (localStorage + Firebase `configuracion/antiguedades`) sigue siendo
+DD/MM/AAAA para que la base de datos siga sumando por quincenas igual.
+
+### 10.3 Plantilla por categoría (`plantilla_xcategoria.html`)
+El selector de CATEGORÍA tiene el mismo estilo y el mismo ANCHO que el
+botón de TURNO (se uniformizan con JS al cargar y cuando la base llega de
+Firebase), como los botones de acción de la base de datos.
+
+## 11. Módulo Anecdotario (detalle)
+
+### 11.1 Flujo
 
 1. El usuario abre **`anecdotario.html`** desde el menú lateral (ítem *Anecdotario*,
    icono `notebook-pen`).
@@ -239,7 +266,7 @@ categoria.html  (placeholder)
    el PDF (con botón *Descargar PDF* como respaldo si el navegador bloquea
    la descarga automática).
 
-### 10.2 El formato (`formato_anecdotario.html`)
+### 11.2 El formato (`formato_anecdotario.html`)
 
 - **Una sola hoja** con dos páginas: **Anverso** y **Reverso**, cada una a
   1056×816 px (Carta horizontal, 11″×8.5″).
@@ -251,7 +278,7 @@ categoria.html  (placeholder)
   toma de `configuracion.jefe_enfermeras` (con el valor original como respaldo).
   El reverso **no** lleva datos del kardex ni del cuestionario del kardex.
 
-### 10.3 Descarga de PDF idéntica en laptop, tablet y celular
+### 11.3 Descarga de PDF idéntica en laptop, tablet y celular
 
 La descarga usa la misma técnica probada de `formato_kardex.html`
 (**html2canvas + jsPDF**) con dos mejoras clave:
@@ -277,7 +304,7 @@ Alternativa nativa: el CSS `@media print` con `@page { size: letter landscape }`
 permite también imprimir a PDF desde el diálogo del navegador (vectorial),
 aunque la descarga por JS es la recomendada para móvil.
 
-### 10.4 Parámetros de URL de `formato_anecdotario.html`
+### 11.4 Parámetros de URL de `formato_anecdotario.html`
 
 Se puede abrir directamente y pasar los datos por URL (todas opcionales):
 

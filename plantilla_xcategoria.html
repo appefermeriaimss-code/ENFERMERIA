@@ -135,7 +135,9 @@
         .cell-inp.inp-nombre { text-align: left; padding-left: 4px; }
         .cell-inp.inp-nombre::placeholder { color: #aaa; font-style: italic; }
         .cell-sel { width: 100%; border: none; background: transparent; text-align: center; font-size: 9px; font-family: inherit; color: #111; padding: 0; outline: none; cursor: pointer; }
-        .cat-select-bar { width: 100px; height: 38px; box-sizing: border-box; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 0 8px; border-radius: 6px; }
+        .cat-select-bar { min-width: 0; height: 38px; box-sizing: border-box; padding: 0 26px 0 12px; background: white; border: 1px solid var(--border-color); border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; transition: all 0.2s; }
+        .cat-select-bar:hover { background: var(--bg-color); }
+        .cat-select-bar:focus { background: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
         /* Fila de trabajador seleccionada (para Eliminar trabajador) */
         tr.fila-trab.sel-row td { background: var(--light-blue) !important; }
         tr.fila-trab.sel-row td:first-child { box-shadow: inset 3px 0 0 var(--primary-blue); }
@@ -630,6 +632,17 @@
         }
 
         // ===== Init =====
+        // Ancho uniforme: el select de categoría del mismo ancho que el
+        // botón de turno (como los botones de acción de la base de datos).
+        function uniformizarSelects() {
+            const medir = function (el) { const prev = el.style.minWidth; el.style.minWidth = '0'; const w = el.offsetWidth; el.style.minWidth = prev; return w; };
+            const par = ['catSelect', 'turnoSelect'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+            if (par.length === 2) {
+                const w = Math.max(medir(par[0]), medir(par[1]));
+                par.forEach(function (el) { el.style.minWidth = w + 'px'; });
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             fetch('menu.html').then(function (r) { return r.text(); }).then(function (html) {
                 document.getElementById('sidebar').innerHTML = html;
@@ -651,6 +664,7 @@
 
             llenarCategorias();
             render();
+            uniformizarSelects();
             lucide.createIcons();
 
             // Unidad de trabajo desde Firebase: restaurar el mapa usuario ->
@@ -686,6 +700,7 @@
                     try { localStorage.setItem('baseDatosPersonal', JSON.stringify(doc.data().personal)); } catch (e) {}
                     llenarCategorias();
                     render();
+                    uniformizarSelects();
                 }
             }).catch(function (e) {});
 
@@ -695,6 +710,7 @@
                     try { localStorage.setItem('categoriasCortas', JSON.stringify(doc.data().mapa)); } catch (e) {}
                     llenarCategorias();
                     render();
+                    uniformizarSelects();
                 }
             }).catch(function (e) {});
         });

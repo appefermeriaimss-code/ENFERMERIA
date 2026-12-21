@@ -62,6 +62,10 @@
         .form-input-table { width: 100%; padding: 8px 10px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 8px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; text-align: left; }
         .form-input-table:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
         .form-input-table:disabled { background-color: #f1f5f9; color: var(--text-muted); cursor: not-allowed; opacity: 0.8; }
+        /* Calendario al editar: input type=date centrado + icono azul */
+        input.form-input-table[type="date"] { text-align: center; }
+        input.form-input-table[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.55; }
+        input.form-input-table[type="date"]:hover::-webkit-calendar-picker-indicator { opacity: 1; filter: invert(22%) sepia(32%) saturate(1500%) hue-rotate(200deg); }
 
         .help-line { font-size: 12px; color: var(--text-muted); margin-top: 12px; }
 
@@ -128,7 +132,7 @@
                             <tbody id="cont-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">Captura la <b>antigüedad a la fecha</b> (p. ej. 16/11/2026) y la <b>fecha de conteo de la antigüedad</b> (p. ej. 01/01/2027). Esta única fila es la que usa la base de datos: suma por quincenas los días corridos desde la fecha de conteo sobre la antigüedad guardada de cada trabajador. Guarda con el botón flotante.</p>
+                    <p class="help-line">Captura la <b>antigüedad a la fecha</b> (p. ej. 16/11/2026) y la <b>fecha de conteo de la antigüedad</b> (p. ej. 01/01/2027) con el <b>calendario</b> que se abre al editar: no hay que teclear la fecha, así no se equivoca nadie. Esta única fila es la que usa la base de datos: suma por quincenas los días corridos desde la fecha de conteo sobre la antigüedad guardada de cada trabajador. Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -234,16 +238,36 @@
         // Ya no se traen tipos de plaza de la base de datos: el administrador
         // captura aquí el tipo de plaza y su descripción.
 
+        // DD/MM/AAAA <-> AAAA-MM-DD (el input type=date solo acepta ISO).
+        function ddmmaaaaToISO(s) {
+            const m = String(s || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (!m) return '';
+            const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+            if (d.getDate() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1) return '';
+            return m[3] + '-' + m[2] + '-' + m[1];
+        }
+        function isoToDDMMAAAA(s) {
+            const m = String(s || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(s || '').trim();
+        }
+        function escAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
         function buildTable() {
             const tbody = document.getElementById('cont-tbody');
             let html = '';
             for (let i = 0; i < TOTAL; i++) {
                 const fec = ANTIG_FECHA[i] && ANTIG_FECHA[i].trim() !== '' ? ANTIG_FECHA[i] : SIN_ASIGNAR;
                 const con = ANTIG_CONTEO[i] && ANTIG_CONTEO[i].trim() !== '' ? ANTIG_CONTEO[i] : SIN_ASIGNAR;
+                // Al editar: CALENDARIO (type=date, valor ISO) para evitar
+                // errores de escritura; en consulta se ve DD/MM/AAAA plano.
+                const fecEd = ddmmaaaaToISO(fec === SIN_ASIGNAR ? '' : fec);
+                const conEd = ddmmaaaaToISO(con === SIN_ASIGNAR ? '' : con);
+                const fecTxt = fec === SIN_ASIGNAR ? '' : fec;
+                const conTxt = con === SIN_ASIGNAR ? '' : con;
                 html += '<tr>'
                     + '<td class="row-num">' + (i + 1) + '</td>'
-                    + '<td><input type="text" placeholder="DD/MM/AAAA" class="form-input-table ant-fecha-input" data-idx="' + i + '" value="' + fec.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
-                    + '<td><input type="text" placeholder="DD/MM/AAAA" class="form-input-table ant-conteo-input" data-idx="' + i + '" value="' + con.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
+                    + '<td><input type="' + (isEditing ? 'date' : 'text') + '" placeholder="DD/MM/AAAA" class="form-input-table ant-fecha-input" data-idx="' + i + '" value="' + escAttr(isEditing ? fecEd : fecTxt) + '" ' + (isEditing ? '' : 'disabled') + '></td>'
+                    + '<td><input type="' + (isEditing ? 'date' : 'text') + '" placeholder="DD/MM/AAAA" class="form-input-table ant-conteo-input" data-idx="' + i + '" value="' + escAttr(isEditing ? conEd : conTxt) + '" ' + (isEditing ? '' : 'disabled') + '></td>'
                     + '</tr>';
             }
             tbody.innerHTML = html;
@@ -256,7 +280,7 @@
         function recolectarFechas() {
             const arr = new Array(TOTAL).fill('');
             document.querySelectorAll('.ant-fecha-input').forEach(inp => {
-                const v = String(inp.value || '').trim();
+                const v = isoToDDMMAAAA(inp.value);   // calendario -> DD/MM/AAAA
                 arr[parseInt(inp.dataset.idx, 10)] = (v === SIN_ASIGNAR) ? '' : v;
             });
             return arr;
@@ -264,7 +288,7 @@
         function recolectarConteos() {
             const arr = new Array(TOTAL).fill('');
             document.querySelectorAll('.ant-conteo-input').forEach(inp => {
-                const v = String(inp.value || '').trim();
+                const v = isoToDDMMAAAA(inp.value);   // calendario -> DD/MM/AAAA
                 arr[parseInt(inp.dataset.idx, 10)] = (v === SIN_ASIGNAR) ? '' : v;
             });
             return arr;
@@ -318,29 +342,22 @@
                 if (window.Sesion && Sesion.soloLectura()) { return; }
                 if (!isEditing) {
                     isEditing = true;
-                    document.querySelectorAll('.ant-fecha-input, .ant-conteo-input').forEach(input => input.disabled = false);
+                    buildTable();   // los inputs se vuelven date (calendario)
                     btnEditar.classList.remove('edit-mode');
                     btnEditar.classList.add('save-mode');
                     btnEditar.innerHTML = saveIcon;
                 } else {
-                    isEditing = false;
-                    document.querySelectorAll('.ant-fecha-input, .ant-conteo-input').forEach(input => input.disabled = true);
-
-                    // Guardar el listado: fechas de corte (localStorage + Firebase)
+                    // Recolectar ANTES de reconstruir (los inputs date viven
+                    // mientras se edita): el calendario entrega ISO y se
+                    // convierte a DD/MM/AAAA para guardar.
                     ANTIG_FECHA = recolectarFechas();
                     ANTIG_CONTEO = recolectarConteos();
-                    if (!ANTIG_FECHA[0] || !ANTIG_CONTEO[0]) {
-                        alert('La fila 1 debe tener la ANTIGÜEDAD A LA FECHA y la FECHA CONTEO DE LA ANTIGÜEDAD: es la que usa la base de datos.');
-                        ANTIG_FECHA[0] = ANTIG_FECHA[0] || DEFAULT_FECHA;
-                        ANTIG_CONTEO[0] = ANTIG_CONTEO[0] || DEFAULT_CONTEO;
-                        isEditing = true;
-                        document.querySelectorAll('.ant-fecha-input, .ant-conteo-input').forEach(input => input.disabled = false);
-                        btnEditar.classList.remove('edit-mode');
-                        btnEditar.classList.add('save-mode');
-                        btnEditar.innerHTML = saveIcon;
-                        buildTable();
-                        return;
-                    }
+                    // El calendario siempre entrega fecha válida; si algo queda
+                    // vacío se conserva la fila 1 con los valores de ejemplo.
+                    ANTIG_FECHA[0] = ANTIG_FECHA[0] || DEFAULT_FECHA;
+                    ANTIG_CONTEO[0] = ANTIG_CONTEO[0] || DEFAULT_CONTEO;
+                    isEditing = false;
+                    buildTable();   // vuelta a texto plano DD/MM/AAAA
                     saveAntiguedades();
                     db.collection('configuracion').doc('antiguedades').set({ fechas: ANTIG_FECHA, conteos: ANTIG_CONTEO })
                         .then(() => {
