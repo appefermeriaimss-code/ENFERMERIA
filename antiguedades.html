@@ -106,7 +106,7 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Antigüedades</h1>
-                    <p>Fechas de corte de la antigüedad del personal. La fila 1 es la vigente: la base de datos la usa para sumar, por quincenas, la antigüedad al corriente de cada trabajador y para acomodar la base por categoría y antigüedad (del más antiguo al más reciente). Presiona "Editar" para modificar.</p>
+                    <p>Fechas de corte de la antigüedad del personal. La tabla tiene una sola fila: la vigente. La base de datos la usa para sumar, por quincenas, la antigüedad al corriente de cada trabajador y para acomodar la base por categoría y antigüedad (del más antiguo al más reciente). Presiona "Editar" para modificar.</p>
                 </div>
 
                 <div class="form-card">
@@ -128,7 +128,7 @@
                             <tbody id="cont-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">Captura la <b>antigüedad a la fecha</b> (p. ej. 16/11/2026) y la <b>fecha de conteo de la antigüedad</b> (p. ej. 01/01/2027). La fila 1 es la que usa la base de datos: suma por quincenas los días corridos desde la fecha de conteo sobre la antigüedad guardada de cada trabajador. Las demás filas quedan de histórico. Deja en "Sin asignar" lo que no ocupe. Guarda con el botón flotante.</p>
+                    <p class="help-line">Captura la <b>antigüedad a la fecha</b> (p. ej. 16/11/2026) y la <b>fecha de conteo de la antigüedad</b> (p. ej. 01/01/2027). Esta única fila es la que usa la base de datos: suma por quincenas los días corridos desde la fecha de conteo sobre la antigüedad guardada de cada trabajador. Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -176,7 +176,7 @@
         // ============================================================
         const ANTIG_KEY = 'antiguedadesHospital';        // fechas de conteo
         const ANTIG_FECHA_KEY = 'antiguedadesFecha';     // antigüedad a la fecha
-        const TOTAL = 15;
+        const TOTAL = 1;   // una sola fila: la vigente
         const SIN_ASIGNAR = 'Sin asignar';
         // Ejemplo del requerimiento: corte al 16/11/2026, conteo desde 01/01/2027.
         const DEFAULT_FECHA = '16/11/2026';
@@ -301,6 +301,8 @@
                         if (!ANTIG_CONTEO[0]) ANTIG_CONTEO[0] = DEFAULT_CONTEO;
                     }
                     saveAntiguedades();
+                    // Al guardar de nuevo se escribe ya con una sola fila.
+                    db.collection('configuracion').doc('antiguedades').set({ fechas: ANTIG_FECHA, conteos: ANTIG_CONTEO }).catch(function () {});
                 }
                 buildTable();
             }).catch(error => {

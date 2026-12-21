@@ -143,8 +143,14 @@
         .scroll-arriba::-webkit-scrollbar-thumb { background: #9aa8bd; border-radius: 8px; }
         .scroll-arriba::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 8px; }
         .scroll-arriba .scroll-arriba-inner { height: 1px; width: 100%; }
-        table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
-        table.db-table th, table.db-table td { border: 1px solid #c3cedd; padding: 3px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* Borde POR CELDA (separate + spacing 0): cada celda pinta su propio
+           contorno de 1px, de modo que las columnas ancladas llevan su borde al
+           desplazarse y en TODOS los límites hay UNA sola línea (nada de bordes
+           dobles ni de bordes que desaparecen con el scroll). */
+        table.db-table { border-collapse: separate; border-spacing: 0; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
+        table.db-table th, table.db-table td { border-right: 1px solid #c3cedd; border-bottom: 1px solid #c3cedd; padding: 3px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        table.db-table thead tr:first-child th { border-top: 1px solid #c3cedd; }   /* borde superior: viaja con el encabezado pegajoso */
+        table.db-table thead th.col-num-h, table.db-table tbody td.col-num { border-left: 1px solid #c3cedd; }   /* borde izquierdo de la tabla: solo la columna # (anclada a la izquierda) */
         table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
         /* Al desplazarse, la fila 2 (AÑOS/QNAS/DÍAS, R1-M4) se pega justo
            debajo de la fila 1, de modo que ANTIGÜEDAD y VACACIONES siguen
@@ -252,10 +258,6 @@
         /* ===== Columnas fijas al hacer scroll horizontal ===== */
         table.db-table thead th.sticky-col, table.db-table tbody td.sticky-col {
             position: sticky; z-index: 3;
-            /* Borde que NO desaparece al desplazar: los th/td pegajosos
-               pierden el contorno de la celda vecina ya desplazada, así que
-               el borde se repinta con sombra a ambos lados. */
-            box-shadow: inset 1px 0 0 #c3cedd, inset -1px 0 0 #c3cedd;
         }
         table.db-table thead th.sticky-col { background: var(--primary-blue); z-index: 5; }
         table.db-table tbody td.sticky-col { background: #fff; }
@@ -281,7 +283,7 @@
            recorren 360px a la izquierda, respetando SUS anchos. */
         body.cat-oculta table.db-table .c6 { left: 640px; }
         body.cat-oculta table.db-table .c7 { left: 742px; }
-        table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: inset 1px 0 0 #c3cedd, inset -1px 0 0 #c3cedd, 4px 0 6px -2px rgba(15,23,42,.25); }
+        table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
         table.db-table td.col-accion { background: #fff; }
