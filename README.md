@@ -222,18 +222,28 @@ categoria.html  (placeholder)
 
 ## 10. Dashboard, antigüedades con calendario y plantilla por categoría
 
-### 10.1 Dashboard (`inicio.html`)
+### 10.1 Dashboard (`inicio.html`) — tanda 37
 Bajo el banner de bienvenida (intacto), con datos REALES de la unidad del
 usuario (`localStorage('baseDatosPersonal')` + `Sesion.filtrarPorUnidad`,
-respaldados en Firebase):
-- **Etiquetas de categorías cortas** con la cantidad de trabajadores de la
-  base de la unidad, arriba de la gráfica de turnos.
-- **Gráfica de distribución de turnos**: MATUTINO / VESPERTINO / NOCTURNO /
-  JORNADA ACUMULADA con su cantidad (y "SIN TURNO" si alguien no trae turno).
-- **Distribución por descansos**: primero se elige el TURNO, después la
-  CATEGORÍA, y se arma la gráfica con las etiquetas del catálogo de
-  descansos; lo que no coincide con el catálogo cuenta como "SIN DESCANSO".
+respaldados en Firebase). Orden:
+1. **Guía de unidad de trabajo** (la que el administrador puso en Usuarios).
+2. **Etiquetas de turnos** MATUTINO / VESPERTINO / NOCTURNO / JORNADA
+   ACUMULADA con su cantidad de trabajadores (la gráfica de turnos se
+   eliminó: solo cuentan personas con nombre, las vacantes van aparte).
+3. Botones **TURNO** y **CATEGORÍA** (primero el turno, luego la categoría).
+4. **Etiquetas por categoría** del turno elegido (con cantidad).
+5. **Etiquetas de plazas vacantes** del turno (sin nombre en la base).
+6. **Gráfica de distribución por descansos**: una barra por etiqueta del
+   catálogo oficial (traído de Firebase `configuracion/descansos` si el
+   localStorage está vacío, con respaldo del kárdex) con el **número de
+   trabajadores hasta arriba de cada barra** y **SIN DESCANSO siempre al
+   final** (trabajadores sin descanso asignado).
 El administrador sin unidad ve todas; el privilegio 2 solo su unidad.
+
+### 10.1b Exportar CSV (`descansos.html`) — tanda 37
+La página Descansos trae el botón **Exportar CSV**: descarga
+`descansos.csv` con BOM UTF-8 y separador `;` para que lo abra Excel con
+acentos correctos; los espacios "Sin asignar" no se exportan.
 
 ### 10.2 Antigüedades con calendario (`antiguedades.html`)
 Al presionar "Editar" las dos fechas se capturan con el **calendario** del

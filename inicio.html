@@ -58,10 +58,17 @@
         .welcome-banner p { margin: 5px 0 0 0; font-size: 16px; opacity: 0.9; }
         .welcome-icon { font-size: 64px; opacity: 0.2; }
 
-        /* Etiquetas de categorías cortas (arriba de la gráfica de turnos) */
-        .cat-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+        /* Etiquetas de turnos (las de siempre, en vez de la gráfica) */
+        .turno-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+        .turno-tag { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: white; border: 1px solid var(--border-color); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-main); }
+        .turno-tag .tag-count { background: var(--primary-blue); color: white; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; }
+
+        /* Etiquetas por categoría y de plazas vacantes */
+        .cat-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
         .cat-tag { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: white; border: 1px solid var(--border-color); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-main); }
         .cat-tag .tag-count { background: var(--primary-blue); color: white; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; }
+        .cat-tag.vacante .tag-count { background: var(--danger); }
+        .sec-label { font-size: 13px; font-weight: 700; color: var(--primary-blue); margin: 14px 0 10px 0; }
 
         /* Tarjetas por turno: la cantidad en grande */
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
@@ -114,18 +121,14 @@
                     <i data-lucide="activity" class="welcome-icon"></i>
                 </div>
 
-                <!-- Etiquetas de categorías cortas de la base de la unidad -->
-                <div id="catTags"></div>
+                <!-- Guía: unidad de trabajo del usuario (la de Usuarios) -->
+                <div id="guiaUnidad"></div>
 
-                <!-- Gráfica de distribución de turnos (personal de la unidad) -->
-                <div class="chart-card">
-                    <h3>Distribución de Turnos</h3>
-                    <div class="chart-wrapper">
-                        <canvas id="chartTurnos"></canvas>
-                    </div>
-                </div>
+                <!-- Etiquetas de turnos con su cantidad (en vez de la gráfica) -->
+                <div class="turno-tags" id="turnoTags"></div>
 
-                <!-- Pestaña de descansos: turno -> categoría -> gráfica -->
+                <!-- Descansos: botones de turno y categoría, etiquetas por
+                     categoría, plazas vacantes y la gráfica -->
                 <div class="chart-card">
                     <h3>Distribución por Descansos</h3>
                     <div class="turno-cats">
@@ -140,11 +143,18 @@
                             <option value="">— Categoría —</option>
                         </select>
                     </div>
+
+                    <p class="sec-label" id="lblCatsTurno" style="display:none;">Categorías del turno</p>
+                    <div class="cat-tags" id="catTagsTurno"></div>
+
+                    <p class="sec-label" id="lblVacantes" style="display:none;">Plazas vacantes</p>
+                    <div class="cat-tags" id="vacantesTags"></div>
+
                     <div class="chart-wrapper" id="wrapperDescansos">
                         <canvas id="chartDescansos"></canvas>
                     </div>
                     <div class="sin-datos" id="sinDescansos" style="display:none;">Elige el turno y después la categoría para ver sus descansos.</div>
-                    <p class="help-line">Cuenta cuántos trabajadores de esa categoría descansan en cada etiqueta del catálogo de descansos. Con "Sin descanso" incluidos los que no traen nada capturado.</p>
+                    <p class="help-line">Cuenta cuántos trabajadores de esa categoría descansan en cada etiqueta del catálogo de descansos; la última barra, "SIN DESCANSO", junta a los que no traen descanso asignado.</p>
                 </div>
 
             </div>
@@ -230,67 +240,63 @@
         }
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-        let chartTurnos = null, chartDescansos = null;
+        let chartDescansos = null;
 
-        // ---- Etiquetas de categorías cortas con su cantidad ----
-        function pintarCatTags() {
-            const datos = basePersonal();
-            const cortas = mapaCortas();
-            const porCat = {};
-            datos.forEach(function (r) {
-                const k = String(r.categoria || '').trim().toUpperCase();
-                if (!k || !String(r.nombre || '').trim()) return;   // sin nombre = plaza vacante
-                porCat[k] = (porCat[k] || 0) + 1;
-            });
-            const cats = Object.keys(porCat).sort();
-            const el = document.getElementById('catTags');
-            el.innerHTML = cats.length
-                ? cats.map(function (c) {
-                    return '<span class="cat-tag"><span class="tag-count">' + porCat[c] + '</span> ' + esc(cortas[c] || c) + '</span>';
-                }).join('')
-                : '<div class="sin-datos">Todavía no hay personal capturado en la base de datos de tu unidad.</div>';
+        // ---- Guía de unidad: la que el administrador puso en Usuarios ----
+        function pintarGuiaUnidad() {
+            const unidad = (window.Sesion ? Sesion.unidadAsignada() : '') || '';
+            document.getElementById('guiaUnidad').innerHTML =
+                '<div style="display:flex; align-items:center; gap:8px; background:#eef2ff; border:1px solid var(--border-color); color:var(--primary-blue); font-weight:600; font-size:13px; padding:10px 14px; border-radius:12px; margin-bottom:18px; flex-wrap:wrap;">'
+                + '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#112A49" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>'
+                + '<span>Unidad de trabajo:</span> <b>' + esc(unidad || 'Todas (sin unidad asignada)') + '</b></div>';
         }
 
-        // ---- Gráfica de distribución de turnos ----
-        function pintarTurnos() {
+        // ---- Etiquetas de turnos (las de siempre) con su cantidad ----
+        function pintarTurnoTags() {
             const datos = basePersonal();
             const conteo = {};
             TURNOS.forEach(function (t) { conteo[t] = 0; });
             let sinTurno = 0;
             datos.forEach(function (r) {
+                if (!String(r.nombre || '').trim()) return;   // plaza vacante: no cuenta como persona del turno
                 const t = turnoKey(r.turno);
                 if (conteo[t] != null) conteo[t]++;
-                else if (String(r.nombre || '').trim()) sinTurno++;
+                else sinTurno++;
             });
-            const labels = TURNOS.slice();
-            const valores = TURNOS.map(function (t) { return conteo[t]; });
-            if (sinTurno) { labels.push('SIN TURNO'); valores.push(sinTurno); }
-            const ctx = document.getElementById('chartTurnos').getContext('2d');
-            if (chartTurnos) chartTurnos.destroy();
-            chartTurnos = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels.map(function (t) { return TURNOS_ETI[t] || t; }),
-                    datasets: [{
-                        label: 'Trabajadores',
-                        data: valores,
-                        backgroundColor: labels.map(function (l, i) {
-                            return i < TURNOS.length ? COLORES_TURNOS[i] : '#94a3b8';
-                        }),
-                        borderRadius: 8,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
-                        x: { grid: { display: false } }
-                    }
-                }
+            let html = TURNOS.map(function (t, i) {
+                return '<span class="turno-tag" style="border-color:' + COLORES_TURNOS[i] + ';"><span class="tag-count" style="background:' + COLORES_TURNOS[i] + ';">' + conteo[t] + '</span> ' + TURNOS_ETI[t] + '</span>';
+            }).join('');
+            if (sinTurno) html += '<span class="turno-tag"><span class="tag-count" style="background:#94a3b8;">' + sinTurno + '</span> Sin turno</span>';
+            document.getElementById('turnoTags').innerHTML = html;
+        }
+
+        // ---- Etiquetas por categoría y plazas vacantes del turno elegido ----
+        function pintarCatsTurno() {
+            const turno = document.getElementById('selTurnoDesc').value;
+            const cortas = mapaCortas();
+            const porCat = {}, vacantes = {};
+            basePersonal().forEach(function (r) {
+                if (turnoKey(r.turno) !== turno) return;
+                const k = String(r.categoria || '').trim().toUpperCase();
+                if (!k) return;
+                if (String(r.nombre || '').trim()) porCat[k] = (porCat[k] || 0) + 1;
+                else vacantes[k] = (vacantes[k] || 0) + 1;
             });
+            const elC = document.getElementById('catTagsTurno');
+            const lblC = document.getElementById('lblCatsTurno');
+            const cats = Object.keys(porCat).sort();
+            elC.innerHTML = cats.map(function (c) {
+                return '<span class="cat-tag"><span class="tag-count">' + porCat[c] + '</span> ' + esc(cortas[c] || c) + '</span>';
+            }).join('');
+            lblC.style.display = turno && cats.length ? 'block' : 'none';
+
+            const elV = document.getElementById('vacantesTags');
+            const lblV = document.getElementById('lblVacantes');
+            const vs = Object.keys(vacantes).sort();
+            elV.innerHTML = vs.map(function (c) {
+                return '<span class="cat-tag vacante"><span class="tag-count">' + vacantes[c] + '</span> ' + esc(cortas[c] || c) + '</span>';
+            }).join('');
+            lblV.style.display = turno && vs.length ? 'block' : 'none';
         }
 
         // ---- Pestaña de descansos: primero turno, luego categoría ----
@@ -321,25 +327,24 @@
                 if (chartDescansos) { chartDescansos.destroy(); chartDescansos = null; }
                 return;
             }
-            // Catálogo de descansos (página "Descansos"): etiquetas oficiales.
-            let descs = [];
-            try { descs = JSON.parse(localStorage.getItem('descansosHospital')) || []; } catch (e) {}
             const filas = basePersonal().filter(function (r) {
                 return turnoKey(r.turno) === turno
                     && String(r.categoria || '').trim().toUpperCase() === cat
                     && String(r.nombre || '').trim();   // con trabajador
             });
+            const labels = catalogoDescansos().map(function (d) { return String(d).trim(); });
             const conteo = {};
-            descs.forEach(function (d) { conteo[String(d).trim().toUpperCase()] = 0; });
+            labels.forEach(function (l) { conteo[String(l).toUpperCase()] = 0; });
             let sinDesc = 0;
             filas.forEach(function (r) {
                 const d = String(r.descansos || '').trim().toUpperCase();
                 if (d && conteo[d] != null) conteo[d]++;
                 else sinDesc++;
             });
-            const labels = descs.map(function (d) { return String(d).trim(); });
-            const valores = descs.map(function (d) { return conteo[String(d).trim().toUpperCase()] || 0; });
-            if (sinDesc) { labels.push('SIN DESCANSO'); valores.push(sinDesc); }
+            const valores = labels.map(function (l) { return conteo[String(l).toUpperCase()] || 0; });
+            // SIN DESCANSO siempre al final (trabajadores sin descanso asignado)
+            labels.push('SIN DESCANSO');
+            valores.push(sinDesc);
             wrapper.style.display = 'block';
             sin.style.display = 'none';
             const ctx = document.getElementById('chartDescansos').getContext('2d');
@@ -352,7 +357,7 @@
                         label: 'Trabajadores',
                         data: valores,
                         backgroundColor: labels.map(function (l, i) {
-                            return i < descs.length ? '#112A49' : '#94a3b8';
+                            return i < labels.length - 1 ? '#112A49' : '#94a3b8';
                         }),
                         borderRadius: 8,
                         borderSkipped: false,
@@ -361,13 +366,44 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
+                    plugins: {
+                        legend: { display: false },
+                        // Número de trabajadores hasta arriba de cada barra
+                        datalabels: false
+                    },
                     scales: {
                         y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
                         x: { grid: { display: false } }
+                    },
+                    animation: {
+                        onComplete: function () {
+                            const c = this.ctx;
+                            c.save();
+                            c.font = '700 12px Inter, sans-serif';
+                            c.fillStyle = '#112A49';
+                            c.textAlign = 'center';
+                            c.textBaseline = 'bottom';
+                            const meta = this.getDatasetMeta(0);
+                            meta.data.forEach(function (bar, i) {
+                                const v = valores[i];
+                                if (v > 0) c.fillText(String(v), bar.x, bar.y - 6);
+                            });
+                            c.restore();
+                        }
                     }
                 }
             });
+        }
+        // Catálogo de descansos oficial (página "Descansos"): localStorage
+        // o el de kárdex si el usuario nunca ha abierto esa página.
+        function catalogoDescansos() {
+            let descs = [];
+            try { descs = JSON.parse(localStorage.getItem('descansosHospital')) || []; } catch (e) {}
+            descs = descs.filter(function (d) { return String(d || '').trim(); });
+            if (descs.length) return descs;
+            // Respaldo: catálogo de kárdex.
+            return ['LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN',
+                'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER'];
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -376,6 +412,7 @@
             document.getElementById('selTurnoDesc').addEventListener('change', function () {
                 // Al cambiar el turno se vuelve a elegir la categoría.
                 llenarCategoriasDesc();
+                pintarCatsTurno();
                 pintarDescansos();
             });
             document.getElementById('selCategoriaDesc').addEventListener('change', pintarDescansos);
@@ -383,8 +420,10 @@
             // Primera pintura con lo local; después llegan los respaldos de
             // Firebase (mapa usuario -> unidad primero, la base después) y se
             // repinta, porque la unidad asignada manda en el filtrado.
-            pintarCatTags();
-            pintarTurnos();
+            pintarGuiaUnidad();
+            pintarTurnoTags();
+            pintarCatsTurno();
+            pintarDescansos();
 
             if (window.firebase) {
                 const db = firebase.firestore();
@@ -400,13 +439,22 @@
                         repaint();
                     }
                 }).catch(function (e) {});
+                // Catálogo de descansos oficial: sin él la gráfica solo
+                // sacaría la barra SIN DESCANSO.
+                db.collection('configuracion').doc('descansos').get().then(function (doc) {
+                    if (doc.exists && doc.data() && doc.data().descansos) {
+                        try { localStorage.setItem('descansosHospital', JSON.stringify(doc.data().descansos || [])); } catch (e) {}
+                        pintarDescansos();
+                    }
+                }).catch(function (e) {});
             }
         });
         // Repinta todo el dashboard (mapa de unidades / base de personal
         // recién llegados de Firebase).
         function repaint() {
-            pintarCatTags();
-            pintarTurnos();
+            pintarGuiaUnidad();
+            pintarTurnoTags();
+            pintarCatsTurno();
             llenarCategoriasDesc();
             pintarDescansos();
         }
