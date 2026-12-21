@@ -22,8 +22,8 @@
 //   Sesion.espejarDatosGenerales(u) -> deja 'datosGenerales' apuntando a la unidad u
 //                                  (los formatos leen ese espejo)
 //   Sesion.aplicarMenu()        -> oculta del menú lateral las secciones que el
-//                                  privilegio no debe ver: privilegio 2 solo ve
-//                                  "Datos" (ni Usuario ni Administración).
+//                                  privilegio no debe ver: privilegio 2 ve
+//                                  "Usuario" y "Datos" (sin Administración).
 //   Sesion.soloLectura()        -> true si el privilegio es 2: los catálogos del
 //   Sesion.montarMenuUsuario()  -> menú de la bolita (nombre, unidad, cerrar sesión)
 //   Sesion.montarGuiaUnidad()   -> guía de unidad hasta arriba de la página
@@ -31,8 +31,10 @@
 //                                  menú Datos quedan en modo consulta (sin Editar).
 //
 // Reglas del sistema:
-//   Privilegio 1: ve Datos y Administración; puede hacer cambios en ambos menús.
-//   Privilegio 2: solo ve el menú Datos, sin cambios, y sin Administración.
+//   Privilegio 1: ve todo (Usuario, Datos y Administración); cambios en todo.
+//   Privilegio 2 (tanda 42): ve Usuario (inicio, kárdex, anecdotario, base de
+//   datos xt, plantilla de servicio y por categoría) y puede usarlas; ve Datos
+//   en modo consulta (sin editar) y NO ve Administración.
 //   Si el usuario (privilegio 2) tiene unidad asignada, esa unidad se muestra
 //   automáticamente en kardex/anecdotario/base de datos/plantillas, sin cambio.
 (function () {
@@ -88,17 +90,24 @@
             }
             return null;
         },
-        // Menú según privilegio: privilegio 2 solo ve la sección "Datos".
+        // Menú según privilegio: privilegio 2 ve "Usuario" (inicio, kárdex,
+        // anecdotario, base de datos xt, plantillas) y "Datos" (en consulta);
+        // solo se oculta "Administración" (base de datos, unidades, usuarios).
         // Se llama después de que la página inserta menu.html en el sidebar.
         aplicarMenu: function () {
             var secciones = document.querySelectorAll('.sidebar-section');
             if (!secciones.length) return;
             if (this.esAdmin()) return;      // privilegio 1: todo visible
+            // Sin acentos al comparar: "Administración" -> "ADMINISTRACION"
+            var sinAcentos = function (txt) {
+                return String(txt || '').trim().toUpperCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            };
             secciones.forEach(function (sec) {
                 var t = sec.querySelector('.section-title');
-                var nombre = t ? String(t.textContent || '').trim().toUpperCase() : '';
-                // Privilegio 2: solo "Datos" (sin Usuario ni Administración)
-                if (nombre !== 'DATOS') sec.style.display = 'none';
+                var nombre = t ? sinAcentos(t.textContent) : '';
+                // Privilegio 2: sin Administración (Usuario y Datos visibles)
+                if (nombre === 'ADMINISTRACION') sec.style.display = 'none';
             });
         },
         // Catálogos en modo consulta (privilegio 2, menú Datos).

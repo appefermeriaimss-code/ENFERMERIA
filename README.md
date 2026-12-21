@@ -306,6 +306,21 @@ unidad se conservan siempre (visibles con Unidad = todas).
   unidad (tanda 39). `base_de_datos_xt.html` limita su descarga masiva a la
   unidad asignada al usuario.
 
+### 10.7 Privilegio 2: menú Usuario y edición en xt — tanda 42
+- **`base_de_datos_xt.html` sin Agregar ni Eliminar:** el usuario solo puede
+  EDITAR filas (y descargar formatos); ya no puede crear trabajadores ni
+  borrarlos. Para privilegio 2 el botón Editar ahora sí se ve (antes la vista
+  era de pura consulta); Importar CSV y Plantilla siguen ocultos para ese
+  privilegio.
+- **Menú lateral de privilegio 2:** ve la sección **Usuario** completa
+  (Inicio, Kárdex, Anecdotario, Base de Datos xt, P. de servicio y
+  P. por categoría) y puede usarlas; ve la sección **Datos** en modo
+  consulta (sin editar, como ya era); **Administración** sigue oculta
+  (base de datos admin, unidades, usuarios). Privilegio 1 (admin) sigue
+  viendo las tres secciones. El cambio vive en `sesion.js`
+  (`aplicarMenu()`, comparación sin acentos), así que aplica a todas las
+  páginas con menú lateral.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

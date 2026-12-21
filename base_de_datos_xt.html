@@ -67,7 +67,7 @@
         .toolbar-foot-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
         .descargas-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
         /* Leyenda y formatos pegados al lado derecho, a la altura del filtro
-           Tipo de plaza; Editar/Agregar/Eliminar quedan a la izquierda. */
+           Tipo de plaza; Editar queda a la izquierda. */
         .descargas-derecha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
         .descargas-legend { font-size: 12px; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
         .descargas-legend i, .descargas-legend svg { width: 15px; height: 15px; }
@@ -341,7 +341,7 @@
                         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
                     </div>
                     <!-- Filtros y acciones a la altura de la búsqueda, empezando con
-                         Borrar filtros; Editar/Agregar/Eliminar van después de
+                         Borrar filtros; Editar va después de
                          Descansos, hasta la derecha de la aplicación. -->
                     <div class="filtros-row">
                         <button class="btn btn-primary btn-acc-tb" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
@@ -385,13 +385,12 @@
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
 
-                <!-- DESCARGAS POR FILA: Editar / Agregar / Eliminar a la izquierda y,
-                     a la derecha, los formatos. Al pulsar un formato el usuario
+                <!-- DESCARGAS POR FILA: Editar a la izquierda (tanda 42: sin
+                     Agregar ni Eliminar; el usuario solo edita filas) y, a la
+                     derecha, los formatos. Al pulsar un formato el usuario
                      selecciona la fila del trabajador y se genera su PDF. -->
                 <div class="toolbar descargas-row" id="descargasRow">
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                    <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
-                    <button class="btn btn-primary btn-acc-tb btn-crud" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                     <!-- Leyenda + formatos pegados al lado derecho, a la altura
                          del filtro Tipo de plaza; los CRUD van a la izquierda. -->
                     <div class="descargas-derecha">
@@ -1121,13 +1120,13 @@
             reader.readAsText(file, 'utf-8');
         }
 
-        // ---- Editar / Agregar / Eliminar (por fila, sin mover el resto de la BD) ----
+        // ---- Editar (por fila, sin mover el resto de la BD) ----
         // Solo se edita UNA fila a la vez (editingRowIdx). El resto de la base
         // permanece intacto y en su posición original: nunca se reordena ni se
         // vuelve editable, así el contenido existente no se "mueve".
+        // Tanda 42: sin Agregar ni Eliminar; el usuario solo EDITA filas.
         let editingRowIdx = null;     // índice en DATA de la fila en edición (null = ninguna)
-        let addingNew = false;        // true si la fila en edición es un registro nuevo (cancelar la quita)
-        let modoSeleccion = null;     // 'editar' | 'eliminar' | null (modo selección de fila)
+        let modoSeleccion = null;     // 'editar' | 'descarga' | null (modo selección de fila)
         // Columnas editables con lista desplegable (select) tomada del módulo correspondiente.
         const DROP_FIELDS = ['categoria','categoria_corta','descansos','turno','tipo_plaza','tipo_contratacion','servicio1','servicio2','vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4'];
         // Columnas sin módulo dedicado: combobox (input + datalist) con sugerencias de la BD.
@@ -1199,19 +1198,14 @@
             if (dup) { appAlert('No se puede guardar: ya existe un trabajador con esa ' + dup + '.'); return; }
             DATA[idx] = temp;
             saveLocal(); saveCloud();
-            addingNew = false; editingRowIdx = null;
+            editingRowIdx = null;
             render();
             const counter = document.getElementById('result-count');
             if (counter) counter.innerHTML = '<b>Cambios guardados</b> correctamente en la base de datos.';
         }
-        // Cancela la edición (si era una fila nueva, la quita de la base).
+        // Cancela la edición (la fila vuelve a como estaba).
         function cancelarFila() {
-            const idx = editingRowIdx;
-            if (idx != null && addingNew && DATA[idx]) {
-                DATA.splice(idx, 1);
-                saveLocal(); saveCloud();
-            }
-            addingNew = false; editingRowIdx = null;
+            editingRowIdx = null;
             render();
         }
         // Maneja el clic en una fila según el modo de selección activo.
@@ -1219,12 +1213,10 @@
             if (idx == null || !DATA[idx]) return;
             if (modoSeleccion === 'editar') {
                 modoSeleccion = null;
-                editingRowIdx = idx; addingNew = false;
+                editingRowIdx = idx;
                 render();
                 const inp = document.querySelector('#db-tbody tr[data-idx="' + idx + '"] input.cell-input[data-field="plaza"]');
                 if (inp) inp.focus();
-            } else if (modoSeleccion === 'eliminar') {
-                eliminarTrabajadorIdx(idx);
             } else if (modoSeleccion === 'descarga') {
                 const tipo = descargaFilaTipo;
                 descargaFilaTipo = null;
@@ -1324,51 +1316,7 @@
             render();
         }
 
-        // ---- Agregar: añade una fila al final, la muestra y la deja lista para capturar. ----
-        function agregarTrabajador() {
-            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
-            if (!exigirUnidad()) return;
-            // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
-            const s = document.getElementById('searchInput'); if (s) s.value = '';
-            const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
-            const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
-            const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
-            modoSeleccion = null;
-            const vacio = {};
-            STORE_FIELDS.forEach(f => { vacio[f] = ''; });
-            vacio.unidad = unidadElegida() || distinctField('unidad')[0] || '';   // nace en la unidad asignada
-            DATA.push(vacio);
-            editingRowIdx = DATA.length - 1;
-            addingNew = true;
-            render();
-            // Llevar la tabla hasta el final para que se vea la fila agregada.
-            const scroll = document.querySelector('.table-scroll');
-            if (scroll) scroll.scrollTop = scroll.scrollHeight;
-            const filas = document.querySelectorAll('#db-tbody tr');
-            if (filas.length) { const inp = filas[filas.length - 1].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
-        }
-
-        // ---- Eliminar: pide seleccionar la fila y confirma con un submenú. ----
-        function toggleEliminar() {
-            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
-            if (!exigirUnidad()) return;
-            if (!DATA.length) { appAlert('No hay registros para eliminar.'); return; }
-            modoSeleccion = (modoSeleccion === 'eliminar') ? null : 'eliminar';
-            render();
-        }
-        function eliminarTrabajadorIdx(idx) {
-            if (idx == null || !DATA[idx]) return;
-            const r = DATA[idx];
-            const desc = String(r.nombre || r.matricula || r.plaza || ('registro #' + (idx + 1)));
-            appConfirm('¿Eliminar a "' + desc + '" de la base de datos?', () => {
-                DATA.splice(idx, 1);
-                saveLocal(); saveCloud();
-                modoSeleccion = null;
-                render();
-                const counter = document.getElementById('result-count');
-                if (counter) counter.innerHTML = '<b>Trabajador eliminado.</b> Quedan ' + DATA.length + ' registro(s).';
-            });
-        }
+        // (Tanda 42: sin Agregar ni Eliminar; el usuario solo EDITA filas.)
 
         // HTML del <datalist> de horarios (sugerencias de los valores ya en la BD).
         function horarioDatalistHTML() {
@@ -1631,15 +1579,12 @@
             if (tbl) {
                 const sel = !!modoSeleccion;   // editar / eliminar / descarga: filas clicables
                 tbl.classList.toggle('seleccionando', sel);
-                tbl.classList.toggle('seleccionando-eliminar', modoSeleccion === 'eliminar');
             }
             // Banner de acción según el estado (todos en tono rojo).
             if (editingRowIdx != null) {
-                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
+                mostrarBanner('Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
             } else if (modoSeleccion === 'editar') {
                 mostrarBanner('Selecciona la fila que deseas editar.', 'select');
-            } else if (modoSeleccion === 'eliminar') {
-                mostrarBanner('Selecciona la fila que deseas eliminar.', 'select');
             } else if (modoSeleccion === 'descarga') {
                 mostrarBanner('Selecciona la fila del trabajador para generar: ' + nombreFormatoDescarga(descargaFilaTipo) + '.', 'select');
             } else {
@@ -1776,8 +1721,7 @@
                 const vis = desc.filter(b => b.offsetParent !== null);
                 if (vis.length) {
                     const w = Math.max.apply(null, vis.map(medir));   // el más ancho: un formato
-                    // Editar/Agregar/Eliminar: 10% más largos que la vez anterior
-                    // (0.69 -> 0.76 del ancho de un formato; siguen más angostos).
+                    // Editar: 0.76 del ancho de un formato (más angosto).
                     const crud = vis.filter(b => b.classList.contains('btn-crud'));
                     const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
                     if (formatos.length && w > 0) formatos.forEach(b => b.style.minWidth = w + 'px');
@@ -1975,19 +1919,17 @@
             document.getElementById('btnTemplate').addEventListener('click', downloadTemplate);
             document.getElementById('btnExport').addEventListener('click', exportCSV);
             document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
-            // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
-            // Privilegio 2: sin cambios -> botones CRUD ocultos (solo consulta y
-            // descargas de formatos), e importar/limpiar/plantilla también fuera.
+            // Editar: por fila, sin mover el resto de la base.
+            // Privilegio 2 (tanda 42): puede EDITAR filas y descargar formatos;
+            // solo se ocultan Importar CSV y Plantilla (cambios de base por CSV).
             function aplicarSoloLectura() {
                 if (!(window.Sesion && Sesion.soloLectura())) return;
-                ['btnEditar', 'btnAddTrab', 'btnDelTrab', 'btnImport', 'btnTemplate'].forEach(id => {
+                ['btnImport', 'btnTemplate'].forEach(id => {
                     const b = document.getElementById(id); if (b) b.style.display = 'none';
                 });
             }
             aplicarSoloLectura();
             document.getElementById('btnEditar').addEventListener('click', toggleEditar);
-            document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
-            document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);
             // Click en fila: según el modo de selección activo (editar / eliminar).
             document.getElementById('db-tbody').addEventListener('click', (e) => {
                 if (!modoSeleccion) return;
