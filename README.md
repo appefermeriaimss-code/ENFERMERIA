@@ -291,6 +291,21 @@ unidad se conservan siempre (visibles con Unidad = todas).
 - **Anchos:** columna # +15% (44→51px), MATRÍCULA DEL TITULAR −10%
   (150→135px).
 
+### 10.6 Pestaña base de datos: unidad obligatoria — tanda 41
+- **Sin unidad seleccionada no se muestra ninguna base de datos.** Al entrar
+  a la pestaña el filtro arranca en el placeholder "Unidad" y la vista queda
+  vacía con el aviso de elegir unidad; ya no existe la vista "todas".
+- **Descarga masiva por unidad:** kárdex en blanco, kárdex con vacaciones,
+  anecdotario horizontal y anecdotario vertical descargan SOLO los formatos
+  de la unidad seleccionada (antes sumaba todas las bases). Los contadores
+  del modal (Todos/Matutino/Vespertino/Nocturno) son de esa unidad.
+- **Coherencia del flujo:** Importar CSV, Agregar, Editar, Eliminar y las
+  descargas de fila piden unidad elegida; Exportar CSV, Plantilla y Limpiar
+  siguen operando sobre la base completa (respaldo). "Borrar filtros" ya no
+  quita la unidad. Tras importar el CSV de una unidad la pestaña salta a esa
+  unidad (tanda 39). `base_de_datos_xt.html` limita su descarga masiva a la
+  unidad asignada al usuario.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

@@ -517,9 +517,9 @@
                     </div>
                     <div class="empty-state" id="empty-state">
                         <i data-lucide="database"></i>
-                        <h3>Sin registros</h3>
-                        <p>Importa un archivo CSV para llenar la base de datos.</p>
-                        <p class="hint">Pulsa <b>Importar CSV</b> al final de la tabla, o arrastra el archivo sobre esta área.</p>
+                        <h3 id="empty-title">Sin registros</h3>
+                        <p id="empty-msg">Importa un archivo CSV para llenar la base de datos.</p>
+                        <p class="hint" id="empty-hint">Pulsa <b>Importar CSV</b> al final de la tabla, o arrastra el archivo sobre esta área.</p>
                     </div>
                 </div>
 
@@ -874,6 +874,9 @@
             const todos = lista.concat(distinctField('unidad'));
             const seen = {}, out = [];
             todos.forEach(v => { const t = String(v).trim(); if (t && !seen[t.toUpperCase()]) { seen[t.toUpperCase()] = true; out.push(t); } });
+            // La primera opción ("Unidad", valor 'todas') es el placeholder:
+            // SIN unidad elegida no se muestra ninguna base (tanda 41); ya no
+            // existe la vista de todas las unidades a la vez.
             sel.innerHTML = '<option value="todas">Unidad</option>' +
                 out.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
             sel.value = (actual === 'todas' || out.indexOf(actual) >= 0) ? actual : 'todas';
@@ -885,11 +888,14 @@
             const v = String(sel.value || 'todas').trim();
             return (v && v !== 'todas') ? v : '';
         }
-        // La unidad ya no se exige para usar los botones: la asigna el
-        // administrador (leyenda "Unidad de trabajo"); el botón Limpiar puede
-        // eliminar incluso una base cargada SIN unidad.
+        // Flujo por unidad (tanda 41): la pestaña muestra y descarga los
+        // formatos UNIDAD POR UNIDAD. Sin unidad elegida no se ve ninguna
+        // base y las acciones (importar, agregar, editar, eliminar, descargas
+        // de formatos) piden elegir la unidad primero.
         function exigirUnidad() {
-            return true;
+            if (unidadElegida()) return true;
+            appAlert('Elige primero la unidad en el filtro de arriba: esta pestaña muestra y descarga los formatos unidad por unidad.');
+            return false;
         }
 
         // ---- Listas desplegables propias para los filtros con ícono ----
@@ -1092,7 +1098,8 @@
         // ---- Importar CSV ----
         function importCSVFile(file) {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de importar.'); return; }
-            if (!exigirUnidad()) return;
+            // El import es la vía para LLENAR la base: no exige unidad (la
+            // pestaña salta a la unidad del CSV tras importarlo).
             const reader = new FileReader();
             reader.onload = e => {
                 try {
@@ -1326,13 +1333,13 @@
         // Borra la barra de búsqueda y los filtros de Turnos / Categorías / Descansos.
         function borrarFiltros() {
             if (editingRowIdx != null || modoSeleccion) { appAlert('Termina o cancela la acción en curso antes de borrar los filtros.'); return; }
-            if (!exigirUnidad()) return;
             const s = document.getElementById('searchInput'); if (s) s.value = '';
             const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
             const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
             const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
             const ftp = document.getElementById('filtroTipoPlaza'); if (ftp) ftp.value = 'todos';
-            const fu = document.getElementById('filtroUnidad'); if (fu) fu.value = 'todas';
+            // La unidad NO se borra: la pestaña se queda en la unidad elegida
+            // (solo se limpian búsqueda y los demás filtros).
             render();
         }
 
@@ -1610,7 +1617,20 @@
             const tp = (document.getElementById('filtroTipoPlaza') || {}).value || 'todos';
             const porTP = (tp === 'todos') ? porDesc : porDesc.filter(r => filaCumpleTipoPlaza(r, tp));
             const un = (document.getElementById('filtroUnidad') || {}).value || 'todas';
-            const porUn = (un === 'todas') ? porTP : porTP.filter(r => String(r.unidad || '').trim().toUpperCase() === un.toUpperCase());
+            // Sin unidad elegida (placeholder "Unidad"): NO se muestra
+            // ninguna base de datos; se pide elegir la unidad primero.
+            if (un === 'todas') {
+                actualizarDescChips([]);
+                document.getElementById('db-tbody').innerHTML = '';
+                const emptyS = document.getElementById('empty-state');
+                if (emptyS) emptyS.style.display = '';
+                const et = document.getElementById('empty-title'); if (et) et.textContent = 'Elige una unidad';
+                const em = document.getElementById('empty-msg'); if (em) em.textContent = 'Selecciona la unidad en el filtro de arriba para ver su base de datos.';
+                const eh = document.getElementById('empty-hint'); if (eh) eh.textContent = 'Los formatos y la descarga masiva también se generan por unidad: elige la unidad que quieres ver o descargar.';
+                const cnt = document.getElementById('result-count'); if (cnt) cnt.innerHTML = 'Elige una unidad para ver su base de datos.';
+                return;
+            }
+            const porUn = porTP.filter(r => String(r.unidad || '').trim().toUpperCase() === un.toUpperCase());
             const list0 = q ? porUn.filter(r => STORE_FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porUn;
             // Orden de la base: por categoría y, dentro de ella, del
             // trabajador MÁS ANTIGUO al más reciente; sin antigüedad hasta
@@ -1624,8 +1644,13 @@
             if (list.length === 0) {
                 tbody.innerHTML = '';
                 empty.style.display = '';
+                const et = document.getElementById('empty-title'); if (et) et.textContent = 'Sin registros';
+                const em = document.getElementById('empty-msg'); if (em) em.textContent = 'Importa un archivo CSV para llenar la base de datos.';
+                const eh = document.getElementById('empty-hint'); if (eh) eh.innerHTML = 'Pulsa <b>Importar CSV</b> al final de la tabla, o arrastra el archivo sobre esta área.';
                 if (DATA.length === 0) {
                     counter.innerHTML = 'No hay registros. Importa un archivo CSV para empezar.';
+                } else if (!q && unidadElegida()) {
+                    counter.innerHTML = 'No hay registros de la unidad <b>' + esc(unidadElegida()) + '</b> en la base de datos.';
                 } else {
                     counter.innerHTML = 'Sin resultados para "<b>' + esc(document.getElementById('searchInput').value) + '</b>".';
                 }
@@ -1717,9 +1742,8 @@
             a.href = url; a.download = filename; document.body.appendChild(a); a.click();
             document.body.removeChild(a); URL.revokeObjectURL(url);
         }
-        function downloadTemplate() { if (!exigirUnidad()) return; downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
+        function downloadTemplate() { downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
         function exportCSV() {
-            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('No hay datos para exportar.'); return; }
             const rows = [CSV_HEADER].concat(DATA.map(r => STORE_FIELDS.map(f => f === 'categoria_corta' ? cortaEfectiva(r) : r[f])));
             downloadCSV('base_de_datos_personal.csv', rows);
@@ -1730,7 +1754,6 @@
         // columna Unidad vacía): el aviso lo informa y borra igual.
         function clearData() {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
-            if (!exigirUnidad()) return;
             if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
             const sinUnidad = DATA.filter(r => !String(r.unidad || '').trim()).length;
             const aviso = sinUnidad
@@ -2144,7 +2167,14 @@
                 var ftp = document.getElementById('filtroTipoPlaza');
                 if (ftp && f.tipoPlaza != null) { ftp.value = f.tipoPlaza; uso = true; }
                 var fu = document.getElementById('filtroUnidad');
-                if (fu && f.unidad != null) { fu.value = f.unidad; uso = true; }
+                if (fu && f.unidad != null) {
+                    // El select aún no tiene opciones (se llenan en el primer
+                    // render): se deja pendiente para que cargarUnidadesFiltro
+                    // aplique esa unidad y no se pierda al volver.
+                    unidadPendiente = String(f.unidad);
+                    fu.value = f.unidad;
+                    uso = true;
+                }
                 return uso;
             } catch (e) { return false; }
         }
@@ -2209,16 +2239,27 @@
         // se confirma con Aceptar. Cancelar cierra sin descargar nada.
         var descargaPendiente = null;
         var opcionTurnoSel = null;
+        // Base de la descarga masiva (tanda 41): SOLO los registros de la
+        // unidad seleccionada en el filtro; nunca la suma de todas las bases.
+        var descargaBase = [];
+        function listaUnidadVista() {
+            var un = unidadElegida();
+            if (!un) return [];
+            return DATA.filter(function (r) {
+                return String(r.unidad || '').trim().toUpperCase() === un.toUpperCase();
+            });
+        }
         function descargarTodos(tipo) {
             if (!exigirUnidad()) return;
-            if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
+            descargaBase = listaUnidadVista();
+            if (!descargaBase.length) { appAlert('No hay registros de la unidad "' + unidadElegida() + '" en la base de datos.'); return; }
             var turnos = { MATUTINO: 0, VESPERTINO: 0, NOCTURNO: 0 };
-            DATA.forEach(function (r) {
+            descargaBase.forEach(function (r) {
                 var t = String(r.turno || '').trim().toUpperCase();
                 if (turnos[t] != null) turnos[t]++;
             });
             descargaPendiente = tipo;
-            document.getElementById('op-todos-n').textContent = DATA.length;
+            document.getElementById('op-todos-n').textContent = descargaBase.length;
             document.getElementById('op-mat-n').textContent = turnos.MATUTINO;
             document.getElementById('op-ves-n').textContent = turnos.VESPERTINO;
             document.getElementById('op-noc-n').textContent = turnos.NOCTURNO;
@@ -2250,17 +2291,19 @@
                 if (!opcionTurnoSel) return;
                 var tipo = descargaPendiente, valor = opcionTurnoSel;
                 cerrarModalTurnos();
-                if (valor === 'todos') { iniciarDescargaMasiva(DATA, tipo); return; }
+                if (valor === 'todos') { iniciarDescargaMasiva(descargaBase, tipo); return; }
                 descargarPorTurno(valor, tipo);
             });
         }
         initModalTurnos();
         function filtrarTurno(turno) {
-            return DATA.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
+            // Dentro de la unidad elegida (la base que abrió el modal).
+            var base = descargaBase.length ? descargaBase : listaUnidadVista();
+            return base.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
         }
         function descargarPorTurno(turno, tipo) {
             var lista = filtrarTurno(turno);
-            if (!lista.length) { appAlert('No hay registros del turno ' + turno.toLowerCase() + ' en la base de datos.'); return; }
+            if (!lista.length) { appAlert('No hay registros del turno ' + turno.toLowerCase() + ' de la unidad "' + unidadElegida() + '".'); return; }
             iniciarDescargaMasiva(lista, tipo);
         }
         function iniciarDescargaMasiva(lista, tipo) {

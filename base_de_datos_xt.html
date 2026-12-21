@@ -1047,7 +1047,8 @@
         // ---- Importar CSV ----
         function importCSVFile(file) {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de importar.'); return; }
-            if (!exigirUnidad()) return;
+            // El import es la vía para LLENAR la base: no exige unidad (la
+            // pestaña salta a la unidad del CSV tras importarlo).
             const reader = new FileReader();
             reader.onload = e => {
                 try {
@@ -2161,16 +2162,28 @@
         // se confirma con Aceptar. Cancelar cierra sin descargar nada.
         var descargaPendiente = null;
         var opcionTurnoSel = null;
+        // Base de la descarga masiva (tanda 41): SOLO los registros de la
+        // unidad asignada al usuario (nunca la suma de todas las bases).
+        var descargaBase = [];
+        function listaUnidadVista() {
+            var un = unidadElegida();
+            if (!un) return [];
+            return DATA.filter(function (r) {
+                return String(r.unidad || '').trim().toUpperCase() === un.toUpperCase();
+            });
+        }
         function descargarTodos(tipo) {
             if (!exigirUnidad()) return;
-            if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
+            if (!unidadElegida()) { appAlert('Sin unidad asignada: no hay formatos que descargar.'); return; }
+            descargaBase = listaUnidadVista();
+            if (!descargaBase.length) { appAlert('No hay registros de la unidad "' + unidadElegida() + '" en la base de datos.'); return; }
             var turnos = { MATUTINO: 0, VESPERTINO: 0, NOCTURNO: 0 };
-            DATA.forEach(function (r) {
+            descargaBase.forEach(function (r) {
                 var t = String(r.turno || '').trim().toUpperCase();
                 if (turnos[t] != null) turnos[t]++;
             });
             descargaPendiente = tipo;
-            document.getElementById('op-todos-n').textContent = DATA.length;
+            document.getElementById('op-todos-n').textContent = descargaBase.length;
             document.getElementById('op-mat-n').textContent = turnos.MATUTINO;
             document.getElementById('op-ves-n').textContent = turnos.VESPERTINO;
             document.getElementById('op-noc-n').textContent = turnos.NOCTURNO;
@@ -2202,13 +2215,15 @@
                 if (!opcionTurnoSel) return;
                 var tipo = descargaPendiente, valor = opcionTurnoSel;
                 cerrarModalTurnos();
-                if (valor === 'todos') { iniciarDescargaMasiva(DATA, tipo); return; }
+                if (valor === 'todos') { iniciarDescargaMasiva(descargaBase, tipo); return; }
                 descargarPorTurno(valor, tipo);
             });
         }
         initModalTurnos();
         function filtrarTurno(turno) {
-            return DATA.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
+            // Dentro de la unidad asignada (la base que abrió el modal).
+            var base = descargaBase.length ? descargaBase : listaUnidadVista();
+            return base.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
         }
         function descargarPorTurno(turno, tipo) {
             var lista = filtrarTurno(turno);
