@@ -4,8 +4,8 @@
   "description": "TRAUMA",
   "start_url": "https://hortovfnprogmast-hub.github.io/ENFERMERIA/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#112A49",
+  "theme_color": "#112A49",
   "icons": [
     {
       "src": "https://i.ibb.co/kgkCHG41/LOGOAPPENF192-X192.jpg",

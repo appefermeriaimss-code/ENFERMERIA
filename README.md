@@ -430,6 +430,29 @@ unidad se conservan siempre (visibles con Unidad = todas).
   - Privilegio 2 ve y edita solo su unidad asignada; el administrador ve toda
     la base.
 
+### 10.12 Opciones de marca completas, Add trabajador por unidad y ajustes móviles — tanda 47
+- **M1-M4 (vacaciones) en BD / xt / Add trabajador:** la lista desplegable
+  ahora trae TODAS las opciones de la primera columna del código `marca.html`:
+  0, 1, 2, 3, 4, 5, 6, 9 y las fracciones 0/7, 1/7, 2/7, 3/7, 4/7, 5/7 y 9/7
+  (antes solo 0-9). Si el trabajador ya tiene un valor fuera de la lista
+  (p. ej. "-"), se mantiene visible al final para no perderlo.
+- **Menú:** "Add trabajador" queda POR BAJO de Inicio (sección Usuario).
+- **Add trabajador — búsqueda por unidad:** la lista desplegable solo
+  muestra trabajadores de la unidad asignada al usuario en `usuarios.html`
+  (también para el administrador, si tiene unidad asignada; sin unidad
+  asignada se ve toda la base). Antes el admin veía todas las unidades.
+- **Add trabajador — lista desplegable:** sin columna "Cat. corta",
+  separación entre plaza / matrícula / nombre reducida a la mitad (gap 5px)
+  y el nombre ya no se corta (sin puntos suspensivos).
+- **Add trabajador — celular (<=640px):** los 4 botones de descarga
+  (Kardex en blanco / con vacaciones, Anecdotario horizontal / vertical)
+  quedan del MISMO ancho en una rejilla de 2 columnas.
+- **PWA (instalada en el celular):** la franja de estado del teléfono
+  (hora, Wi-Fi, batería) ahora es del mismo color que el fondo de la
+  aplicación (#112A49): `theme-color` del index, `background_color` y
+  `theme_color` del manifest, y versión de caché nueva (`v47`) para que el
+  celular descargue el cambio al abrir la app.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

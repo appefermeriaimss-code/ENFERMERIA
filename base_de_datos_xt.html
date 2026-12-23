@@ -1139,13 +1139,16 @@
         //    (blanco + 0-31): listas desplegables.
         //  - R1-R4 (vacaciones): blanco + 1 al 24.
         //  - M1-M4 (marca): blanco + la primera columna del código marca
-        //    (marca.html: 0-9).
+        //    (marca.html: 0-6, 9 y 0/7 a 5/7, 9/7 — tanda 47).
         const DATE_FIELDS = ['fecha_ingreso'];
         function rangoNumeros(hasta) {
             const out = [];
             for (var i = 0; i <= hasta; i++) out.push(String(i));
             return out;
         }
+        // Tanda 47 — M1-M4: TODAS las opciones de la primera columna del
+        // código marca.html: 0-6, 9 y las fracciones 0/7 a 5/7 y 9/7.
+        const MARCA_PRIMERA_COL = ['0','1','2','3','4','5','6','9','0/7','1/7','2/7','3/7','4/7','5/7','9/7'];
         const NUM_DROP = {
             antig_anios: [''].concat(rangoNumeros(50)),
             antig_quincenas: [''].concat(rangoNumeros(24)),
@@ -1154,10 +1157,10 @@
             vac_r2: [''].concat(rangoNumeros(24).slice(1)),
             vac_r3: [''].concat(rangoNumeros(24).slice(1)),
             vac_r4: [''].concat(rangoNumeros(24).slice(1)),
-            vac_m1: [''].concat(rangoNumeros(9)),
-            vac_m2: [''].concat(rangoNumeros(9)),
-            vac_m3: [''].concat(rangoNumeros(9)),
-            vac_m4: [''].concat(rangoNumeros(9))
+            vac_m1: [''].concat(MARCA_PRIMERA_COL),
+            vac_m2: [''].concat(MARCA_PRIMERA_COL),
+            vac_m3: [''].concat(MARCA_PRIMERA_COL),
+            vac_m4: [''].concat(MARCA_PRIMERA_COL)
         };
         const EDIT_ICON = '<i data-lucide="pencil"></i> Editar';
         const SAVE_ICON = '<i data-lucide="save"></i> Guardar';

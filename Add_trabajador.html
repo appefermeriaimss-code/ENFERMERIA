@@ -67,17 +67,18 @@
         .search-input:focus { border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(17,42,73,0.10); }
 
         /* Panel desplegable de coincidencias (como P. de servicio) */
-        .ac-panel { position: absolute; z-index: 10001; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.18); max-height: 280px; overflow-y: auto; min-width: 460px; font-size: 12px; }
-        .ac-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: center; }
+        /* Tanda 47: sin columna de categoría corta y con la separación entre
+           plaza / matrícula / nombre a la mitad (el nombre ya no se corta). */
+        .ac-panel { position: absolute; z-index: 10001; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.18); max-height: 280px; overflow-y: auto; min-width: 300px; font-size: 12px; }
+        .ac-row { display: flex; gap: 5px; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: center; }
         .ac-row:last-child { border-bottom: none; }
         .ac-row:hover, .ac-row.active { background: var(--light-blue); }
-        .ac-row .ac-plaza, .ac-row .ac-mat, .ac-row .ac-nom, .ac-row .ac-corta { color: var(--text-main); font-weight: 400; font-size: 12px; }
-        .ac-row .ac-plaza { min-width: 72px; }
-        .ac-row .ac-mat { min-width: 92px; }
-        .ac-row .ac-nom { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ac-row .ac-corta { min-width: 86px; text-align: right; }
-        .ac-head { display: flex; gap: 10px; padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
-        .ac-head .ac-plaza { min-width: 72px; } .ac-head .ac-mat { min-width: 92px; } .ac-head .ac-nom { flex: 1; } .ac-head .ac-corta { min-width: 86px; text-align: right; }
+        .ac-row .ac-plaza, .ac-row .ac-mat, .ac-row .ac-nom { color: var(--text-main); font-weight: 400; font-size: 12px; }
+        .ac-row .ac-plaza { min-width: 36px; }
+        .ac-row .ac-mat { min-width: 46px; }
+        .ac-row .ac-nom { flex: 1; }
+        .ac-head { display: flex; gap: 5px; padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+        .ac-head .ac-plaza { min-width: 36px; } .ac-head .ac-mat { min-width: 46px; } .ac-head .ac-nom { flex: 1; }
         .ac-empty { padding: 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
 
         /* Ficha del trabajador elegido */
@@ -138,6 +139,13 @@
             .sidebar.open { left: 0; }
             .content { padding: 16px 12px; }
             .ac-panel { min-width: 0; width: 100%; }
+        }
+        /* Tanda 47 — celular: los 4 botones de descarga del mismo ancho
+           (rejilla de 2 columnas: kardex en blanco / con vacaciones arriba,
+           anecdotario horizontal / vertical abajo). */
+        @media (max-width: 640px) {
+            .desc-row { display: grid; grid-template-columns: 1fr 1fr; }
+            .btn-desc { width: 100%; justify-content: center; }
         }
     </style>
 </head>
@@ -344,8 +352,12 @@
             return String(r.categoria_corta || '');
         }
         function rangoNumeros(hasta) { const out = []; for (var i = 0; i <= hasta; i++) out.push(String(i)); return out; }
-        // Listas del cuestionario (tanda 46): AÑOS 0-50, QNAS 0-24, DÍAS 0-31,
-        // R1-R4 1-24 y M1-M4 la primera columna del código marca (0-9).
+        // Listas del cuestionario (tanda 46/47): AÑOS 0-50, QNAS 0-24, DÍAS
+        // 0-31, R1-R4 1-24 y M1-M4 las opciones de la primera columna del
+        // código marca (0-6, 9 y 0/7 a 5/7, 9/7).
+        // Tanda 47 — M1-M4: TODAS las opciones de la primera columna del
+        // código marca.html: 0-6, 9 y las fracciones 0/7 a 5/7 y 9/7.
+        const MARCA_PRIMERA_COL = ['0','1','2','3','4','5','6','9','0/7','1/7','2/7','3/7','4/7','5/7','9/7'];
         const NUM_DROP = {
             antig_anios: [''].concat(rangoNumeros(50)),
             antig_quincenas: [''].concat(rangoNumeros(24)),
@@ -354,10 +366,10 @@
             vac_r2: [''].concat(rangoNumeros(24).slice(1)),
             vac_r3: [''].concat(rangoNumeros(24).slice(1)),
             vac_r4: [''].concat(rangoNumeros(24).slice(1)),
-            vac_m1: [''].concat(rangoNumeros(9)),
-            vac_m2: [''].concat(rangoNumeros(9)),
-            vac_m3: [''].concat(rangoNumeros(9)),
-            vac_m4: [''].concat(rangoNumeros(9))
+            vac_m1: [''].concat(MARCA_PRIMERA_COL),
+            vac_m2: [''].concat(MARCA_PRIMERA_COL),
+            vac_m3: [''].concat(MARCA_PRIMERA_COL),
+            vac_m4: [''].concat(MARCA_PRIMERA_COL)
         };
         // Campos con lista del catálogo correspondiente.
         const CATALOGO_DROP = {
@@ -408,7 +420,11 @@
         // La base disponible: la unidad asignada al usuario (privilegio 2) o
         // toda la base (privilegio 1).
         function baseDisponible() {
-            if (window.Sesion && Sesion.unidadFija()) return Sesion.filtrarPorUnidad(DATA);
+            // Tanda 47: siempre la unidad asignada al usuario en usuarios.html
+            // (también para el administrador); sin unidad asignada se ve toda
+            // la base.
+            const u = (window.Sesion && Sesion.unidadAsignada()) || '';
+            if (u) return Sesion.filtrarPorUnidad(DATA);
             return DATA;
         }
         let acPanel = null, acRows = [], acActive = -1;
@@ -428,13 +444,12 @@
         function acPosition(input) {
             const r = input.getBoundingClientRect();
             acPanel.style.top = (r.bottom + window.scrollY + 4) + 'px';
-            // Alineado con el borde derecho del input (el panel puede ser más
-            // ancho que la caja de búsqueda en pantallas chicas).
+            // Alineado a la izquierda de la caja de búsqueda sin salirse de
+            // la pantalla: se mide el panel ya visible.
             let left = r.left + window.scrollX;
-            const pw = 520;
+            const pw = acPanel.offsetWidth || 460;
             if (left + pw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - pw);
             acPanel.style.left = left + 'px';
-            acPanel.style.minWidth = '320px';
             acPanel.style.maxWidth = '96vw';
         }
         function acRender(q) {
@@ -452,13 +467,12 @@
                 acPanel.innerHTML = '<div class="ac-empty">Sin coincidencias en la base de datos</div>';
                 return;
             }
-            const head = '<div class="ac-head"><span class="ac-plaza">Plaza</span><span class="ac-mat">Matrícula</span><span class="ac-nom">Nombre</span><span class="ac-corta">Cat. corta</span></div>';
+            const head = '<div class="ac-head"><span class="ac-plaza">Plaza</span><span class="ac-mat">Matrícula</span><span class="ac-nom">Nombre</span></div>';
             const rows = matches.map(function (r, i) {
                 return '<div class="ac-row" data-i="' + i + '">'
                     + '<span class="ac-plaza">' + esc(r.plaza || '') + '</span>'
                     + '<span class="ac-mat">' + esc(r.matricula || '') + '</span>'
                     + '<span class="ac-nom">' + esc(r.nombre || '') + '</span>'
-                    + '<span class="ac-corta">' + esc(cortaEfectiva(r)) + '</span>'
                     + '</div>';
             }).join('');
             acPanel.innerHTML = head + rows;
@@ -466,8 +480,8 @@
         function acShow(input) {
             acEnsurePanel();
             acRender(input.value);
+            acPanel.style.display = 'block';   // visible antes de medirlo
             acPosition(input);
-            acPanel.style.display = 'block';
         }
         function acHide() {
             if (acPanel) acPanel.style.display = 'none';
@@ -728,8 +742,9 @@
             const el = document.getElementById('result-count');
             if (!el) return;
             const base = baseDisponible();
-            if (window.Sesion && Sesion.unidadFija()) {
-                el.innerHTML = '<b>' + base.length + '</b> registros en la base de datos de <b>' + esc(Sesion.unidadAsignada()) + '</b>.';
+            const unidadUsuario = (window.Sesion && Sesion.unidadAsignada()) || '';
+            if (unidadUsuario) {
+                el.innerHTML = '<b>' + base.length + '</b> registros en la base de datos de <b>' + esc(unidadUsuario) + '</b>.';
             } else if (fichaIdx != null) {
                 const u = String(DATA[fichaIdx].unidad || '').trim();
                 el.innerHTML = u
