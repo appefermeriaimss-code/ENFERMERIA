@@ -1182,9 +1182,35 @@
         let addingNew = false;        // true si la fila en edición es un registro nuevo (cancelar la quita)
         let modoSeleccion = null;     // 'editar' | 'eliminar' | null (modo selección de fila)
         // Columnas editables con lista desplegable (select) tomada del módulo correspondiente.
-        const DROP_FIELDS = ['categoria','categoria_corta','descansos','turno','tipo_plaza','tipo_contratacion','servicio1','servicio2','vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4'];
+        const DROP_FIELDS = ['categoria','categoria_corta','descansos','turno','tipo_plaza','tipo_contratacion','servicio1','servicio2'];
         // Columnas sin módulo dedicado: combobox (input + datalist) con sugerencias de la BD.
         const DATALIST_FIELDS = ['horario'];
+        // Tanda 46 — widgets nuevos en la fila en edición:
+        //  - FECHA DE INGRESO: calendario nativo (input type="date").
+        //  - ANTIGÜEDAD AÑOS (blanco + 0-50), QNAS (blanco + 0-24) y DÍAS
+        //    (blanco + 0-31): listas desplegables.
+        //  - R1-R4 (vacaciones): blanco + 1 al 24.
+        //  - M1-M4 (marca): blanco + la primera columna del código marca
+        //    (marca.html: 0-9).
+        const DATE_FIELDS = ['fecha_ingreso'];
+        function rangoNumeros(hasta) {
+            const out = [];
+            for (var i = 0; i <= hasta; i++) out.push(String(i));
+            return out;
+        }
+        const NUM_DROP = {
+            antig_anios: [''].concat(rangoNumeros(50)),
+            antig_quincenas: [''].concat(rangoNumeros(24)),
+            antig_dias: [''].concat(rangoNumeros(31)),
+            vac_r1: [''].concat(rangoNumeros(24).slice(1)),
+            vac_r2: [''].concat(rangoNumeros(24).slice(1)),
+            vac_r3: [''].concat(rangoNumeros(24).slice(1)),
+            vac_r4: [''].concat(rangoNumeros(24).slice(1)),
+            vac_m1: [''].concat(rangoNumeros(9)),
+            vac_m2: [''].concat(rangoNumeros(9)),
+            vac_m3: [''].concat(rangoNumeros(9)),
+            vac_m4: [''].concat(rangoNumeros(9))
+        };
         const EDIT_ICON = '<i data-lucide="pencil"></i> Editar';
         const SAVE_ICON = '<i data-lucide="save"></i> Guardar';
 
@@ -1192,6 +1218,20 @@
         function cellEditHTML(r, f, idx) {
             const val = String(r[f] == null ? '' : r[f]);
             const valEsc = esc(val);
+            // Tanda 46: las listas numéricas nuevas (AÑOS/QNAS/DÍAS y
+            // vacaciones R1-R4 / M1-M4) tienen PRIORIDAD sobre los catálogos.
+            if (NUM_DROP[f]) {
+                const cur = String(r[f] == null ? '' : r[f]).trim();
+                const opts = NUM_DROP[f].slice();
+                if (cur !== '' && !opts.some(o => o === cur)) opts.push(cur);
+                let oh = '';
+                opts.forEach(function (o) {
+                    const sel = (String(o) === cur) ? ' selected' : '';
+                    const et = (o === '') ? '(En blanco)' : o;
+                    oh += '<option value="' + esc(o) + '"' + sel + '>' + esc(et) + '</option>';
+                });
+                return '<select class="cell-select" data-idx="' + idx + '" data-field="' + f + '">' + oh + '</select>';
+            }
             if (DROP_FIELDS.indexOf(f) >= 0) {
                 let opts = opcionesCampo(f);
                 // SERVICIO 1/2 (y descansos): siempre con opción en blanco al
@@ -1218,6 +1258,15 @@
                 // Asegurar que el valor actual siempre esté visible aunque no esté en el catálogo.
                 const extra = (!curInOpts && String(cur) !== '') ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>' : '';
                 return '<select class="cell-select" data-idx="' + idx + '" data-field="' + f + '">' + extra + optHtml + '</select>';
+            }
+            // Tanda 46 — FECHA DE INGRESO: calendario nativo. El valor de la
+            // base puede venir como dd/mm/aaaa o aaaa-mm-dd; el input date
+            // necesita aaaa-mm-dd.
+            if (DATE_FIELDS.indexOf(f) >= 0) {
+                let v = val.trim();
+                const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                if (m) { var yy = parseInt(m[3], 10); if (yy < 100) yy += 2000; v = yy + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[1].length < 2 ? '0' : '') + m[1]; }
+                return '<input type="date" class="cell-input" data-idx="' + idx + '" data-field="' + f + '" value="' + esc(v) + '">';
             }
             if (DATALIST_FIELDS.indexOf(f) >= 0) {
                 return '<input class="cell-input" list="dl-' + f + '" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
@@ -1721,10 +1770,11 @@
 
             // Contador: con una unidad seleccionada cuenta SOLO los
             // registros de ESA unidad (no la sumatoria total de la base).
+            // Tanda 46: la cantidad también reacciona a los filtros Turnos /
+            // Categorías / Descansos / Tipo de plaza (los registros de la
+            // unidad que cumplen el filtro activo).
             const unidadVista = unidadElegida();
-            const totalDeVista = unidadVista
-                ? DATA.filter(r => String(r.unidad || '').trim().toUpperCase() === unidadVista.toUpperCase()).length
-                : DATA.length;
+            const totalDeVista = porUn.length ? porUn.length : (unidadVista ? 0 : DATA.length);
             const shown = list.length;
             counter.innerHTML = q
                 ? 'Mostrando <b>' + shown + '</b> de <b>' + totalDeVista + '</b> registros.'

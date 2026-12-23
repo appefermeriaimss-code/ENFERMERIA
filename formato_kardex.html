@@ -1124,7 +1124,17 @@
   if (!a) return;
   try {
     var origen = localStorage.getItem('formatoOrigen');
-    if (origen === 'base-datos' || origen === 'base-datos-xt') {
+    if (origen === 'add-trabajador') {
+      // Tanda 46: el formato se abrió desde Add trabajador: Regresar APP
+      // vuelve a esa página para seguir editando / descargando formatos.
+      a.setAttribute('href', 'Add_trabajador.html');
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        try { localStorage.removeItem('formatoOrigen'); } catch (e) {}
+        window.close();
+        setTimeout(function () { window.location.href = 'Add_trabajador.html'; }, 150);
+      });
+    } else if (origen === 'base-datos' || origen === 'base-datos-xt') {
       // El formato se abrió en una PESTAÑA NUEVA desde la Base de Datos:
       // Regresar APP cierra esta pestaña y el usuario vuelve a la pestaña
       // de la base que ya tenía abierta (con sus filtros intactos).

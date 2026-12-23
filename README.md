@@ -387,6 +387,49 @@ unidad se conservan siempre (visibles con Unidad = todas).
     nombre de la unidad queda solo como último recurso para no dejar la línea
     vacía.
 
+### 10.11 Edición con widgets, contador por filtros, descarga masiva en xt y Add trabajador — tanda 46
+- **Editar en `base_de_datos_xt.html` (restringido):** el botón Editar solo
+  abre como editables MATRÍCULA, NOMBRE, DESCANSOS, TURNO, FECHA DE INGRESO,
+  ANTIGÜEDAD (AÑOS/QNAS./DÍAS), vacaciones R1-R4 y M1-M4, CURP, RFC,
+  N° SEGURIDAD SOCIAL, SERVICIO 1/2, TIPO DE CONTRATACIÓN, MATRÍCULA Y NOMBRE
+  DEL TITULAR y OBSERVACIONES. Plaza, tipo de plaza, categoría, categoría
+  corta, horario y unidad quedan como texto (solo consulta).
+- **Editar en `base_de_datos.html` (admin):** sigue abriendo TODA la fila,
+  pero con los mismos widgets nuevos.
+- **Widgets nuevos (ambas páginas):**
+  - FECHA DE INGRESO: calendario nativo (`input type="date"`; acepta el valor
+    guardado en dd/mm/aaaa o aaaa-mm-dd).
+  - AÑOS: lista en blanco + 0 a 50 · QNAS.: en blanco + 0 a 24 · DÍAS: en
+    blanco + 0 a 31.
+  - R1-R4: en blanco + 1 al 24 · M1-M4: en blanco + 0 al 9 (la primera
+    columna del código marca). Estas listas nuevas tienen prioridad sobre los
+    catálogos viejos de rol/marca.
+- **xt — descarga masiva hasta abajo:** el grupo "Descarga masiva" del pie
+  (Kardex en blanco / con vacaciones, Anecdotario horizontal / vertical) ya
+  no está oculto: el usuario de la xt descarga los formatos de SU unidad
+  desde su propia página (sigue saliendo el diálogo de Todos/Matutino/
+  Vespertino/Nocturno).
+- **Contador (BD y xt):** además de la unidad, la cantidad reacciona a los
+  filtros Turnos / Categorías / Descansos / Tipo de plaza (cuenta los
+  registros de la unidad que cumplen los filtros activos).
+- **Página nueva `Add_trabajador.html`** (ítem "Add trabajador" en el menú,
+  sección Usuario, arriba de Inicio):
+  - Buscador con autocompletado (como P. de servicio): escribe plaza,
+    matrícula o nombre y elige al trabajador de la lista desplegable (muestra
+    plaza + matrícula + nombre + categoría corta).
+  - Al elegirlo se abre el cuestionario con las MISMAS columnas y widgets que
+    el botón Editar de la xt (plaza, tipo de plaza, categoría, cat. corta,
+    horario y unidad en solo consulta), con **Guardar** / **Cancelar**
+    (cancelar pregunta si hay cambios sin guardar; guardar valida duplicados
+    de plaza/matrícula/nombre y respalda la unidad en Firestore, tanda 44).
+  - Abajo, botones para descargar el **Kardex en blanco**, el **Kardex con
+    vacaciones**, el **Anecdotario horizontal** y el **Anecdotario vertical**
+    del trabajador de la ficha (con sus datos generales de unidad, tanda 43).
+  - El botón **Regresar APP** de esos formatos regresa a Add_trabajador para
+    seguir descargando o editando a otro trabajador.
+  - Privilegio 2 ve y edita solo su unidad asignada; el administrador ve toda
+    la base.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

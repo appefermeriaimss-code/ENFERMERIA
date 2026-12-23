@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Add Trabajador | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script src="sesion.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49;
+            --light-blue: #EEF2FF;
+            --bg-color: #F5F7FB;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --border-color: #E2E8F0;
+            --danger: #B91C1C;
+            --success: #15803D;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-color); min-height: 100vh; color: var(--text-main); }
+
+        /* Barra superior y layout: idénticos a base_de_datos_xt.html */
+        .header { height: 60px; background: white; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; position: sticky; top: 0; z-index: 1000; }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); display: flex; align-items: center; }
+        .menu-btn i, .menu-btn svg { width: 22px; height: 22px; }
+        .header-title { font-size: 16px; font-weight: 800; color: var(--primary-blue); letter-spacing: 0.02em; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 36px; height: 36px; border-radius: 50%; background: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+        .main-layout { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); padding: 20px 12px; flex-shrink: 0; }
+        .sidebar-section { margin-bottom: 28px; }
+        .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; padding-left: 15px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+        .nav-item i, .nav-item svg { width: 17px; height: 17px; color: var(--text-muted); }
+
+        .content { flex: 1; padding: 24px 28px; min-width: 0; }
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        .page-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+        .page-header h1 { font-size: 22px; font-weight: 800; color: var(--primary-blue); display: flex; align-items: center; gap: 10px; }
+        .page-header h1 i, .page-header h1 svg { width: 24px; height: 24px; }
+        .reg-count { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+        .reg-count b { color: var(--text-main); }
+
+        /* Panel de búsqueda con autocompletado */
+        .search-card { background: white; border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+        .search-card h2 { font-size: 15px; font-weight: 800; color: var(--primary-blue); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .search-card h2 i, .search-card h2 svg { width: 17px; height: 17px; }
+        .search-card .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+        .search-wrap { position: relative; display: flex; align-items: center; gap: 10px; }
+        .search-wrap > i, .search-wrap > svg { width: 17px; height: 17px; color: var(--text-muted); position: absolute; left: 12px; }
+        .search-input { width: 100%; height: 42px; border: 1px solid var(--border-color); border-radius: 10px; padding: 0 12px 0 38px; font-size: 14px; font-family: inherit; outline: none; transition: border 0.2s; }
+        .search-input:focus { border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(17,42,73,0.10); }
+
+        /* Panel desplegable de coincidencias (como P. de servicio) */
+        .ac-panel { position: absolute; z-index: 10001; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.18); max-height: 280px; overflow-y: auto; min-width: 460px; font-size: 12px; }
+        .ac-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: center; }
+        .ac-row:last-child { border-bottom: none; }
+        .ac-row:hover, .ac-row.active { background: var(--light-blue); }
+        .ac-row .ac-plaza, .ac-row .ac-mat, .ac-row .ac-nom, .ac-row .ac-corta { color: var(--text-main); font-weight: 400; font-size: 12px; }
+        .ac-row .ac-plaza { min-width: 72px; }
+        .ac-row .ac-mat { min-width: 92px; }
+        .ac-row .ac-nom { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ac-row .ac-corta { min-width: 86px; text-align: right; }
+        .ac-head { display: flex; gap: 10px; padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+        .ac-head .ac-plaza { min-width: 72px; } .ac-head .ac-mat { min-width: 92px; } .ac-head .ac-nom { flex: 1; } .ac-head .ac-corta { min-width: 86px; text-align: right; }
+        .ac-empty { padding: 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
+
+        /* Ficha del trabajador elegido */
+        .ficha { background: white; border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+        .ficha-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+        .ficha-title { font-size: 15px; font-weight: 800; color: var(--primary-blue); display: flex; align-items: center; gap: 8px; }
+        .ficha-title i, .ficha-title svg { width: 17px; height: 17px; }
+        .ficha .hint { font-size: 12px; color: var(--text-muted); }
+
+        /* Formulario en rejilla */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 16px; margin-top: 14px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-input, .form-select { height: 40px; border: 1px solid var(--border-color); border-radius: 10px; padding: 0 10px; font-size: 13px; font-family: inherit; color: var(--text-main); background: white; outline: none; transition: border 0.2s; }
+        .form-input:focus, .form-select:focus { border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(17,42,73,0.10); }
+        .form-input:disabled, .form-select:disabled { background: #f1f5f9; color: var(--text-muted); cursor: not-allowed; }
+        textarea.form-input { height: 74px; padding: 8px 10px; resize: vertical; }
+        .form-input.noedit { background: #f8fafc; color: var(--text-muted); }
+        .full { grid-column: 1 / -1; }
+
+        /* Botonera Guardar / Cancelar */
+        .acciones { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+        .btn { display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 18px; height: 42px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter 0.15s; }
+        .btn i, .btn svg { width: 16px; height: 16px; }
+        .btn-primary { background: var(--primary-blue); color: #fff; }
+        .btn-outline { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn:hover { filter: brightness(1.08); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+
+        /* Descarga de formatos */
+        .descargas { background: white; border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+        .descargas h2 { font-size: 15px; font-weight: 800; color: var(--primary-blue); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .descargas h2 i, .descargas h2 svg { width: 17px; height: 17px; }
+        .descargas .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+        .desc-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-desc { display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: filter 0.15s; }
+        .btn-desc i, .btn-desc svg { width: 15px; height: 15px; }
+        .btn-desc:disabled { opacity: 0.45; cursor: not-allowed; }
+        .bd-blue { background: var(--primary-blue); color: #fff; }
+        .bd-white { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-desc:hover { filter: brightness(1.08); }
+
+        /* Modal de la app */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-overlay.show { display: flex; }
+        .modal-small { background: white; border-radius: 16px; padding: 26px; max-width: 420px; width: 100%; text-align: center; }
+        .modal-icon { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; background: var(--light-blue); display: flex; align-items: center; justify-content: center; }
+        .modal-icon i, .modal-icon svg { width: 26px; height: 26px; color: var(--primary-blue); }
+        .modal-small p { font-size: 14px; color: var(--text-main); line-height: 1.5; margin-bottom: 18px; white-space: pre-line; }
+        .modal-buttons { display: flex; gap: 10px; }
+        .btn-modal { flex: 1; padding: 12px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; font-size: 15px; }
+        .btn-modal.btn-yes { background: var(--danger); color: white; }
+        .btn-modal.btn-no { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
+
+        @media (max-width: 900px) {
+            .sidebar { position: fixed; top: 60px; left: -280px; bottom: 0; z-index: 999; transition: left 0.2s; box-shadow: 0 0 30px rgba(0,0,0,0.15); }
+            .sidebar.open { left: 0; }
+            .content { padding: 16px 12px; }
+            .ac-panel { min-width: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">ADD TRABAJADOR</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <h1><i data-lucide="user-pen"></i> Add trabajador</h1>
+                    <span class="reg-count" id="result-count">Cargando la base de datos…</span>
+                </div>
+
+                <!-- BÚSQUEDA con autocompletado (plaza / matrícula / nombre) -->
+                <div class="search-card">
+                    <h2><i data-lucide="search"></i> Buscar trabajador</h2>
+                    <p class="hint">Escribe el número de plaza, la matrícula o el nombre: la lista se filtra mientras escribes. Elige al trabajador para editarlo.</p>
+                    <div class="search-wrap">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="buscaInput" class="search-input" placeholder="Plaza, matrícula o nombre…" autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- FICHA en edición -->
+                <div class="ficha" id="ficha" style="display:none;">
+                    <div class="ficha-head">
+                        <div>
+                            <div class="ficha-title"><i data-lucide="user-pen"></i> Editar trabajador</div>
+                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba.</p>
+                        </div>
+                    </div>
+                    <div class="form-grid" id="formGrid"></div>
+                    <div class="acciones">
+                        <button class="btn btn-primary" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
+                        <button class="btn btn-outline" id="btnCancelar"><i data-lucide="x"></i> Cancelar</button>
+                    </div>
+                </div>
+
+                <!-- DESCARGA de formatos del trabajador elegido -->
+                <div class="descargas" id="descargas" style="display:none;">
+                    <h2><i data-lucide="download"></i> Descargar formatos</h2>
+                    <p class="hint">Se generan con los datos del trabajador elegido (si hay cambios sin guardar, se usan los guardados).</p>
+                    <div class="desc-row">
+                        <button class="btn-desc bd-blue" id="btnKardexBlanco"><i data-lucide="file"></i> Kardex en blanco</button>
+                        <button class="btn-desc bd-white" id="btnKardexVac"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
+                        <button class="btn-desc bd-blue" id="btnAnecH"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
+                        <button class="btn-desc bd-white" id="btnAnecV"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de la app -->
+    <div id="app-modal" class="modal-overlay">
+        <div class="modal-small">
+            <div class="modal-icon"><i data-lucide="alert-circle"></i></div>
+            <p id="app-modal-msg"></p>
+            <div class="modal-buttons" id="app-modal-buttons"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===== Firebase (misma configuración que base_de_datos_xt.html) =====
+        const firebaseConfig = {
+          apiKey: "AIzaSyDAZHnxHZfN4XnZqwFtbsxXry3Oj71A7NU",
+          authDomain: "enfermeria-8c5cb.firebaseapp.com",
+          projectId: "enfermeria-8c5cb",
+          storageBucket: "enfermeria-8c5cb.firebasestorage.app",
+          messagingSenderId: "225030086000",
+          appId: "1:225030086000:web:9ef3a5167dec1b5bba03b5",
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        if (window.Sesion) Sesion.montarMenuUsuario();
+    </script>
+
+    <script>
+        // ===== utilidades (mismas que base_de_datos_xt.html) =====
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function appModal(msg, buttons) {
+            const m = document.getElementById('app-modal');
+            document.getElementById('app-modal-msg').textContent = msg;
+            const bw = document.getElementById('app-modal-buttons');
+            bw.innerHTML = '';
+            buttons.forEach(b => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-modal ' + (b.cls || 'btn-ok');
+                btn.textContent = b.label;
+                btn.onclick = () => { m.classList.remove('show'); if (b.onClick) b.onClick(); };
+                bw.appendChild(btn);
+            });
+            m.classList.add('show');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+        function appAlert(msg, onOk) {
+            appModal(msg, [{ label: 'Aceptar', cls: 'btn-ok', onClick: onOk }]);
+        }
+        function appConfirm(msg, onYes) {
+            appModal(msg, [
+                { label: 'No, cancelar', cls: 'btn-no' },
+                { label: 'Sí, continuar', cls: 'btn-yes', onClick: onYes }
+            ]);
+        }
+    </script>
+
+    <script>
+        // ===== Base de datos del personal (carga local + nube, como xt) =====
+        const STORAGE_KEY = 'baseDatosPersonal';
+        let DATA = [];
+
+        const FIELDS = [
+            'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
+            'antig_anios','antig_quincenas','antig_dias',
+            'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
+            'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','unidad','matricula_titular','nombre_titular','observaciones'
+        ];
+
+        // Etiquetas del formulario (orden del cuestionario pedido).
+        const ETIQUETAS = {
+            matricula: 'MATRÍCULA', nombre: 'NOMBRE', descansos: 'DESCANSOS', turno: 'TURNO',
+            fecha_ingreso: 'FECHA DE INGRESO', antig_anios: 'AÑOS', antig_quincenas: 'QNAS.', antig_dias: 'DÍAS',
+            vac_r1: 'R1', vac_m1: 'M1', vac_r2: 'R2', vac_m2: 'M2', vac_r3: 'R3', vac_m3: 'M3', vac_r4: 'R4', vac_m4: 'M4',
+            curp: 'CURP', rfc: 'RFC', nss: 'N° SEGURIDAD SOCIAL', servicio1: 'SERVICIO 1', servicio2: 'SERVICIO 2',
+            tipo_contratacion: 'TIPO DE CONTRATACIÓN', matricula_titular: 'MATRÍCULA DEL TITULAR', nombre_titular: 'NOMBRE DEL TITULAR',
+            observaciones: 'OBSERVACIONES',
+            // Solo lectura (contexto del trabajador):
+            plaza: 'PLAZA', tipo_plaza: 'TIPO DE PLAZA', categoria: 'CATEGORÍA', categoria_corta: 'CATEGORÍA CORTA',
+            horario: 'HORARIO', unidad: 'UNIDAD'
+        };
+        // Columnas editables en la ficha: las mismas que el botón Editar de la xt.
+        const EDITABLES = ['matricula','nombre','descansos','turno','fecha_ingreso','antig_anios','antig_quincenas','antig_dias',
+            'vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4',
+            'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','matricula_titular','nombre_titular','observaciones'];
+        // Contexto del trabajador (no editable aquí): plaza, tipo de plaza,
+        // categoría, categoría corta, horario y unidad.
+        const CONTEXTO = ['plaza','tipo_plaza','categoria','categoria_corta','horario','unidad'];
+        // Orden del cuestionario: primero lo editable, al final el contexto.
+        const ORDEN = EDITABLES.concat(CONTEXTO);
+
+        // Catálogos para las listas (los llena la sincronización con Firebase).
+        const CORTAS_KEY = 'categoriasCortas';
+        let CORTAS = {};
+        let DESCANSOS = [], TIPOS_PLAZA = [], CONTRATACIONES = [], SERVICIOS = [], ROL_OPTS = [], MARCA_OPTS = [];
+        const TURNOS_KEY = 'turnosHospital';
+        const TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
+        let TURNOS = TURNOS_DEFAULT.slice();
+        const DESCANSOS_KEY = 'descansosLista', TIPOS_PLAZA_KEY = 'tiposPlazaLista', CONTRATACIONES_KEY = 'contratacionesLista', SERVICIOS_KEY = 'serviciosLista';
+
+        function loadCatalogoArr(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function loadCatalogos() {
+            DESCANSOS = loadCatalogoArr(DESCANSOS_KEY);
+            TIPOS_PLAZA = loadCatalogoArr(TIPOS_PLAZA_KEY);
+            CONTRATACIONES = loadCatalogoArr(CONTRATACIONES_KEY);
+            SERVICIOS = loadCatalogoArr(SERVICIOS_KEY);
+            try { const raw = localStorage.getItem(TURNOS_KEY); if (raw) { const arr = JSON.parse(raw) || []; TURNOS = arr.map(v => String(v).trim()).filter(v => v); if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice(); } } catch (e) {}
+            try { CORTAS = JSON.parse(localStorage.getItem(CORTAS_KEY) || '{}') || {}; } catch (e) { CORTAS = {}; }
+        }
+        function nombresTiposPlaza() {
+            let nom = [];
+            try { nom = JSON.parse(localStorage.getItem('tiposPlazaNombres') || '[]') || []; } catch (e) { nom = []; }
+            const out = [];
+            for (let i = 0; i < Math.max(nom.length, TIPOS_PLAZA.length); i++) {
+                const n = String(nom[i] == null ? '' : nom[i]).trim();
+                const d = String(TIPOS_PLAZA[i] == null ? '' : TIPOS_PLAZA[i]).trim();
+                if (n) out.push({ nombre: n, desc: d });
+                else if (d) out.push({ nombre: String(i + 1), desc: d });
+            }
+            return out;
+        }
+        function tipoPlazaCombo(v) {
+            const s = String(v == null ? '' : v).trim();
+            if (!s) return '';
+            const nom = nombresTiposPlaza();
+            for (let i = 0; i < nom.length; i++) {
+                if (nom[i].nombre.toUpperCase() === s.toUpperCase()) return nom[i].nombre + (nom[i].desc ? ' - ' + nom[i].desc : '');
+            }
+            return s;
+        }
+        function cortaEfectiva(r) {
+            const c = CORTAS[r.categoria];
+            if (c != null && String(c).trim() !== '') return String(c);
+            return String(r.categoria_corta || '');
+        }
+        function rangoNumeros(hasta) { const out = []; for (var i = 0; i <= hasta; i++) out.push(String(i)); return out; }
+        // Listas del cuestionario (tanda 46): AÑOS 0-50, QNAS 0-24, DÍAS 0-31,
+        // R1-R4 1-24 y M1-M4 la primera columna del código marca (0-9).
+        const NUM_DROP = {
+            antig_anios: [''].concat(rangoNumeros(50)),
+            antig_quincenas: [''].concat(rangoNumeros(24)),
+            antig_dias: [''].concat(rangoNumeros(31)),
+            vac_r1: [''].concat(rangoNumeros(24).slice(1)),
+            vac_r2: [''].concat(rangoNumeros(24).slice(1)),
+            vac_r3: [''].concat(rangoNumeros(24).slice(1)),
+            vac_r4: [''].concat(rangoNumeros(24).slice(1)),
+            vac_m1: [''].concat(rangoNumeros(9)),
+            vac_m2: [''].concat(rangoNumeros(9)),
+            vac_m3: [''].concat(rangoNumeros(9)),
+            vac_m4: [''].concat(rangoNumeros(9))
+        };
+        // Campos con lista del catálogo correspondiente.
+        const CATALOGO_DROP = {
+            descansos: function () { return DESCANSOS.slice(); },
+            turno: function () { return TURNOS.slice(); },
+            servicio1: function () { return SERVICIOS.slice(); },
+            servicio2: function () { return SERVICIOS.slice(); },
+            tipo_contratacion: function () { return CONTRATACIONES.filter(v => v && String(v).trim() !== '').slice(); }
+        };
+
+        function saveLocal() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+        }
+        function loadLocal() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) { DATA = JSON.parse(raw) || []; }
+            } catch (e) { DATA = []; }
+        }
+
+        // ===== Respaldo en Firebase POR UNIDAD (como base_de_datos, tanda 44) =====
+        const BDU_COLL = 'baseDatosUnidades';
+        const BDU_SIN_UNIDAD = '__SIN_UNIDAD';
+        var CLOUD_SNAPSHOT = {};
+        function idUnidadBD(u) {
+            var id = String(u == null ? '' : u).trim().replace(/\//g, '-');
+            return id || BDU_SIN_UNIDAD;
+        }
+        function saveCloud() {
+            try {
+                var porUnidad = {};
+                DATA.forEach(function (r) {
+                    var id = idUnidadBD(r.unidad);
+                    if (!porUnidad[id]) porUnidad[id] = [];
+                    porUnidad[id].push(r);
+                });
+                Object.keys(porUnidad).forEach(function (id) {
+                    var json = JSON.stringify({ personal: porUnidad[id] });
+                    if (CLOUD_SNAPSHOT[id] === json) return;   // sin cambios
+                    CLOUD_SNAPSHOT[id] = json;
+                    db.collection(BDU_COLL).doc(id).set({ personal: porUnidad[id] })
+                        .catch(function (e) { console.warn('No se pudo respaldar la unidad "' + id + '" en Firebase', e); CLOUD_SNAPSHOT[id] = null; });
+                });
+            } catch (e) { console.warn('saveCloud', e); }
+        }
+
+        // ===== Búsqueda con autocompletado (como P. de servicio) =====
+        // La base disponible: la unidad asignada al usuario (privilegio 2) o
+        // toda la base (privilegio 1).
+        function baseDisponible() {
+            if (window.Sesion && Sesion.unidadFija()) return Sesion.filtrarPorUnidad(DATA);
+            return DATA;
+        }
+        let acPanel = null, acRows = [], acActive = -1;
+        function acEnsurePanel() {
+            if (acPanel) return acPanel;
+            acPanel = document.createElement('div');
+            acPanel.className = 'ac-panel';
+            acPanel.style.display = 'none';
+            document.body.appendChild(acPanel);
+            acPanel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            acPanel.addEventListener('click', function (e) {
+                const row = e.target.closest('.ac-row'); if (!row) return;
+                acSelect(parseInt(row.dataset.i, 10));
+            });
+            return acPanel;
+        }
+        function acPosition(input) {
+            const r = input.getBoundingClientRect();
+            acPanel.style.top = (r.bottom + window.scrollY + 4) + 'px';
+            // Alineado con el borde derecho del input (el panel puede ser más
+            // ancho que la caja de búsqueda en pantallas chicas).
+            let left = r.left + window.scrollX;
+            const pw = 520;
+            if (left + pw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - pw);
+            acPanel.style.left = left + 'px';
+            acPanel.style.minWidth = '320px';
+            acPanel.style.maxWidth = '96vw';
+        }
+        function acRender(q) {
+            const base = baseDisponible();
+            const Q = String(q || '').trim().toUpperCase();
+            let matches = base.filter(function (r) {
+                if (!Q) return true;
+                return String(r.plaza || '').toUpperCase().indexOf(Q) >= 0
+                    || String(r.matricula || '').toUpperCase().indexOf(Q) >= 0
+                    || String(r.nombre || '').toUpperCase().indexOf(Q) >= 0;
+            });
+            matches = matches.slice(0, 15);
+            acRows = matches; acActive = -1;
+            if (!matches.length) {
+                acPanel.innerHTML = '<div class="ac-empty">Sin coincidencias en la base de datos</div>';
+                return;
+            }
+            const head = '<div class="ac-head"><span class="ac-plaza">Plaza</span><span class="ac-mat">Matrícula</span><span class="ac-nom">Nombre</span><span class="ac-corta">Cat. corta</span></div>';
+            const rows = matches.map(function (r, i) {
+                return '<div class="ac-row" data-i="' + i + '">'
+                    + '<span class="ac-plaza">' + esc(r.plaza || '') + '</span>'
+                    + '<span class="ac-mat">' + esc(r.matricula || '') + '</span>'
+                    + '<span class="ac-nom">' + esc(r.nombre || '') + '</span>'
+                    + '<span class="ac-corta">' + esc(cortaEfectiva(r)) + '</span>'
+                    + '</div>';
+            }).join('');
+            acPanel.innerHTML = head + rows;
+        }
+        function acShow(input) {
+            acEnsurePanel();
+            acRender(input.value);
+            acPosition(input);
+            acPanel.style.display = 'block';
+        }
+        function acHide() {
+            if (acPanel) acPanel.style.display = 'none';
+            acRows = []; acActive = -1;
+        }
+        function acMove(delta) {
+            if (!acRows.length) return;
+            acActive = (acActive + delta + acRows.length) % acRows.length;
+            const rows = acPanel.querySelectorAll('.ac-row');
+            rows.forEach(function (el, i) { el.classList.toggle('active', i === acActive); });
+            if (rows[acActive]) rows[acActive].scrollIntoView({ block: 'nearest' });
+        }
+
+        // ===== Ficha del trabajador elegido =====
+        let fichaIdx = null;   // índice en DATA del trabajador en la ficha
+        let fichaSucia = false;
+
+        function fechaISO(s) {
+            var v = String(s == null ? '' : s).trim();
+            if (!v) return '';
+            var m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+            if (m) { var yy = parseInt(m[3], 10); if (yy < 100) yy += 2000; return yy + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[1].length < 2 ? '0' : '') + m[1]; }
+            m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return m[1] + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[3].length < 2 ? '0' : '') + m[3];
+            return '';
+        }
+        function fechaDDMMYYYY(iso) {
+            var v = String(iso == null ? '' : iso).trim();
+            var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (m) { var d = m[3], mo = m[2]; if (d.length < 2) d = '0' + d; if (mo.length < 2) mo = '0' + mo; return d + '/' + mo + '/' + m[1]; }
+            return v;
+        }
+
+        // Construye el cuestionario del trabajador.
+        function pintarFicha(r) {
+            const grid = document.getElementById('formGrid');
+            let html = '';
+            ORDEN.forEach(function (f) {
+                const editable = EDITABLES.indexOf(f) >= 0;
+                const lbl = ETIQUETAS[f] || f;
+                // FECHA DE INGRESO: calendario; AÑOS/QNAS/DÍAS/R/M: listas;
+                // descansos/turno/servicios/contratación: catálogo; el resto
+                // (y el contexto de solo lectura): texto.
+                let val = (f === 'fecha_ingreso') ? fechaISO(r[f])
+                    : (f === 'tipo_plaza') ? tipoPlazaCombo(r[f])
+                    : (f === 'categoria_corta') ? cortaEfectiva(r)
+                    : String(r[f] == null ? '' : r[f]);
+                let campo = '';
+                if (!editable) {
+                    campo = '<input type="text" class="form-input noedit" data-f="' + f + '" disabled value="' + esc(val) + '">';
+                } else if (f === 'fecha_ingreso') {
+                    campo = '<input type="date" class="form-input" data-f="fecha_ingreso" value="' + esc(val) + '">';
+                } else if (NUM_DROP[f]) {
+                    const cur = String(r[f] == null ? '' : r[f]).trim();
+                    const opts = NUM_DROP[f].slice();
+                    if (cur !== '' && !opts.some(o => o === cur)) opts.push(cur);
+                    campo = '<select class="form-select" data-f="' + f + '">' + opts.map(function (o) {
+                        const sel = (String(o) === cur) ? ' selected' : '';
+                        return '<option value="' + esc(o) + '"' + sel + '>' + (o === '' ? '(En blanco)' : esc(o)) + '</option>';
+                    }).join('') + '</select>';
+                } else if (CATALOGO_DROP[f]) {
+                    const cur = String(r[f] == null ? '' : r[f]).trim();
+                    const opts = [''].concat(CATALOGO_DROP[f]());
+                    let oh = '';
+                    let curIn = false;
+                    opts.forEach(function (o) {
+                        const sel = (String(o) === cur); if (sel) curIn = true;
+                        oh += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + (o === '' ? '(En blanco)' : esc(o)) + '</option>';
+                    });
+                    if (!curIn && cur !== '') oh += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
+                    campo = '<select class="form-select" data-f="' + f + '">' + oh + '</select>';
+                } else {
+                    campo = '<input type="text" class="form-input" data-f="' + f + '" value="' + esc(val) + '"' + (f === 'observaciones' ? ' style="height:74px;"' : '') + '>';
+                }
+                const esObs = (f === 'observaciones');
+                html += '<div class="form-group' + (esObs ? ' full' : '') + '">'
+                    + '<label class="form-label">' + esc(lbl) + (editable ? '' : ' (solo consulta)') + '</label>'
+                    + campo + '</div>';
+            });
+            grid.innerHTML = html;
+            // Marcar cambios pendientes al editar algo.
+            grid.querySelectorAll('[data-f]').forEach(function (el) {
+                el.addEventListener('input', function () { fichaSucia = true; });
+                el.addEventListener('change', function () { fichaSucia = true; });
+            });
+        }
+
+        function elegirTrabajador(idx) {
+            if (fichaSucia) {
+                appConfirm('Hay cambios sin guardar en la ficha actual.\n¿Descartarlos y cambiar de trabajador?', function () {
+                    fichaSucia = false;
+                    elegirTrabajador(idx);
+                });
+                return;
+            }
+            fichaIdx = idx;
+            const r = DATA[idx];
+            document.getElementById('buscaInput').value = '';
+            document.getElementById('ficha').style.display = '';
+            document.getElementById('descargas').style.display = '';
+            pintarFicha(r);
+            actualizarContador();
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelarFicha() {
+            if (fichaSucia) {
+                appConfirm('¿Descartar los cambios de la ficha?', function () {
+                    fichaSucia = false;
+                    pintarFicha(DATA[fichaIdx]);
+                });
+                return;
+            }
+            fichaIdx = null; fichaSucia = false;
+            document.getElementById('ficha').style.display = 'none';
+            document.getElementById('descargas').style.display = 'none';
+            actualizarContador();
+        }
+
+        function hayDuplicado(r, exceptIdx) {
+            const pl = String(r.plaza || '').trim().toUpperCase();
+            const mt = String(r.matricula || '').trim().toUpperCase();
+            const nm = String(r.nombre || '').trim().toUpperCase();
+            for (let i = 0; i < DATA.length; i++) {
+                if (i === exceptIdx) continue;
+                const o = DATA[i];
+                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return 'plaza';
+                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return 'matrícula';
+                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return 'nombre';
+            }
+            return null;
+        }
+
+        function guardarFicha() {
+            if (fichaIdx == null || !DATA[fichaIdx]) return;
+            const temp = Object.assign({}, DATA[fichaIdx]);
+            document.querySelectorAll('#formGrid [data-f]').forEach(function (el) {
+                temp[el.dataset.f] = (el.dataset.f === 'fecha_ingreso') ? fechaDDMMYYYY(el.value) : el.value;
+            });
+            const dup = hayDuplicado(temp, fichaIdx);
+            if (dup) { appAlert('No se puede guardar: ya existe otro trabajador con esa ' + dup + '.'); return; }
+            DATA[fichaIdx] = temp;
+            saveLocal(); saveCloud();
+            fichaSucia = false;
+            pintarFicha(temp);
+            appAlert('Cambios guardados correctamente en la base de datos.');
+        }
+
+        // ===== Descarga de formatos del trabajador de la ficha (como la BD) =====
+        function antQuincenasDesdeConteo(hoy) {
+            // Igual que base_de_datos: quincenas corridas desde la fecha de
+            // conteo configurada en Antigüedades.
+            var fecha = null, conteo = null;
+            try {
+                var f = JSON.parse(localStorage.getItem('antiguedadesFecha') || '[]') || [];
+                if (f[0] && String(f[0]).trim()) fecha = String(f[0]).trim();
+            } catch (e) {}
+            try {
+                var c = JSON.parse(localStorage.getItem('antiguedadesHospital') || '[]') || [];
+                if (c[0] && String(c[0]).trim()) conteo = String(c[0]).trim();
+            } catch (e) {}
+            if (!conteo) return { qnas: 0, dias: 0 };
+            var s = String(conteo).trim(), ini = null;
+            var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+            if (m) { var y = parseInt(m[3], 10); if (y < 100) y += 2000; ini = new Date(y, parseInt(m[2], 10) - 1, parseInt(m[1], 10)); }
+            else { m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) ini = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)); }
+            if (!ini) return { qnas: 0, dias: 0 };
+            var ms = hoy.getTime() - ini.getTime();
+            if (ms < 0) return { qnas: 0, dias: 0 };
+            var dias = Math.floor(ms / 86400000);
+            return { qnas: Math.floor(dias / 15), dias: dias % 15 };
+        }
+        function antiguedadAlCorriente(r) {
+            var a = parseInt(String(r.antig_anios == null ? '' : r.antig_anios).trim(), 10);
+            var q = parseInt(String(r.antig_quincenas == null ? '' : r.antig_quincenas).trim(), 10);
+            var d = parseInt(String(r.antig_dias == null ? '' : r.antig_dias).trim(), 10);
+            if (isNaN(a) && isNaN(q) && isNaN(d)) return '';
+            a = isNaN(a) ? 0 : a; q = isNaN(q) ? 0 : q; d = isNaN(d) ? 0 : d;
+            var corrido = antQuincenasDesdeConteo(new Date());
+            var totalD = (a * 360) + (q * 15) + d + (corrido.qnas * 15) + corrido.dias;
+            var aa = Math.floor(totalD / 360);
+            var qq = Math.floor((totalD - aa * 360) / 15);
+            var dd = totalD - aa * 360 - qq * 15;
+            var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+            return p2(aa) + ' - ' + p2(qq) + ' - ' + p2(dd);
+        }
+        function antigEfectivaStr(r) {
+            function pad2(v) { var n = parseInt(String(v == null ? '' : v).trim(), 10); return isNaN(n) ? '' : (n < 10 ? '0' + n : '' + n); }
+            var aa = pad2(r.antig_anios), qq = pad2(r.antig_quincenas), dd = pad2(r.antig_dias);
+            if ((!aa || !qq || !dd) && r.fecha_ingreso) {
+                var s = String(r.fecha_ingreso).trim(), ing = null;
+                var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                if (m) { var d = parseInt(m[1],10), mo = parseInt(m[2],10), y = parseInt(m[3],10); if (y < 100) y += 2000; ing = new Date(y, mo-1, d); }
+                else { var dt = new Date(s); if (!isNaN(dt.getTime())) ing = dt; }
+                if (ing) {
+                    var diff = (Date.now() - ing.getTime()) / 86400000;
+                    if (diff >= 0) {
+                        var anos = Math.floor(diff / 365), rem = diff - anos * 365, qnas = Math.floor(rem / 15), dias = Math.floor(rem - qnas * 15);
+                        if (!aa) aa = pad2(anos); if (!qq) qq = pad2(qnas); if (!dd) dd = pad2(dias);
+                    }
+                }
+            }
+            return (aa || '00') + ' - ' + (qq || '00') + ' - ' + (dd || '00');
+        }
+        function mapearKardex(r, pintarVacaciones) {
+            return {
+                unidad: r.unidad || '',
+                nombre: r.nombre || '', matricula: r.matricula || '', categoria: cortaEfectiva(r),
+                plaza: r.plaza || '', cc: tipoPlazaCombo(r.tipo_plaza), turno: r.turno || '', descansos: r.descansos || '',
+                curp: r.curp || '', servicio1: r.servicio1 || '', servicio2: r.servicio2 || '',
+                fingreso: r.fecha_ingreso || '',
+                antiguedad: antigEfectivaStr(r),
+                contratacion: r.tipo_contratacion || '',
+                rol1: r.vac_r1 || '', rol2: r.vac_r2 || '', rol3: r.vac_r3 || '', rol4: r.vac_r4 || '',
+                marca1: r.vac_m1 || '', marca2: r.vac_m2 || '', marca3: r.vac_m3 || '', marca4: r.vac_m4 || '',
+                pintarVacaciones: pintarVacaciones
+            };
+        }
+        function mapearAnecdotario(r) {
+            return {
+                unidad: r.unidad || '',
+                nombre: r.nombre || '', matricula: r.matricula || '', plaza: r.plaza || '',
+                turno: r.turno || '', categoria: r.categoria || '', categoria_corta: r.categoria_corta || '',
+                curp: r.curp || '',
+                ano: 2027
+            };
+        }
+        function descargarFormato(tipo) {
+            if (fichaIdx == null || !DATA[fichaIdx]) { appAlert('Elige primero un trabajador en el buscador.'); return; }
+            if (fichaSucia) { appAlert('Guarda o cancela los cambios de la ficha antes de descargar.'); return; }
+            const r = DATA[fichaIdx];
+            // Espejo de datos generales de SU unidad (encabezados correctos).
+            if (window.Sesion) Sesion.espejarDatosGenerales(String(r.unidad || '').trim());
+            if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones')));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'kardex');
+                localStorage.setItem('formatoOrigen', 'add-trabajador');
+                window.open('formato_kardex.html', '_blank');
+            } else if (tipo === 'anecdotario-h') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioH');
+                localStorage.setItem('formatoOrigen', 'add-trabajador');
+                window.open('formato_anecdotario_horizontal.html', '_blank');
+            } else if (tipo === 'anecdotario-v') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioV');
+                localStorage.setItem('formatoOrigen', 'add-trabajador');
+                window.open('formato_anecdotario_vertical.html', '_blank');
+            }
+        }
+
+        // ===== Contador =====
+        function actualizarContador() {
+            const el = document.getElementById('result-count');
+            if (!el) return;
+            const base = baseDisponible();
+            if (window.Sesion && Sesion.unidadFija()) {
+                el.innerHTML = '<b>' + base.length + '</b> registros en la base de datos de <b>' + esc(Sesion.unidadAsignada()) + '</b>.';
+            } else if (fichaIdx != null) {
+                const u = String(DATA[fichaIdx].unidad || '').trim();
+                el.innerHTML = u
+                    ? 'Editando a <b>' + esc(DATA[fichaIdx].nombre || '') + '</b> — unidad <b>' + esc(u) + '</b>.'
+                    : 'Editando a <b>' + esc(DATA[fichaIdx].nombre || '') + '</b>.';
+            } else {
+                el.innerHTML = '<b>' + base.length + '</b> registros en la base de datos.';
+            }
+        }
+
+        // ===== Menú lateral + init =====
+        fetch('menu.html').then(res => res.text()).then(html => {
+            document.getElementById('sidebar').innerHTML = html;
+            if (window.Sesion) Sesion.aplicarMenu();
+            if (window.Sesion) Sesion.montarGuiaUnidad();
+            lucide.createIcons();
+            const link = document.getElementById('link-add-trabajador');
+            if (link) link.classList.add('active');
+        });
+        document.getElementById('toggle-menu').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+
+        // Sincronización con Firebase: catálogos + base por unidad (como xt).
+        loadCatalogos();
+        loadLocal();
+        actualizarContador();
+        const fsCfg = db.collection('configuracion');
+        Promise.all([
+            fsCfg.doc('baseDatosPersonal').get(),
+            fsCfg.doc('categorias').get(),
+            fsCfg.doc('turnos').get(),
+            fsCfg.doc('descansos').get(),
+            fsCfg.doc('tiposPlaza').get(),
+            fsCfg.doc('contrataciones').get(),
+            fsCfg.doc('servicios').get(),
+            fsCfg.doc('rol').get(),
+            fsCfg.doc('marca').get(),
+            fsCfg.doc('unidades').get(),
+            fsCfg.doc('usuariosUnidades').get(),
+            fsCfg.doc('datosGeneralesUnidades').get(),
+            db.collection('baseDatosUnidades').get()
+        ]).then(docs => {
+            const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu, dDGU, snapBDU] = docs;
+            if (dCat.exists && dCat.data() && dCat.data().mapa) {
+                CORTAS = dCat.data().mapa || {};
+                try { localStorage.setItem(CORTAS_KEY, JSON.stringify(CORTAS)); } catch (e) {}
+            }
+            if (dTurn.exists && Array.isArray(dTurn.data().turnos)) {
+                const arr = dTurn.data().turnos || [];
+                TURNOS = arr.map(v => String(v).trim()).filter(v => v);
+                if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
+                try { localStorage.setItem(TURNOS_KEY, JSON.stringify(TURNOS)); } catch (e) {}
+            }
+            if (dDesc.exists && Array.isArray(dDesc.data().descansos)) {
+                DESCANSOS = dDesc.data().descansos.slice();
+                try { localStorage.setItem(DESCANSOS_KEY, JSON.stringify(DESCANSOS)); } catch (e) {}
+            }
+            if (dTpl.exists && Array.isArray(dTpl.data().tiposPlaza)) {
+                TIPOS_PLAZA = dTpl.data().tiposPlaza.slice();
+                try { localStorage.setItem(TIPOS_PLAZA_KEY, JSON.stringify(TIPOS_PLAZA)); } catch (e) {}
+            }
+            if (dTpl.exists && Array.isArray(dTpl.data().nombres)) {
+                try { localStorage.setItem('tiposPlazaNombres', JSON.stringify(dTpl.data().nombres)); } catch (e) {}
+            }
+            if (dUni.exists && Array.isArray(dUni.data().unidades)) {
+                try { localStorage.setItem('unidadesHospital', JSON.stringify(dUni.data().unidades)); } catch (e) {}
+            }
+            if (dCont.exists && Array.isArray(dCont.data().contrataciones)) {
+                CONTRATACIONES = dCont.data().contrataciones.slice();
+                try { localStorage.setItem(CONTRATACIONES_KEY, JSON.stringify(CONTRATACIONES)); } catch (e) {}
+            }
+            if (dServ.exists && Array.isArray(dServ.data().servicios)) {
+                SERVICIOS = dServ.data().servicios.slice();
+                try { localStorage.setItem(SERVICIOS_KEY, JSON.stringify(SERVICIOS)); } catch (e) {}
+            }
+            if (dRol.exists && Array.isArray(dRol.data().fechas)) {
+                ROL_OPTS = dRol.data().fechas.map(v => String(v == null ? '' : v)).filter(v => v);
+            }
+            if (dMar.exists && Array.isArray(dMar.data().datos)) {
+                MARCA_OPTS = dMar.data().datos.map(o => o && o.marca != null ? String(o.marca) : '').filter(v => v);
+            }
+            if (dUsu.exists && dUsu.data() && dUsu.data().unidades) {
+                try { localStorage.setItem('usuariosUnidades', JSON.stringify(dUsu.data().unidades || {})); } catch (e) {}
+            }
+            if (dDGU.exists && dDGU.data() && dDGU.data().unidades) {
+                try {
+                    const locDGU = JSON.parse(localStorage.getItem('datosGeneralesUnidades') || '{}') || {};
+                    const remDGU = dDGU.data().unidades || {};
+                    Object.keys(remDGU).forEach(k => { locDGU[k] = remDGU[k]; });
+                    localStorage.setItem('datosGeneralesUnidades', JSON.stringify(locDGU));
+                } catch (e) {}
+            }
+            if (window.Sesion && Sesion.unidadFija()) Sesion.espejarDatosGenerales(Sesion.unidadAsignada());
+            // Base de datos del personal: doc único + docs por unidad (tanda 44).
+            if (dPers.exists && dPers.data() && Array.isArray(dPers.data().personal)) {
+                DATA = dPers.data().personal || [];
+                saveLocal();
+            }
+            var bduNubes = {};
+            if (snapBDU && typeof snapBDU.forEach === 'function') {
+                snapBDU.forEach(function (d) {
+                    var filas = (d.data && d.data().personal) || null;
+                    if (Array.isArray(filas)) bduNubes[String(d.id || '')] = filas;
+                });
+            }
+            var idsBdu = Object.keys(bduNubes).sort();
+            if (idsBdu.length) {
+                var uConDoc = {};
+                idsBdu.forEach(function (id) { uConDoc[id] = true; });
+                var fusion = [];
+                DATA.forEach(function (r) {
+                    var u = idUnidadBD(r.unidad);
+                    if (!uConDoc[u]) fusion.push(r);
+                });
+                idsBdu.forEach(function (id) {
+                    bduNubes[id].forEach(function (r) {
+                        if (id === BDU_SIN_UNIDAD) r.unidad = String(r.unidad || '').trim();
+                        fusion.push(r);
+                    });
+                });
+                DATA = fusion;
+                saveLocal();
+            }
+            CLOUD_SNAPSHOT = {};
+            idsBdu.forEach(function (id) {
+                CLOUD_SNAPSHOT[id] = JSON.stringify({ personal: bduNubes[id] });
+            });
+            actualizarContador();
+        }).catch(err => {
+            console.error('Error al sincronizar con Firebase: ', err);
+            actualizarContador();
+        });
+
+        // Buscador: autocompletado al escribir.
+        const buscaInput = document.getElementById('buscaInput');
+        buscaInput.addEventListener('input', function () { acShow(buscaInput); });
+        buscaInput.addEventListener('focus', function () { acShow(buscaInput); });
+        buscaInput.addEventListener('blur', function () { setTimeout(acHide, 150); });
+        buscaInput.addEventListener('keydown', function (e) {
+            if (!acPanel || acPanel.style.display === 'none') return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); acMove(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); acMove(-1); }
+            else if (e.key === 'Enter') {
+                if (acActive >= 0 && acRows[acActive]) { e.preventDefault(); elegirTrabajador(DATA.indexOf(acRows[acActive])); acHide(); }
+            } else if (e.key === 'Escape') { acHide(); }
+        });
+        function acSelect(i) {
+            if (!acRows[i]) return;
+            elegirTrabajador(DATA.indexOf(acRows[i]));
+            acHide();
+        }
+
+        document.getElementById('btnGuardar').addEventListener('click', guardarFicha);
+        document.getElementById('btnCancelar').addEventListener('click', cancelarFicha);
+        document.getElementById('btnKardexBlanco').addEventListener('click', function () { descargarFormato('kardex-blanco'); });
+        document.getElementById('btnKardexVac').addEventListener('click', function () { descargarFormato('kardex-vacaciones'); });
+        document.getElementById('btnAnecH').addEventListener('click', function () { descargarFormato('anecdotario-h'); });
+        document.getElementById('btnAnecV').addEventListener('click', function () { descargarFormato('anecdotario-v'); });
+
+        if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+    </script>
+</body>
+</html>
