@@ -276,6 +276,11 @@
                     localStorage.setItem('usuario', user); 
                     localStorage.setItem('privilegio', respuesta.privilegio);
                     localStorage.setItem('nombre', respuesta.nombre); 
+                    // Tanda 51 — sesión POR PESTAÑA: sessionStorage es propio de
+                    // cada pestaña. Dos pestañas del mismo Chrome pueden tener
+                    // sesiones distintas (p. ej. administrador y capturista).
+                    // localStorage queda como respaldo para pestañas nuevas.
+                    try { sessionStorage.setItem('usuario', user); sessionStorage.setItem('privilegio', respuesta.privilegio); sessionStorage.setItem('nombre', respuesta.nombre); } catch (e) {}
                     // Nueva sesión = filtros de la base de datos en blanco:
                     // solo se conserva la unidad asignada al usuario (la que
                     // puso el administrador en Usuarios), no las búsquedas.

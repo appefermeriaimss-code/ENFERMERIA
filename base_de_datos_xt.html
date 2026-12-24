@@ -264,9 +264,9 @@
         table.db-table tbody tr:hover td.sticky-col { background: #eef3fb; }
         table.db-table .c0 { left: 0; }
         table.db-table .c1 { left: 51px; }
-        table.db-table .c2 { left: 129px; }
-        table.db-table .c3 { left: 199px; }   /* 51+78+70: sigue a TIPO DE PLAZA */
-        table.db-table .c4 { left: 287px; }
+        table.db-table .c2 { left: 121px; }   /* 51+70: sigue a PLAZA */
+        table.db-table .c3 { left: 184px; }   /* 51+70+63: sigue a TIPO DE PLAZA */
+        table.db-table .c4 { left: 272px; }   /* 51+70+63+88: sigue a MATRÍCULA */
         /* ===== Columna CATEGORÍA agrupada (botón +/-) ===== */
         /* El botón vive en NOMBRE (siempre visible): – oculta CATEGORÍA y +
            la abre. La columna se oculta con ANCHO 0 (no display:none) para
@@ -276,13 +276,13 @@
         body.cat-oculta .db-table colgroup col.col-categoria { width: 0 !important; }
         body.cat-oculta table.db-table th.cat-col, body.cat-oculta table.db-table td.cat-col { width: 0 !important; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden; }
         /* Inmovilizada hasta DESCANSOS (columna 8): c0-c7 */
-        table.db-table .c5 { left: 640px; }
-        table.db-table .c6 { left: 1000px; }
-        table.db-table .c7 { left: 1102px; }
+        table.db-table .c5 { left: 578px; }   /* 272+306: sigue a NOMBRE */
+        table.db-table .c6 { left: 884px; }   /* 578+306: sigue a CATEGORÍA */
+        table.db-table .c7 { left: 986px; }   /* 884+102: sigue a CATEGORÍA CORTA */
         /* Con la columna CATEGORÍA oculta (ancho 0) las que siguen se
-           recorren 360px a la izquierda, respetando SUS anchos. */
-        body.cat-oculta table.db-table .c6 { left: 640px; }
-        body.cat-oculta table.db-table .c7 { left: 742px; }
+           recorren 306px a la izquierda, respetando SUS anchos. */
+        body.cat-oculta table.db-table .c6 { left: 578px; }
+        body.cat-oculta table.db-table .c7 { left: 680px; }
         table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
@@ -424,27 +424,27 @@
                         <table class="db-table">
                             <colgroup>
                                 <col style="width: 51px;">   <!-- # (número de fila): +15% (44 -> 51) -->
-                                <col style="width: 78px;">
-                                <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
+                                <col style="width: 70px;">   <!-- PLAZA -10% (78 -> 70) -->
+                                <col style="width: 63px;">   <!-- TIPO DE PLAZA -10% (70 -> 63) -->
                                 <col style="width: 88px;">
-                                <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
-                                <col style="width: 360px;" class="col-categoria">  <!-- CATEGORÍA (agrupada: botón +/- en NOMBRE; ancho 0 al ocultarla) -->
+                                <col style="width: 306px;">  <!-- NOMBRE -15% (360 -> 306) -->
+                                <col style="width: 306px;" class="col-categoria">  <!-- CATEGORÍA (agrupada: botón +/- en NOMBRE; ancho 0 al ocultarla) -->
                                 <col style="width: 102px;">  <!-- CATEGORÍA CORTA -15% (120 -> 102) -->
                                 <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
                                 <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
                                 <col style="width: 118px;">  <!-- TURNO (+25%: 94 -> 118) -->
-                                <col style="width: 105px;">  <!-- FECHA DE INGRESO -20% (131 -> 105) -->
-                                <col style="width: 55px;">   <!-- AÑOS -10% -->
-                                <col style="width: 55px;">   <!-- QNAS. -10% -->
-                                <col style="width: 55px;">   <!-- DÍAS -10% -->
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
+                                <col style="width: 121px;">  <!-- FECHA DE INGRESO +15% (105 -> 121) -->
+                                <col style="width: 110px;">  <!-- AÑOS: el doble (55 -> 110) -->
+                                <col style="width: 110px;">  <!-- QNAS.: el doble (55 -> 110) -->
+                                <col style="width: 110px;">  <!-- DÍAS: el doble (55 -> 110) -->
+                                <col style="width: 110px;">  <!-- R1: igual que ANTIGÜEDAD (38 -> 110) -->
+                                <col style="width: 110px;">  <!-- M1 -->
+                                <col style="width: 110px;">  <!-- R2 -->
+                                <col style="width: 110px;">  <!-- M2 -->
+                                <col style="width: 110px;">  <!-- R3 -->
+                                <col style="width: 110px;">  <!-- M3 -->
+                                <col style="width: 110px;">  <!-- R4 -->
+                                <col style="width: 110px;">  <!-- M4 -->
                                 <col style="width: 187px;">  <!-- CURP -10% (208 -> 187) -->
                                 <col style="width: 166px;">  <!-- RFC -20% (208 -> 166) -->
                                 <col style="width: 187px;">  <!-- N° SEGURIDAD SOCIAL -10% (208 -> 187) -->
@@ -565,7 +565,7 @@
 
     <script>
         // VALIDACIÓN DE SESIÓN ACTIVA
-        if (!localStorage.getItem('usuario')) {
+        if (!localStorage.getItem('usuario') && !sessionStorage.getItem('usuario')) {
             window.location.href = 'index.html';
         }
 
@@ -581,7 +581,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
         // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
         if (window.Sesion) Sesion.montarMenuUsuario();
@@ -1441,15 +1441,17 @@
             if (b) { b.textContent = oculta ? '+' : '–'; b.setAttribute('aria-label', oculta ? 'Mostrar la columna CATEGORÍA' : 'Ocultar la columna CATEGORÍA'); }
             // Recolocar el ancho del col de CATEGORÍA (360 al abrir, 0 al cerrar)
             var col = document.querySelector('.db-table colgroup col.col-categoria');
-            if (col) col.style.width = oculta ? '0px' : '360px';
+            if (col) col.style.width = oculta ? '0px' : '306px';
         }
         function toggleCatCol() {
             var oculta = !document.body.classList.contains('cat-oculta');
             aplicarCatOculta(oculta);
-            try { localStorage.setItem('catColOculta', oculta ? '1' : '0'); } catch (e) {}
         }
+        // Tanda 51: CATEGORÍA SIEMPRE nace contraída; el botón + la abre
+        // (solo por esa visita, ya no se recuerda la preferencia).
         (function () {
-            try { if (localStorage.getItem('catColOculta') === '1') aplicarCatOculta(true); } catch (e) {}
+            try { localStorage.removeItem('catColOculta'); } catch (e) {}
+            aplicarCatOculta(true);
         })();
 
         // ---- Render de la tabla ----

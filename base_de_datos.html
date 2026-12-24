@@ -221,6 +221,15 @@
         .op-turno.sel { background: var(--primary-blue); border-color: var(--primary-blue); color: white; }
         .btn-modal:disabled { opacity: 0.5; cursor: not-allowed; }
 
+        /* Tanda 50 — Opciones del submenú de Limpiar (elegir la unidad a
+           eliminar o "Todo"): botones de lista como los de la descarga
+           masiva; la opción elegida se rellena de rojo (eliminación). */
+        #limpiar-modal .modal-small p { margin-bottom: 14px; }
+        .limpiar-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px 0; max-height: 250px; overflow-y: auto; }
+        .op-limpiar { padding: 12px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: white; color: var(--text-main); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; overflow-wrap: break-word; }
+        .op-limpiar:hover { border-color: var(--danger); }
+        .op-limpiar.sel { background: var(--danger); border-color: var(--danger); color: white; }
+
         /* Modo eliminación: las filas son seleccionables. */
         /* Banner de acción (selección / edición de fila). */
         .banner-accion { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
@@ -270,9 +279,9 @@
         table.db-table tbody tr:hover td.sticky-col { background: #eef3fb; }
         table.db-table .c0 { left: 0; }
         table.db-table .c1 { left: 51px; }
-        table.db-table .c2 { left: 129px; }
-        table.db-table .c3 { left: 199px; }   /* 51+78+70: sigue a TIPO DE PLAZA */
-        table.db-table .c4 { left: 287px; }
+        table.db-table .c2 { left: 121px; }   /* 51+70: sigue a PLAZA */
+        table.db-table .c3 { left: 184px; }   /* 51+70+63: sigue a TIPO DE PLAZA */
+        table.db-table .c4 { left: 272px; }   /* 51+70+63+88: sigue a MATRÍCULA */
         /* ===== Columna CATEGORÍA agrupada (botón +/-) ===== */
         /* El botón vive en NOMBRE (siempre visible): – oculta CATEGORÍA y +
            la abre. La columna se oculta con ANCHO 0 (no display:none) para
@@ -282,13 +291,13 @@
         body.cat-oculta .db-table colgroup col.col-categoria { width: 0 !important; }
         body.cat-oculta table.db-table th.cat-col, body.cat-oculta table.db-table td.cat-col { width: 0 !important; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden; }
         /* Inmovilizada hasta DESCANSOS (columna 8): c0-c7 */
-        table.db-table .c5 { left: 640px; }
-        table.db-table .c6 { left: 1000px; }
-        table.db-table .c7 { left: 1102px; }
+        table.db-table .c5 { left: 578px; }   /* 272+306: sigue a NOMBRE */
+        table.db-table .c6 { left: 884px; }   /* 578+306: sigue a CATEGORÍA */
+        table.db-table .c7 { left: 986px; }   /* 884+102: sigue a CATEGORÍA CORTA */
         /* Con la columna CATEGORÍA oculta (ancho 0) las que siguen se
-           recorren 360px a la izquierda, respetando SUS anchos. */
-        body.cat-oculta table.db-table .c6 { left: 640px; }
-        body.cat-oculta table.db-table .c7 { left: 742px; }
+           recorren 306px a la izquierda, respetando SUS anchos. */
+        body.cat-oculta table.db-table .c6 { left: 578px; }
+        body.cat-oculta table.db-table .c7 { left: 680px; }
         table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
@@ -440,27 +449,27 @@
                         <table class="db-table">
                             <colgroup>
                                 <col style="width: 51px;">   <!-- # (número de fila): +15% (44 -> 51) -->
-                                <col style="width: 78px;">
-                                <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
+                                <col style="width: 70px;">   <!-- PLAZA -10% (78 -> 70) -->
+                                <col style="width: 63px;">   <!-- TIPO DE PLAZA -10% (70 -> 63) -->
                                 <col style="width: 88px;">
-                                <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
-                                <col style="width: 360px;" class="col-categoria">  <!-- CATEGORÍA (agrupada: botón +/- en NOMBRE; ancho 0 al ocultarla) -->
+                                <col style="width: 306px;">  <!-- NOMBRE -15% (360 -> 306) -->
+                                <col style="width: 306px;" class="col-categoria">  <!-- CATEGORÍA (agrupada: botón +/- en NOMBRE; ancho 0 al ocultarla) -->
                                 <col style="width: 102px;">  <!-- CATEGORÍA CORTA -15% (120 -> 102) -->
                                 <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
                                 <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
                                 <col style="width: 118px;">  <!-- TURNO (+25%: 94 -> 118) -->
-                                <col style="width: 105px;">  <!-- FECHA DE INGRESO -20% (131 -> 105) -->
-                                <col style="width: 55px;">   <!-- AÑOS -10% -->
-                                <col style="width: 55px;">   <!-- QNAS. -10% -->
-                                <col style="width: 55px;">   <!-- DÍAS -10% -->
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
-                                <col style="width: 38px;">
+                                <col style="width: 121px;">  <!-- FECHA DE INGRESO +15% (105 -> 121) -->
+                                <col style="width: 110px;">  <!-- AÑOS: el doble (55 -> 110) -->
+                                <col style="width: 110px;">  <!-- QNAS.: el doble (55 -> 110) -->
+                                <col style="width: 110px;">  <!-- DÍAS: el doble (55 -> 110) -->
+                                <col style="width: 110px;">  <!-- R1: igual que ANTIGÜEDAD (38 -> 110) -->
+                                <col style="width: 110px;">  <!-- M1 -->
+                                <col style="width: 110px;">  <!-- R2 -->
+                                <col style="width: 110px;">  <!-- M2 -->
+                                <col style="width: 110px;">  <!-- R3 -->
+                                <col style="width: 110px;">  <!-- M3 -->
+                                <col style="width: 110px;">  <!-- R4 -->
+                                <col style="width: 110px;">  <!-- M4 -->
                                 <col style="width: 187px;">  <!-- CURP -10% (208 -> 187) -->
                                 <col style="width: 166px;">  <!-- RFC -20% (208 -> 166) -->
                                 <col style="width: 187px;">  <!-- N° SEGURIDAD SOCIAL -10% (208 -> 187) -->
@@ -570,6 +579,21 @@
                 </div>
             </div>
 
+            <!-- Tanda 50 — Limpiar: submenú para elegir la unidad a eliminar
+                 (o "Todo" = la base de datos de todas las unidades) antes de
+                 confirmar; la opción elegida queda marcada en rojo. -->
+            <div id="limpiar-modal" class="modal-overlay">
+                <div class="modal-small">
+                    <div class="modal-icon"><i data-lucide="trash-2"></i></div>
+                    <p>¿Qué base de datos quieres eliminar?</p>
+                    <div class="limpiar-ops" id="limpiarOpciones"></div>
+                    <div class="modal-buttons">
+                        <button type="button" class="btn-modal btn-no" id="limpiarCancelar">Cancelar</button>
+                        <button type="button" class="btn-modal btn-yes" id="limpiarConfirmar" disabled>Confirmar</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Botón flotante para detener la descarga masiva de PDFs -->
             <button class="bulk-stop" id="bulkStop" onclick="detenerDescargaMasiva()" title="Detener la descarga masiva de PDFs">
                 <i data-lucide="octagon-x"></i> Detener <span class="bulk-stop-count" id="bulkStopCount">0 / 0</span>
@@ -579,7 +603,7 @@
 
     <script>
         // VALIDACIÓN DE SESIÓN ACTIVA
-        if (!localStorage.getItem('usuario')) {
+        if (!localStorage.getItem('usuario') && !sessionStorage.getItem('usuario')) {
             window.location.href = 'index.html';
         }
 
@@ -595,7 +619,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
         // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
         if (window.Sesion) Sesion.montarMenuUsuario();
@@ -1545,15 +1569,17 @@
             if (b) { b.textContent = oculta ? '+' : '–'; b.setAttribute('aria-label', oculta ? 'Mostrar la columna CATEGORÍA' : 'Ocultar la columna CATEGORÍA'); }
             // Recolocar el ancho del col de CATEGORÍA (360 al abrir, 0 al cerrar)
             var col = document.querySelector('.db-table colgroup col.col-categoria');
-            if (col) col.style.width = oculta ? '0px' : '360px';
+            if (col) col.style.width = oculta ? '0px' : '306px';
         }
         function toggleCatCol() {
             var oculta = !document.body.classList.contains('cat-oculta');
             aplicarCatOculta(oculta);
-            try { localStorage.setItem('catColOculta', oculta ? '1' : '0'); } catch (e) {}
         }
+        // Tanda 51: CATEGORÍA SIEMPRE nace contraída; el botón + la abre
+        // (solo por esa visita, ya no se recuerda la preferencia).
         (function () {
-            try { if (localStorage.getItem('catColOculta') === '1') aplicarCatOculta(true); } catch (e) {}
+            try { localStorage.removeItem('catColOculta'); } catch (e) {}
+            aplicarCatOculta(true);
         })();
 
         // ---- Render de la tabla ----
@@ -1802,22 +1828,99 @@
             downloadCSV('base_de_datos_personal.csv', rows);
         }
 
-        // ---- Limpiar ----
-        // Permite eliminar también la base de datos SIN unidad (filas con la
-        // columna Unidad vacía): el aviso lo informa y borra igual.
+        // ---- Limpiar (tanda 50) ----
+        // El botón abre un submenú para elegir QUÉ eliminar: una unidad
+        // concreta (con el número de registros que se borrarán) o "Todo"
+        // (la base de datos de TODAS las unidades). La opción elegida queda
+        // marcada en rojo para que el usuario sepa exactamente qué unidad
+        // está eliminando, y solo entonces se puede Confirmar (Cancelar no
+        // borra nada). Las filas SIN unidad van en su propia opción
+        // "(Sin unidad)", igual que como se respaldan en la nube.
+        const LIMPIAR_TODO = 'todo';
+        const LIMPIAR_SIN_UNIDAD = '__SIN_UNIDAD';
+        let limpiarSel = null;   // opción elegida: 'todo' | unidad | '__SIN_UNIDAD'
+        function unidadesParaLimpiar() {
+            // Unidades = catálogo del módulo + unidades presentes en la base
+            // (mismo criterio que el filtro de arriba), con cuántos registros
+            // se eliminarían de cada una.
+            const lista = UNIDADES.map(v => String(v == null ? '' : v).trim()).filter(v => v);
+            const todos = lista.concat(distinctField('unidad'));
+            const seen = {}, out = [];
+            todos.forEach(v => { const t = String(v).trim(); if (t && !seen[t.toUpperCase()]) { seen[t.toUpperCase()] = true; out.push(t); } });
+            out.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+            return out.map(u => ({ unidad: u, n: DATA.filter(r => String(r.unidad || '').trim().toUpperCase() === u.toUpperCase()).length }));
+        }
         function clearData() {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
             if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
+            // Privilegio 2 con unidad asignada: el filtro de arriba está fijo
+            // en su unidad, así que solo puede eliminar esa.
+            const fija = (window.Sesion && Sesion.unidadFija()) ? Sesion.unidadAsignada() : '';
             const sinUnidad = DATA.filter(r => !String(r.unidad || '').trim()).length;
-            const aviso = sinUnidad
-                ? '¿Eliminar los ' + DATA.length + ' registros de la base de datos?\n' +
-                  'Incluye ' + sinUnidad + ' registro(s) SIN unidad asignada.\nEsta acción no se puede deshacer.'
-                : '¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.';
-            appConfirm(aviso, () => {
-                DATA = []; saveLocal(); saveCloud();
-                document.getElementById('searchInput').value = '';
-                render();
+            limpiarSel = null;
+            let html = '';
+            if (fija) {
+                const n = DATA.filter(r => String(r.unidad || '').trim().toUpperCase() === String(fija).toUpperCase()).length;
+                html += '<button type="button" class="op-limpiar" data-id="' + esc(fija) + '">' + esc(fija) + ' (' + n + ')</button>';
+            } else {
+                html += '<button type="button" class="op-limpiar" data-id="' + LIMPIAR_TODO + '">Todo (' + DATA.length + ')</button>';
+                unidadesParaLimpiar().forEach(u => {
+                    html += '<button type="button" class="op-limpiar" data-id="' + esc(u.unidad) + '">' + esc(u.unidad) + ' (' + u.n + ')</button>';
+                });
+                if (sinUnidad) html += '<button type="button" class="op-limpiar" data-id="' + LIMPIAR_SIN_UNIDAD + '">(Sin unidad) (' + sinUnidad + ')</button>';
+            }
+            const cont = document.getElementById('limpiarOpciones');
+            cont.innerHTML = html;
+            Array.prototype.forEach.call(cont.querySelectorAll('.op-limpiar'), b => {
+                b.onclick = () => marcarOpcionLimpiar(b.getAttribute('data-id'));
             });
+            marcarOpcionLimpiar(null);
+            document.getElementById('limpiar-modal').classList.add('show');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+        function marcarOpcionLimpiar(id) {
+            limpiarSel = id;
+            Array.prototype.forEach.call(document.querySelectorAll('#limpiarOpciones .op-limpiar'), b => {
+                b.classList.toggle('sel', b.getAttribute('data-id') === id);
+            });
+            document.getElementById('limpiarConfirmar').disabled = !id;
+        }
+        function cerrarModalLimpiar() {
+            document.getElementById('limpiar-modal').classList.remove('show');
+            limpiarSel = null;
+        }
+        function ejecutarLimpiar() {
+            if (!limpiarSel) return;
+            // Se captura la elección: cerrarModalLimpiar() pone limpiarSel
+            // en null y el aviso final necesita el nombre de la unidad.
+            const elegido = limpiarSel;
+            const esTodo = elegido === LIMPIAR_TODO;
+            const esSin = elegido === LIMPIAR_SIN_UNIDAD;
+            const antes = DATA.length;
+            if (esTodo) { DATA = []; }
+            else if (esSin) { DATA = DATA.filter(r => String(r.unidad || '').trim()); }
+            else { DATA = DATA.filter(r => String(r.unidad || '').trim().toUpperCase() !== elegido.toUpperCase()); }
+            const borrados = antes - DATA.length;
+            saveLocal(); saveCloud();
+            // Si la unidad eliminada estaba elegida en el filtro (o se borró
+            // todo), el filtro vuelve al placeholder "Unidad".
+            const sel = document.getElementById('filtroUnidad');
+            if (sel && !sel.disabled && (esTodo || (sel.value !== 'todas' && String(sel.value).trim().toUpperCase() === elegido.toUpperCase()))) { sel.value = 'todas'; }
+            document.getElementById('searchInput').value = '';
+            cerrarModalLimpiar();
+            render();
+            appAlert(esTodo
+                ? 'Se eliminó la base de datos de todas las unidades: ' + borrados + ' registro(s).'
+                : (esSin
+                    ? 'Se eliminaron los ' + borrados + ' registro(s) sin unidad asignada.'
+                    : 'Se eliminó la base de datos de la unidad "' + elegido + '": ' + borrados + ' registro(s).'));
+        }
+        function initModalLimpiar() {
+            const modal = document.getElementById('limpiar-modal');
+            if (!modal || modal.dataset.listo) return;
+            modal.dataset.listo = '1';
+            modal.querySelector('#limpiarCancelar').addEventListener('click', cerrarModalLimpiar);
+            modal.querySelector('#limpiarConfirmar').addEventListener('click', () => { if (limpiarSel) ejecutarLimpiar(); });
         }
 
         // ---- Persistencia local ----
@@ -2169,8 +2272,13 @@
                     saveLocal();
                 }
                 // Snapshot de lo que hay en la nube: el siguiente guardado
-                // escribe SOLO las unidades que cambien.
-                CLOUD_SNAPSHOT = {};
+                // escribe SOLO las unidades que cambien y BORRA los docs de
+                // las que desaparecieron (p. ej. al Limpiar una unidad).
+                // NO se reinicia desde cero: si el arranque ya respaldó
+                // unidades locales a una nube vacía (más arriba), esos docs
+                // acaban de escribirse y también forman parte del estado de
+                // la nube; si se ignora, Limpiar no puede borrarlos y la
+                // fusión del próximo arranque reviviría la unidad eliminada.
                 idsBdu.forEach(function (id) {
                     CLOUD_SNAPSHOT[id] = JSON.stringify({ personal: bduNubes[id] });
                 });
@@ -2475,6 +2583,7 @@
             });
         }
         initModalTurnos();
+        initModalLimpiar();
         function filtrarTurno(turno) {
             // Dentro de la unidad elegida (la base que abrió el modal).
             var base = descargaBase.length ? descargaBase : listaUnidadVista();

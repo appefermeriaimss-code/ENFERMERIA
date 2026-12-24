@@ -40,8 +40,39 @@
 (function () {
     'use strict';
 
+    // Tanda 51 — sesión por pestaña: sessionStorage manda sobre localStorage
+    // para usuario/privilegio/nombre. Así, si en una pestaña se inicia sesión
+    // con el administrador y en OTRA con un usuario distinto, cada pestaña
+    // conserva SU sesión (localStorage es compartido por todas las pestañas
+    // del mismo navegador; sessionStorage no). Al reconciliar, si la pestaña
+    // trae su propia sesión se pisa la global para que las páginas que leen
+    // localStorage directamente (nombre en el encabezado, guardas de sesión)
+    // sigan viendo al usuario de ESTA pestaña.
+    function sesionPorPestana() {
+        var claves = ['usuario', 'privilegio', 'nombre'];
+        var propia = false;
+        try {
+            claves.forEach(function (k) { if (sessionStorage.getItem(k) != null) propia = true; });
+        } catch (e) { return; }
+        if (!propia) return;
+        try {
+            var ssU = String(sessionStorage.getItem('usuario') || '').trim();
+            var lsU = String(localStorage.getItem('usuario') || '').trim();
+            if (ssU && ssU !== lsU) {
+                claves.forEach(function (k) {
+                    var v = sessionStorage.getItem(k);
+                    if (v != null) localStorage.setItem(k, v);
+                });
+            }
+        } catch (e) {}
+    }
+    sesionPorPestana();
+
     function lsGet(k) {
-        try { return localStorage.getItem(k) || ''; } catch (e) { return ''; }
+        var v = '';
+        try { v = sessionStorage.getItem(k) || ''; } catch (e) {}
+        if (!v) { try { v = localStorage.getItem(k) || ''; } catch (e) {} }
+        return v;
     }
     function lsJson(k, def) {
         try {
@@ -176,7 +207,7 @@
                 // Cerrar sesión: limpia la sesión y regresa al login.
                 // Los filtros de la base también se borran: la próxima sesión
                 // empieza en blanco (solo la unidad asignada del usuario).
-                ['usuario', 'privilegio', 'nombre'].forEach(function (k) { try { localStorage.removeItem(k); } catch (err) {} });
+                ['usuario', 'privilegio', 'nombre'].forEach(function (k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (err) {} });
                 try { localStorage.removeItem('filtrosBaseDatosVuelta'); sessionStorage.removeItem('filtrosBaseDatosVuelta'); } catch (err) {}
                 window.location.href = 'index.html';
             });

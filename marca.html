@@ -168,7 +168,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const nombreUsuario = localStorage.getItem('nombre') || 'Trabajador';
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Trabajador';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
         // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
         if (window.Sesion) Sesion.montarMenuUsuario();

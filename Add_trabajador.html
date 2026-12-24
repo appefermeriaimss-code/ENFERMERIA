@@ -38,9 +38,14 @@
         .user-initial { width: 36px; height: 36px; border-radius: 50%; background: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; cursor: pointer; }
 
         .main-layout { display: flex; min-height: calc(100vh - 60px); }
-        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); padding: 20px 12px; flex-shrink: 0; }
-        .sidebar-section { margin-bottom: 28px; }
-        .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; padding-left: 15px; }
+        /* Tanda 51 — menú lateral con el diseño unificado (como Base de Datos):
+           divisor gris entre secciones, scroll propio y el título dentro de
+           cada sección (menu.html trae <nav class="sidebar-nav">). */
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
         .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
         .nav-item:hover { background-color: var(--bg-color); }
         .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
@@ -138,8 +143,9 @@
         .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
 
         @media (max-width: 900px) {
-            .sidebar { position: fixed; top: 60px; left: -280px; bottom: 0; z-index: 999; transition: left 0.2s; box-shadow: 0 0 30px rgba(0,0,0,0.15); }
-            .sidebar.open { left: 0; }
+            .sidebar { position: fixed; top: 60px; left: 0; bottom: 0; height: auto; transform: translateX(-100%); z-index: 999; transition: transform 0.3s ease; box-shadow: 0 0 30px rgba(0,0,0,0.15); }
+            .sidebar.open { transform: translateX(0); }
+            .header-title { display: none; }
             .content { padding: 16px 12px; }
             .ac-panel { min-width: 0; width: 100%; }
         }
@@ -239,7 +245,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
         if (window.Sesion) Sesion.montarMenuUsuario();
     </script>

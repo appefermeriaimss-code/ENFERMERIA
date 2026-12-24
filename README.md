@@ -489,6 +489,51 @@ unidad se conservan siempre (visibles con Unidad = todas).
   Administración) y los 6 módulos siguen visibles.
 - PWA: versión de caché v49.
 
+### 10.15 Limpiar por unidad — tanda 50
+- El botón Limpiar de la Base de Datos ya no borra todo de golpe: abre un
+  submenú para elegir QUÉ eliminar.
+- Opciones: "Todo" (elimina la base de datos de TODAS las unidades) o una
+  unidad concreta, cada una con el número de registros que se borrarían;
+  las filas sin unidad asignada van en "(Sin unidad)".
+- La opción elegida queda marcada en rojo para que el usuario sepa qué
+  unidad está eliminando; Confirmar permanece deshabilitado hasta elegir.
+- Botones Cancelar (no borra nada) y Confirmar. Al confirmar se borra solo
+  lo elegido, se respalda el cambio en Firebase (el documento de la unidad
+  eliminada se borra de la nube) y el filtro de unidad vuelve a "Unidad"
+  si la unidad eliminada era la que estaba elegida.
+- Privilegio 2 con unidad asignada: solo ve y puede limpiar su unidad.
+- PWA: versión de caché v50.
+
+### 10.16 Anchura de columnas y CATEGORÍA contraída — tanda 51
+- base_de_datos.html y base_de_datos_xt.html, columna CATEGORÍA: SIEMPRE
+  nace contraída (ancho 0); el botón + del encabezado NOMBRE la abre por
+  esa visita (ya no se recuerda la preferencia entre sesiones).
+- Nuevos anchos: PLAZA 70 (-10%), TIPO DE PLAZA 63 (-10%), NOMBRE 306
+  (-15%), FECHA DE INGRESO 121 (+15%), AÑOS/QNAS./DÍAS 110 (el doble) y
+  R1-M4 110 (igual que antigüedad). Las columnas fijas (# hasta
+  DESCANSOS) se recolocan con los nuevos anchos.
+
+### 10.17 Plantillas sincronizadas para cualquier usuario — tanda 51
+- plantilla_xservicios.html y plantilla_xcategoria.html ya leen la base de
+  personal desde los docs POR UNIDAD de baseDatosUnidades (la fuente de la
+  verdad desde la tanda 44) con la misma fusión que la Base de Datos; el
+  doc único de compatibilidad solo aporta unidades sin doc propio.
+- Antes, un usuario recién logueado veía "Sin coincidencias en la base de
+  datos" y no podía elegir categorías ni agregar trabajadores (solo el
+  administrador tenía la base en su equipo).
+
+### 10.18 Menú de Add trabajador unificado — tanda 51
+- Add_trabajador.html usa el mismo menú lateral que Base de Datos
+  (divisor gris entre secciones, scroll propio, mismo espaciado).
+
+### 10.19 App "ENF 2027" y sesión por pestaña — tanda 51
+- manifest.json: name y short_name ahora "ENF 2027".
+- La sesión (usuario/privilegio/nombre) también se guarda en
+  sessionStorage: dos pestañas del mismo Chrome pueden mantener usuarios
+  distintos (p. ej. administrador en una y capturista en otra). Cerrar
+  sesión en una pestaña no cierra las demás.
+- PWA: versión de caché v51.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

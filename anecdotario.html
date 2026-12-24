@@ -265,7 +265,7 @@
 
     <script>
         // VALIDACIÓN DE SESIÓN ACTIVA
-        if (!localStorage.getItem('usuario')) {
+        if (!localStorage.getItem('usuario') && !sessionStorage.getItem('usuario')) {
             window.location.href = 'index.html';
         }
 
@@ -281,7 +281,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
         // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
         if (window.Sesion) Sesion.montarMenuUsuario();

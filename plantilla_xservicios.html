@@ -278,7 +278,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        document.getElementById('user-initial').innerText = (localStorage.getItem('nombre') || 'Trabajador').charAt(0).toUpperCase();
+        document.getElementById('user-initial').innerText = ((sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Trabajador').charAt(0).toUpperCase();
         // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
         if (window.Sesion) Sesion.montarMenuUsuario();
 
@@ -1225,11 +1225,35 @@
                 }
             }).catch(function (e) {});
 
-            // Mirror de la base de personal: las categorías de la plantilla cargan
-            // sin tener que visitar antes la página "Base de datos".
-            db.collection('configuracion').doc('baseDatosPersonal').get().then(function (doc) {
-                if (doc.exists && doc.data() && doc.data().personal && doc.data().personal.length) {
-                    try { localStorage.setItem('baseDatosPersonal', JSON.stringify(doc.data().personal)); } catch (e) {}
+            // Mirror de la base de personal (tanda 51): los docs POR UNIDAD de
+            // baseDatosUnidades son la fuente de la verdad desde la tanda 44;
+            // el doc único de compatibilidad solo aporta unidades sin doc
+            // propio. Así la plantilla se sincroniza para CUALQUIER usuario
+            // (antes solo el administrador veía la base: él ya la tenía en
+            // este equipo; un usuario nuevo veía "Sin coincidencias").
+            Promise.all([
+                db.collection('baseDatosUnidades').get(),
+                db.collection('configuracion').doc('baseDatosPersonal').get()
+            ]).then(function (r) {
+                var filas = [];
+                var uConDoc = {};
+                r[0].forEach(function (d) {
+                    var per = (d.data && d.data().personal) || null;
+                    if (Array.isArray(per) && per.length) {
+                        uConDoc[String(d.id || '')] = true;
+                        per.forEach(function (x) { filas.push(x); });
+                    }
+                });
+                var du = r[1];
+                if (du.exists && du.data() && Array.isArray(du.data().personal)) {
+                    du.data().personal.forEach(function (x) {
+                        var u = String((x && x.unidad) || '').trim().replace(/\//g, '-');
+                        if (!uConDoc[u]) filas.push(x);   // migración: unidades sin doc propio
+                    });
+                }
+                if (filas.length) {
+                    try { localStorage.setItem('baseDatosPersonal', JSON.stringify(filas)); } catch (e) {}
+                    llenarDatalistServicios();
                     if (workingHoja) renderFormato(); // recarga listas y categorías
                 }
             }).catch(function (e) {});
