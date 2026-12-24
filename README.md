@@ -473,6 +473,22 @@ unidad se conservan siempre (visibles con Unidad = todas).
 - **PWA:** versión de caché v48 (el celular descarga los cambios al abrir la
   app) y las 6 páginas nuevas en el precache del shell.
 
+### 10.14 Menú lateral idéntico en los 6 módulos nuevos — tanda 49
+- Las páginas de Minuto 31, Guardias festivas, Tiempo extra, Nivelaciones,
+  Expediente electrónico y Base de datos 08 habían quedado con un menú
+  lateral de aspecto distinto. Ahora usan el MISMO CSS del sidebar que
+  todas las páginas existentes:
+  - línea gris divisoria entre las secciones (Usuario / Administración /
+    Datos), con la última sección sin borde;
+  - hover de los enlaces con fondo gris claro (--bg-color), no azul;
+  - menú activo con fondo azul claro (--light-blue), texto y barra azul
+    fuerte de 4px a la izquierda — igual que Base de Datos, Inicio o
+    Antigüedades;
+  - mismo espaciado, tipografía y tamaño de iconos que el resto de la app.
+- Privilegio 2: las secciones se siguen ocultando igual (sin
+  Administración) y los 6 módulos siguen visibles.
+- PWA: versión de caché v49.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
