@@ -8,13 +8,19 @@
    para los recursos del CDN. Ajusta las rutas y la versión si lo amplías.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v47';
+const CACHE_NAME = 'enfermeria-cache-v48';
 const APP_SHELL = [
     './',
     './index.html',
     './Add_trabajador.html',
     './inicio.html',
     './menu.html',
+    './minuto31.html',
+    './guardias_festivas.html',
+    './tiempo_extra.html',
+    './nivelaciones.html',
+    './expediente_electronico.html',
+    './base_datos_08.html',
     './kardex.html',
     './formato_kardex.html',
     './datos_generales.html',

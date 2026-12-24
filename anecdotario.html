@@ -69,7 +69,16 @@
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
         @media (max-width: 640px) { .grid-2, .grid-2-1, .grid-3 { grid-template-columns: 1fr; } }
 
-        .action-buttons { display: flex; gap: 15px; margin-top: 20px; }
+        .action-buttons { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
+        /* Tanda 48 — celular: los botones Cancelar / Borrar datos / Enviar
+           bien distribuidos, sin salirse de la pantalla. */
+        @media (max-width: 640px) {
+            .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+            .action-buttons .btn-cancelar,
+            .action-buttons .btn-borrar-datos,
+            .action-buttons .btn-guardar { grid-column: auto; flex: none; width: 100%; padding: 14px 10px; font-size: 14px; min-width: 0; white-space: nowrap; }
+            .action-buttons .btn-guardar { grid-column: 1 / -1; }
+        }
         .btn-guardar { background: var(--primary-blue); color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 2; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
         .btn-guardar:hover { background: #1a2a6e; }
         .btn-guardar:disabled { background: #0a1b33; cursor: not-allowed; }

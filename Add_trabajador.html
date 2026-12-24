@@ -105,6 +105,9 @@
         .btn i, .btn svg { width: 16px; height: 16px; }
         .btn-primary { background: var(--primary-blue); color: #fff; }
         .btn-outline { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        /* Tanda 48 — Borrar datos: vacía la ficha tras confirmar */
+        .btn-danger-outline { background: white; color: var(--danger); border: 1px solid #f3c7c7; }
+        .btn-danger-outline:hover { background: #fef2f2; }
         .btn:hover { filter: brightness(1.08); }
         .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 
@@ -188,13 +191,14 @@
                     <div class="ficha-head">
                         <div>
                             <div class="ficha-title"><i data-lucide="user-pen"></i> Editar trabajador</div>
-                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba.</p>
+                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba; con <b>Borrar datos</b> se vacían todos los campos.</p>
                         </div>
                     </div>
                     <div class="form-grid" id="formGrid"></div>
                     <div class="acciones">
                         <button class="btn btn-primary" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
                         <button class="btn btn-outline" id="btnCancelar"><i data-lucide="x"></i> Cancelar</button>
+                        <button class="btn btn-danger-outline" id="btnBorrarDatos"><i data-lucide="trash-2"></i> Borrar datos</button>
                     </div>
                 </div>
 
@@ -616,6 +620,26 @@
             return null;
         }
 
+        // Tanda 48 — Borrar datos: vacía TODOS los campos de la ficha para
+        // capturar a un trabajador desde cero (el trabajador NO se borra de
+        // la base de datos; para eso está la Base de Datos). Pide
+        // confirmación en un menú subyacente antes de limpiar.
+        function borrarDatosFicha() {
+            if (fichaIdx == null) return;
+            appConfirm('Se vaciarán TODOS los campos de la ficha.\n(El trabajador no se borra de la base de datos; eso se hace desde la Base de Datos.)\n\n¿Confirmas borrar los datos?', function () {
+                const blanco = {};
+                ORDEN.forEach(function (f) { blanco[f] = ''; });
+                // El contexto (plaza, tipo de plaza, categoría...) conserva la
+                // unidad del trabajador para que la ficha siga en su unidad.
+                const unidad = String((DATA[fichaIdx] || {}).unidad || '').trim();
+                if (unidad) blanco.unidad = unidad;
+                fichaSucia = true;
+                pintarFicha(blanco);
+                actualizarContador();
+                if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            });
+        }
+
         function guardarFicha() {
             if (fichaIdx == null || !DATA[fichaIdx]) return;
             const temp = Object.assign({}, DATA[fichaIdx]);
@@ -900,6 +924,7 @@
 
         document.getElementById('btnGuardar').addEventListener('click', guardarFicha);
         document.getElementById('btnCancelar').addEventListener('click', cancelarFicha);
+        document.getElementById('btnBorrarDatos').addEventListener('click', borrarDatosFicha);
         document.getElementById('btnKardexBlanco').addEventListener('click', function () { descargarFormato('kardex-blanco'); });
         document.getElementById('btnKardexVac').addEventListener('click', function () { descargarFormato('kardex-vacaciones'); });
         document.getElementById('btnAnecH').addEventListener('click', function () { descargarFormato('anecdotario-h'); });

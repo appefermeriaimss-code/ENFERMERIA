@@ -453,6 +453,26 @@ unidad se conservan siempre (visibles con Unidad = todas).
   `theme_color` del manifest, y versión de caché nueva (`v47`) para que el
   celular descargue el cambio al abrir la app.
 
+### 10.13 Borrar datos, botones móviles, 6 módulos nuevos y Exportar Excel — tanda 48
+- **Add trabajador:** botón "Borrar datos" junto a Cancelar. Al pulsarlo sale
+  un menú subyacente de confirmación; al confirmar se vacían TODOS los campos
+  de la sección Editar trabajador (la ficha conserva la unidad; el trabajador
+  NO se borra de la base de datos).
+- **Anecdotario y Kardex (celular, <=640px):** los botones Cancelar /
+  Borrar datos / Enviar ya no se salen de la pantalla: quedan en rejilla de
+  2 columnas (Cancelar y Borrar datos arriba, Enviar ocupando el ancho
+  completo abajo). En escritorio siguen en fila.
+- **Menú lateral:** 6 módulos nuevos bajo "P. por categoría" — Minuto 31,
+  Guardias festivas, Tiempo extra, Nivelaciones, Expediente electrónico y
+  Base de datos 08. Cada página muestra "Módulo en desarrollo". Están en la
+  sección Usuario: también los usa el privilegio tipo 2.
+- **Servicio:** botón "Exportar Excel" junto al título (igual que el
+  "Exportar CSV" de Descansos): descarga servicios.csv con sep=; y BOM que
+  Excel abre directo en dos columnas (N° y SERVICIO, 100 filas, vacíos como
+  "Sin asignar").
+- **PWA:** versión de caché v48 (el celular descarga los cambios al abrir la
+  app) y las 6 páginas nuevas en el precache del shell.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
