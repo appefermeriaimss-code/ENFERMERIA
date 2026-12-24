@@ -328,11 +328,34 @@
         // usaban 'descansosLista' y compañía: los catálogos guardados por
         // los demás módulos no se veían aquí (la lista de descansos quedaba
         // en blanco).
+        // Tanda 54: mismos defaults que descansos.html (las 14 del kárdex
+        // + LUN-VIER). El código descansos guarda 16 casillas y las vacías
+        // quedan como '': aquí se rellenan con su default para que la
+        // lista desplegable de la ficha nunca salga en blanco.
+        const DESCANSOS_DEFAULT = [
+            'LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN',
+            'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER'
+        ];
         const DESCANSOS_KEY = 'descansosHospital', TIPOS_PLAZA_KEY = 'tiposPlazaHospital', CONTRATACIONES_KEY = 'contratacionesHospital', SERVICIOS_KEY = 'serviciosHospital';
 
         function loadCatalogoArr(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        // Catálogo efectivo de descansos: como en descansos.html, cada
+        // casilla vacía se rellena con su default; sin nada guardado se
+        // usan los defaults completos; sin duplicados.
+        function catalogoDescansos(arr) {
+            const src = (Array.isArray(arr) && arr.length) ? arr : DESCANSOS_DEFAULT;
+            const seen = {}, out = [];
+            src.forEach(function (v, i) {
+                let t = String(v == null ? '' : v).trim();
+                if (!t) t = (DESCANSOS_DEFAULT[i] != null) ? DESCANSOS_DEFAULT[i] : '';
+                const k = t.toUpperCase();
+                if (t && !seen[k]) { seen[k] = true; out.push(t); }
+            });
+            if (!out.length) out.push.apply(out, DESCANSOS_DEFAULT);
+            return out;
+        }
         function loadCatalogos() {
-            DESCANSOS = loadCatalogoArr(DESCANSOS_KEY);
+            DESCANSOS = catalogoDescansos(loadCatalogoArr(DESCANSOS_KEY));
             TIPOS_PLAZA = loadCatalogoArr(TIPOS_PLAZA_KEY);
             CONTRATACIONES = loadCatalogoArr(CONTRATACIONES_KEY);
             SERVICIOS = loadCatalogoArr(SERVICIOS_KEY);
@@ -534,8 +557,9 @@
         //  - matrícula: SOLO números;
         //  - texto libre: SIEMPRE en MAYÚSCULAS aunque se escriba en
         //    minúsculas (nombre, CURP, RFC, NSS, titulares, observaciones...).
-        const SOLO_NUMEROS = ['matricula'];
-        const MAYUS_TEXTOS = ['nombre','curp','rfc','nss','matricula_titular','nombre_titular','observaciones','servicio1','servicio2','tipo_contratacion'];
+        // Tanda 54: la matrícula del TITULAR también admite solo números.
+        const SOLO_NUMEROS = ['matricula', 'matricula_titular'];
+        const MAYUS_TEXTOS = ['nombre','curp','rfc','nss','nombre_titular','observaciones','servicio1','servicio2','tipo_contratacion'];
         function normalizarCampo(f, v) {
             let t = String(v == null ? '' : v);
             if (SOLO_NUMEROS.indexOf(f) >= 0) t = t.replace(/[^0-9]/g, '');
@@ -882,7 +906,7 @@
                 try { localStorage.setItem(TURNOS_KEY, JSON.stringify(TURNOS)); } catch (e) {}
             }
             if (dDesc.exists && Array.isArray(dDesc.data().descansos)) {
-                DESCANSOS = dDesc.data().descansos.slice();
+                DESCANSOS = catalogoDescansos(dDesc.data().descansos);
                 try { localStorage.setItem(DESCANSOS_KEY, JSON.stringify(DESCANSOS)); } catch (e) {}
             }
             if (dTpl.exists && Array.isArray(dTpl.data().tiposPlaza)) {
@@ -951,6 +975,15 @@
                 DATA = fusion;
                 saveLocal();
             }
+            // Tanda 54 — migración: matrículas del titular guardadas con
+            // letras u otros caracteres quedan solo con los números.
+            var cambioMT = false;
+            DATA.forEach(function (r) {
+                const v = String(r.matricula_titular == null ? '' : r.matricula_titular);
+                const num = v.replace(/[^0-9]/g, '');
+                if (v !== num) { r.matricula_titular = num; cambioMT = true; }
+            });
+            if (cambioMT) saveLocal();
             CLOUD_SNAPSHOT = {};
             idsBdu.forEach(function (id) {
                 CLOUD_SNAPSHOT[id] = JSON.stringify({ personal: bduNubes[id] });

@@ -568,6 +568,18 @@ unidad se conservan siempre (visibles con Unidad = todas).
   resto de la app (antes 'descansosLista' y la lista quedaba en blanco) y
   la ficha se repinta tras sincronizar con Firebase.
 
+### 10.22 Tanda 54 — matrícula del titular numérica y descansos siempre visibles
+- Los tres módulos (Add trabajador, BD y BD xt): la MATRÍCULA DEL TITULAR
+  admite solo números enteros — al teclear se ignoran letras y símbolos,
+  y al guardar queda solo el número. Los valores ya guardados con letras
+  ("T-77X") se auto-corrigen al abrir la app ("77").
+- Add_trabajador "Editar trabajador": la lista desplegable DESCANSOS ya
+  nunca sale en blanco. Replica el comportamiento del código
+  descansos.html: las 14 del kárdex + LUN-VIER como valores por defecto,
+  las casillas vacías del catálogo se rellenan con su default y, si no
+  hay nada guardado (ni en el dispositivo ni en Firebase), se muestran
+  los defaults. Sin duplicados y se puede elegir y guardar normalmente.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

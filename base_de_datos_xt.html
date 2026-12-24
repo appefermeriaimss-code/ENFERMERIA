@@ -1245,7 +1245,7 @@
         //    el usuario escriba en minúsculas.
         function normalizarCelda(f, v) {
             let t = String(v == null ? '' : v);
-            if (f === 'matricula') t = t.replace(/[^0-9]/g, '');
+            if (f === 'matricula' || f === 'matricula_titular') t = t.replace(/[^0-9]/g, '');
             else if (f === 'fecha_ingreso' || f === 'horario') { /* formato propio */ }
             else t = t.toUpperCase();
             return t;
@@ -2094,10 +2094,15 @@
                 // Tanda 53 — migración: tipos de plaza guardados con la
                 // descripción completa ("61 - Plaza de mando") vuelven a su
                 // código ("61") para que la columna muestre solo el número.
+                // Tanda 54: matrículas del titular guardadas con letras
+                // quedan solo con los números.
                 var cambioTP = false;
                 DATA.forEach(function (r) {
                     const m = String(r.tipo_plaza == null ? '' : r.tipo_plaza).match(/^\s*(\d+)\s*-\s+/);
                     if (m) { r.tipo_plaza = m[1]; cambioTP = true; }
+                    const mt = String(r.matricula_titular == null ? '' : r.matricula_titular);
+                    const num = mt.replace(/[^0-9]/g, '');
+                    if (mt !== num) { r.matricula_titular = num; cambioTP = true; }
                 });
                 if (cambioTP) saveLocal();
                 // Snapshot de lo que hay en la nube: el siguiente guardado
