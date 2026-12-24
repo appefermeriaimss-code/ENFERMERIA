@@ -222,13 +222,14 @@
         .btn-modal:disabled { opacity: 0.5; cursor: not-allowed; }
 
         /* Tanda 50 — Opciones del submenú de Limpiar (elegir la unidad a
-           eliminar o "Todo"): botones de lista como los de la descarga
-           masiva; la opción elegida se rellena de rojo (eliminación). */
+           eliminar). Tanda 52: lista DESPLEGABLE en vez de botones (con 100
+           hospitales los botones no cabrían): el select ocupa una sola
+           línea, con scroll propio y las unidades con su conteo. La elección
+           se confirma con Confirmar; sin elegir, deshabilitado. */
         #limpiar-modal .modal-small p { margin-bottom: 14px; }
-        .limpiar-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px 0; max-height: 250px; overflow-y: auto; }
-        .op-limpiar { padding: 12px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: white; color: var(--text-main); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; overflow-wrap: break-word; }
-        .op-limpiar:hover { border-color: var(--danger); }
-        .op-limpiar.sel { background: var(--danger); border-color: var(--danger); color: white; }
+        #limpiarSel { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: white; color: var(--text-main); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; margin: 0 0 18px 0; }
+        #limpiarSel:focus { outline: none; border-color: var(--primary-blue); }
+        #limpiarSel.sel { background: var(--danger); border-color: var(--danger); color: white; }
 
         /* Modo eliminación: las filas son seleccionables. */
         /* Banner de acción (selección / edición de fila). */
@@ -280,8 +281,8 @@
         table.db-table .c0 { left: 0; }
         table.db-table .c1 { left: 51px; }
         table.db-table .c2 { left: 121px; }   /* 51+70: sigue a PLAZA */
-        table.db-table .c3 { left: 184px; }   /* 51+70+63: sigue a TIPO DE PLAZA */
-        table.db-table .c4 { left: 272px; }   /* 51+70+63+88: sigue a MATRÍCULA */
+        table.db-table .c3 { left: 190px; }   /* 51+70+69: sigue a TIPO DE PLAZA */
+        table.db-table .c4 { left: 278px; }   /* 51+70+69+88: sigue a MATRÍCULA */
         /* ===== Columna CATEGORÍA agrupada (botón +/-) ===== */
         /* El botón vive en NOMBRE (siempre visible): – oculta CATEGORÍA y +
            la abre. La columna se oculta con ANCHO 0 (no display:none) para
@@ -291,13 +292,13 @@
         body.cat-oculta .db-table colgroup col.col-categoria { width: 0 !important; }
         body.cat-oculta table.db-table th.cat-col, body.cat-oculta table.db-table td.cat-col { width: 0 !important; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden; }
         /* Inmovilizada hasta DESCANSOS (columna 8): c0-c7 */
-        table.db-table .c5 { left: 578px; }   /* 272+306: sigue a NOMBRE */
-        table.db-table .c6 { left: 884px; }   /* 578+306: sigue a CATEGORÍA */
-        table.db-table .c7 { left: 986px; }   /* 884+102: sigue a CATEGORÍA CORTA */
+        table.db-table .c5 { left: 584px; }   /* 278+306: sigue a NOMBRE */
+        table.db-table .c6 { left: 890px; }   /* 584+306: sigue a CATEGORÍA */
+        table.db-table .c7 { left: 992px; }   /* 890+102: sigue a CATEGORÍA CORTA */
         /* Con la columna CATEGORÍA oculta (ancho 0) las que siguen se
            recorren 306px a la izquierda, respetando SUS anchos. */
-        body.cat-oculta table.db-table .c6 { left: 578px; }
-        body.cat-oculta table.db-table .c7 { left: 680px; }
+        body.cat-oculta table.db-table .c6 { left: 584px; }
+        body.cat-oculta table.db-table .c7 { left: 686px; }
         table.db-table thead th.sticky-col.c7, table.db-table tbody td.sticky-col.c7 { box-shadow: 4px 0 6px -2px rgba(15,23,42,.25); }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
         table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
@@ -450,7 +451,7 @@
                             <colgroup>
                                 <col style="width: 51px;">   <!-- # (número de fila): +15% (44 -> 51) -->
                                 <col style="width: 70px;">   <!-- PLAZA -10% (78 -> 70) -->
-                                <col style="width: 63px;">   <!-- TIPO DE PLAZA -10% (70 -> 63) -->
+                                <col style="width: 69px;">   <!-- TIPO DE PLAZA +10% (63 -> 69) -->
                                 <col style="width: 88px;">
                                 <col style="width: 306px;">  <!-- NOMBRE -15% (360 -> 306) -->
                                 <col style="width: 306px;" class="col-categoria">  <!-- CATEGORÍA (agrupada: botón +/- en NOMBRE; ancho 0 al ocultarla) -->
@@ -459,17 +460,17 @@
                                 <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
                                 <col style="width: 118px;">  <!-- TURNO (+25%: 94 -> 118) -->
                                 <col style="width: 121px;">  <!-- FECHA DE INGRESO +15% (105 -> 121) -->
-                                <col style="width: 110px;">  <!-- AÑOS: el doble (55 -> 110) -->
-                                <col style="width: 110px;">  <!-- QNAS.: el doble (55 -> 110) -->
-                                <col style="width: 110px;">  <!-- DÍAS: el doble (55 -> 110) -->
-                                <col style="width: 110px;">  <!-- R1: igual que ANTIGÜEDAD (38 -> 110) -->
-                                <col style="width: 110px;">  <!-- M1 -->
-                                <col style="width: 110px;">  <!-- R2 -->
-                                <col style="width: 110px;">  <!-- M2 -->
-                                <col style="width: 110px;">  <!-- R3 -->
-                                <col style="width: 110px;">  <!-- M3 -->
-                                <col style="width: 110px;">  <!-- R4 -->
-                                <col style="width: 110px;">  <!-- M4 -->
+                                <col style="width: 83px;">   <!-- AÑOS -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- QNAS. -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- DÍAS -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- R1 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- M1 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- R2 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- M2 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- R3 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- M3 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- R4 -25% (110 -> 83) -->
+                                <col style="width: 83px;">   <!-- M4 -25% (110 -> 83) -->
                                 <col style="width: 187px;">  <!-- CURP -10% (208 -> 187) -->
                                 <col style="width: 166px;">  <!-- RFC -20% (208 -> 166) -->
                                 <col style="width: 187px;">  <!-- N° SEGURIDAD SOCIAL -10% (208 -> 187) -->
@@ -581,12 +582,14 @@
 
             <!-- Tanda 50 — Limpiar: submenú para elegir la unidad a eliminar
                  (o "Todo" = la base de datos de todas las unidades) antes de
-                 confirmar; la opción elegida queda marcada en rojo. -->
+                 confirmar. Tanda 52: lista DESPLEGABLE en vez de botones
+                 (con muchas unidades los botones no cabían); la elección se
+                 marca en rojo hasta confirmar. -->
             <div id="limpiar-modal" class="modal-overlay">
                 <div class="modal-small">
                     <div class="modal-icon"><i data-lucide="trash-2"></i></div>
                     <p>¿Qué base de datos quieres eliminar?</p>
-                    <div class="limpiar-ops" id="limpiarOpciones"></div>
+                    <select id="limpiarSel"></select>
                     <div class="modal-buttons">
                         <button type="button" class="btn-modal btn-no" id="limpiarCancelar">Cancelar</button>
                         <button type="button" class="btn-modal btn-yes" id="limpiarConfirmar" disabled>Confirmar</button>
@@ -1858,31 +1861,34 @@
             const fija = (window.Sesion && Sesion.unidadFija()) ? Sesion.unidadAsignada() : '';
             const sinUnidad = DATA.filter(r => !String(r.unidad || '').trim()).length;
             limpiarSel = null;
+            // Tanda 52: lista desplegable (select) en vez de botones. Con
+            // muchas unidades los botones no cabían; el select crece solo y
+            // el navegador le pone su propio scroll.
             let html = '';
             if (fija) {
                 const n = DATA.filter(r => String(r.unidad || '').trim().toUpperCase() === String(fija).toUpperCase()).length;
-                html += '<button type="button" class="op-limpiar" data-id="' + esc(fija) + '">' + esc(fija) + ' (' + n + ')</button>';
+                html += '<option value="' + esc(fija) + '">' + esc(fija) + ' (' + n + ')</option>';
             } else {
-                html += '<button type="button" class="op-limpiar" data-id="' + LIMPIAR_TODO + '">Todo (' + DATA.length + ')</button>';
+                html += '<option value="">— Elige qué eliminar —</option>';
+                html += '<option value="' + LIMPIAR_TODO + '">Todo (' + DATA.length + ')</option>';
                 unidadesParaLimpiar().forEach(u => {
-                    html += '<button type="button" class="op-limpiar" data-id="' + esc(u.unidad) + '">' + esc(u.unidad) + ' (' + u.n + ')</button>';
+                    html += '<option value="' + esc(u.unidad) + '">' + esc(u.unidad) + ' (' + u.n + ')</option>';
                 });
-                if (sinUnidad) html += '<button type="button" class="op-limpiar" data-id="' + LIMPIAR_SIN_UNIDAD + '">(Sin unidad) (' + sinUnidad + ')</button>';
+                if (sinUnidad) html += '<option value="' + LIMPIAR_SIN_UNIDAD + '">(Sin unidad) (' + sinUnidad + ')</option>';
             }
-            const cont = document.getElementById('limpiarOpciones');
-            cont.innerHTML = html;
-            Array.prototype.forEach.call(cont.querySelectorAll('.op-limpiar'), b => {
-                b.onclick = () => marcarOpcionLimpiar(b.getAttribute('data-id'));
-            });
-            marcarOpcionLimpiar(null);
+            const sel = document.getElementById('limpiarSel');
+            sel.innerHTML = html;
+            sel.classList.remove('sel');
+            sel.value = '';
+            sel.onchange = () => marcarOpcionLimpiar(sel.value || null);
             document.getElementById('limpiar-modal').classList.add('show');
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
         }
         function marcarOpcionLimpiar(id) {
             limpiarSel = id;
-            Array.prototype.forEach.call(document.querySelectorAll('#limpiarOpciones .op-limpiar'), b => {
-                b.classList.toggle('sel', b.getAttribute('data-id') === id);
-            });
+            // El select se pinta de rojo con la elección (antes: botón sel).
+            const sel = document.getElementById('limpiarSel');
+            if (sel) sel.classList.toggle('sel', !!id);
             document.getElementById('limpiarConfirmar').disabled = !id;
         }
         function cerrarModalLimpiar() {

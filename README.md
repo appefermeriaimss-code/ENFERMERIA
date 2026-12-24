@@ -534,6 +534,24 @@ unidad se conservan siempre (visibles con Unidad = todas).
   sesión en una pestaña no cierra las demás.
 - PWA: versión de caché v51.
 
+### 10.20 Anchos tanda 52, Borrar datos y Limpiar desplegable
+- base_de_datos.html y base_de_datos_xt.html: AÑOS/QNAS./DÍAS y R1-M4 a
+  83px (-25%); TIPO DE PLAZA a 69px (+10%). Columnas fijas recolocadas.
+- Add_trabajador.html: iconos del menú lateral a 24px como el resto de la
+  app (antes 17px se veían más pequeños).
+- Add_trabajador.html — "Borrar datos": deja EN BLANCO solo los campos
+  editables (matrícula, nombre, descansos, turno, fecha de ingreso,
+  años/quincena/días, vacaciones, CURP, RFC, N° de seguridad social,
+  servicios, tipo de contratación, matrícula y nombre del titular y
+  observaciones). La fila NO se elimina de la base de datos y conserva su
+  plaza, tipo de plaza, categoría, horario y unidad (así el buscador la
+  sigue encontrando por plaza).
+- base_de_datos.html — Limpiar: lista DESPLEGABLE (select) en vez de
+  botones (con muchas unidades no cabrían): "Todo (N)", cada unidad con su
+  conteo y "(Sin unidad)" si aplica; Confirmar deshabilitado hasta elegir
+  y la elección se pinta en rojo.
+- PWA: versión de caché v52.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

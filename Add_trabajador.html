@@ -50,7 +50,6 @@
         .nav-item:hover { background-color: var(--bg-color); }
         .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
         .nav-item.active i { color: var(--primary-blue); }
-        .nav-item i, .nav-item svg { width: 17px; height: 17px; color: var(--text-muted); }
 
         .content { flex: 1; padding: 24px 28px; min-width: 0; }
         .container { max-width: 1200px; margin: 0 auto; }
@@ -197,7 +196,7 @@
                     <div class="ficha-head">
                         <div>
                             <div class="ficha-title"><i data-lucide="user-pen"></i> Editar trabajador</div>
-                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba; con <b>Borrar datos</b> se vacían todos los campos.</p>
+                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba; con <b>Borrar datos</b> se dejan en blanco los campos editables (la fila se conserva con su plaza y unidad).</p>
                         </div>
                     </div>
                     <div class="form-grid" id="formGrid"></div>
@@ -626,21 +625,25 @@
             return null;
         }
 
-        // Tanda 48 — Borrar datos: vacía TODOS los campos de la ficha para
-        // capturar a un trabajador desde cero (el trabajador NO se borra de
-        // la base de datos; para eso está la Base de Datos). Pide
-        // confirmación en un menú subyacente antes de limpiar.
+        // Tanda 48 — Borrar datos: vacía los campos EDITABLES de la ficha
+        // para capturar otros datos (o guardarlos en blanco). Tanda 52: la
+        // fila NO se elimina de la base de datos y el CONTEXTO del trabajador
+        // (plaza, tipo de plaza, categoría, categoría corta, horario y unidad)
+        // se conserva: como el buscador encuentra por nombre/matrícula/plaza,
+        // si antes se vaciaba también la plaza el trabajador "desaparecía"
+        // de la búsqueda como si se hubiera borrado.
         function borrarDatosFicha() {
             if (fichaIdx == null) return;
-            appConfirm('Se vaciarán TODOS los campos de la ficha.\n(El trabajador no se borra de la base de datos; eso se hace desde la Base de Datos.)\n\n¿Confirmas borrar los datos?', function () {
-                const blanco = {};
-                ORDEN.forEach(function (f) { blanco[f] = ''; });
-                // El contexto (plaza, tipo de plaza, categoría...) conserva la
-                // unidad del trabajador para que la ficha siga en su unidad.
-                const unidad = String((DATA[fichaIdx] || {}).unidad || '').trim();
-                if (unidad) blanco.unidad = unidad;
+            appConfirm('Se dejarán EN BLANCO los datos editables de la ficha\n(matrícula, nombre, descansos, turno, fecha de ingreso, años/quincena/días,\nvacaciones, CURP, RFC, N° de seguridad social, servicios, tipo de\ncontratación, matrícula y nombre del titular y observaciones).\n\nLa fila NO se elimina de la base de datos y se conserva su plaza,\ntipo de plaza, categoría, horario y unidad.\n\n¿Confirmas borrar los datos?', function () {
+                const base = DATA[fichaIdx] || {};
+                const limpio = {};
+                // Campos editables: en blanco para volver a capturar.
+                EDITABLES.forEach(function (f) { limpio[f] = ''; });
+                // Contexto del trabajador: se conserva tal cual (plaza, tipo
+                // de plaza, categoría, categoría corta, horario y unidad).
+                CONTEXTO.forEach(function (f) { limpio[f] = String(base[f] == null ? '' : base[f]); });
                 fichaSucia = true;
-                pintarFicha(blanco);
+                pintarFicha(limpio);
                 actualizarContador();
                 if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
             });
