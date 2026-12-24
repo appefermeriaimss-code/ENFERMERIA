@@ -552,6 +552,22 @@ unidad se conservan siempre (visibles con Unidad = todas).
   y la elección se pinta en rojo.
 - PWA: versión de caché v52.
 
+### 10.21 Tanda 53 — captura normalizada y catálogos de Add trabajador
+- Add_trabajador — "Borrar datos": leyenda corta ("Se dejarán EN BLANCO los
+  datos editables, ¿Confirmas borrar los datos?").
+- Add_trabajador — TIPO DE PLAZA: al guardar queda SOLO el código (61), no
+  la etiqueta con descripción ("61 - Plaza de mando"). Un valor ya guardado
+  con descripción se auto-corrige al abrir la app (los tres módulos).
+- Add_trabajador — matrícula: SOLO números (se ignoran letras al teclear);
+  nombre, CURP, RFC, N° de seguridad social, matrícula y nombre del titular
+  y observaciones: SIEMPRE en mayúsculas aunque se escriba en minúsculas
+  (también al pegar). Lo mismo al editar filas en base_de_datos y
+  base_de_datos_xt.
+- Add_trabajador — DESCANSOS (y turno/tipo de plaza/contratación/servicios)
+  ya cargan el catálogo: se unificaron las claves de localStorage con el
+  resto de la app (antes 'descansosLista' y la lista quedaba en blanco) y
+  la ficha se repinta tras sincronizar con Firebase.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

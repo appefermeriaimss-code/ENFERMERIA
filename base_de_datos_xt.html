@@ -1239,6 +1239,17 @@
             }
             return null;
         }
+        // Tanda 53 — normalización de la captura en la fila en edición:
+        //  - matrícula: SOLO números;
+        //  - el resto de los campos de texto: SIEMPRE en MAYÚSCULAS aunque
+        //    el usuario escriba en minúsculas.
+        function normalizarCelda(f, v) {
+            let t = String(v == null ? '' : v);
+            if (f === 'matricula') t = t.replace(/[^0-9]/g, '');
+            else if (f === 'fecha_ingreso' || f === 'horario') { /* formato propio */ }
+            else t = t.toUpperCase();
+            return t;
+        }
         // Recolecta los cambios de la fila en edición y la guarda (validando duplicados).
         function guardarFila() {
             const idx = editingRowIdx;
@@ -1246,7 +1257,7 @@
             // Copia temporal: no toca DATA hasta pasar la validación de duplicados.
             const temp = Object.assign({}, DATA[idx]);
             document.querySelectorAll('#db-tbody .cell-input[data-idx="' + idx + '"], #db-tbody .cell-select[data-idx="' + idx + '"]').forEach(el => {
-                temp[el.dataset.field] = el.value;
+                temp[el.dataset.field] = normalizarCelda(el.dataset.field, el.value);
             });
             const dup = hayDuplicado(temp, idx);
             if (dup) { appAlert('No se puede guardar: ya existe un trabajador con esa ' + dup + '.'); return; }
@@ -1621,6 +1632,20 @@
             }).join('');
             tbody.innerHTML = html;
             if (editingRowIdx != null) {
+                // Tanda 53: al teclear en una celda, matrícula solo números
+                // y el resto de textos en MAYÚSCULAS (también al pegar).
+                tbody.querySelectorAll('input.cell-input[data-idx="' + editingRowIdx + '"]').forEach(inp => {
+                    inp.addEventListener('input', () => {
+                        const f = inp.dataset.field;
+                        if (f === 'fecha_ingreso') return;   // calendario
+                        const norm = normalizarCelda(f, inp.value);
+                        if (norm !== inp.value) {
+                            const pos = inp.selectionStart - (inp.value.length - norm.length);
+                            inp.value = norm;
+                            try { inp.setSelectionRange(Math.max(0, pos), Math.max(0, pos)); } catch (e) {}
+                        }
+                    });
+                });
                 // Datalist de horarios (sugerencias de los valores ya en la BD).
                 let dl = document.getElementById('dl-horario');
                 if (!dl) { dl = document.createElement('datalist'); dl.id = 'dl-horario'; document.body.appendChild(dl); }
@@ -2066,6 +2091,15 @@
                     DATA = fusion;
                     saveLocal();
                 }
+                // Tanda 53 — migración: tipos de plaza guardados con la
+                // descripción completa ("61 - Plaza de mando") vuelven a su
+                // código ("61") para que la columna muestre solo el número.
+                var cambioTP = false;
+                DATA.forEach(function (r) {
+                    const m = String(r.tipo_plaza == null ? '' : r.tipo_plaza).match(/^\s*(\d+)\s*-\s+/);
+                    if (m) { r.tipo_plaza = m[1]; cambioTP = true; }
+                });
+                if (cambioTP) saveLocal();
                 // Snapshot de lo que hay en la nube: el siguiente guardado
                 // escribe SOLO las unidades que cambien.
                 CLOUD_SNAPSHOT = {};

@@ -323,7 +323,12 @@
         const TURNOS_KEY = 'turnosHospital';
         const TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
         let TURNOS = TURNOS_DEFAULT.slice();
-        const DESCANSOS_KEY = 'descansosLista', TIPOS_PLAZA_KEY = 'tiposPlazaLista', CONTRATACIONES_KEY = 'contratacionesLista', SERVICIOS_KEY = 'serviciosLista';
+        // Tanda 53: las MISMAS claves que usa el resto de la app
+        // (base_de_datos, base_de_datos_xt, descansos.html...). Antes se
+        // usaban 'descansosLista' y compañía: los catálogos guardados por
+        // los demás módulos no se veían aquí (la lista de descansos quedaba
+        // en blanco).
+        const DESCANSOS_KEY = 'descansosHospital', TIPOS_PLAZA_KEY = 'tiposPlazaHospital', CONTRATACIONES_KEY = 'contratacionesHospital', SERVICIOS_KEY = 'serviciosHospital';
 
         function loadCatalogoArr(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
         function loadCatalogos() {
@@ -525,6 +530,26 @@
         }
 
         // Construye el cuestionario del trabajador.
+        // Tanda 53 — normalización de la captura:
+        //  - matrícula: SOLO números;
+        //  - texto libre: SIEMPRE en MAYÚSCULAS aunque se escriba en
+        //    minúsculas (nombre, CURP, RFC, NSS, titulares, observaciones...).
+        const SOLO_NUMEROS = ['matricula'];
+        const MAYUS_TEXTOS = ['nombre','curp','rfc','nss','matricula_titular','nombre_titular','observaciones','servicio1','servicio2','tipo_contratacion'];
+        function normalizarCampo(f, v) {
+            let t = String(v == null ? '' : v);
+            if (SOLO_NUMEROS.indexOf(f) >= 0) t = t.replace(/[^0-9]/g, '');
+            if (MAYUS_TEXTOS.indexOf(f) >= 0) t = t.toUpperCase();
+            return t;
+        }
+        function tipoPlazaSoloCodigo(v) {
+            // "61 - Plaza de mando" -> "61" (el código que se guarda en la
+            // base; la descripción es solo para mostrar).
+            const m = String(v == null ? '' : v).match(/^\s*(\d+)\s*-\s+/);
+            if (m) return m[1];
+            return String(v == null ? '' : v);
+        }
+
         function pintarFicha(r) {
             const grid = document.getElementById('formGrid');
             let html = '';
@@ -535,9 +560,9 @@
                 // descansos/turno/servicios/contratación: catálogo; el resto
                 // (y el contexto de solo lectura): texto.
                 let val = (f === 'fecha_ingreso') ? fechaISO(r[f])
-                    : (f === 'tipo_plaza') ? tipoPlazaCombo(r[f])
+                    : (f === 'tipo_plaza') ? tipoPlazaCombo(tipoPlazaSoloCodigo(r[f]))
                     : (f === 'categoria_corta') ? cortaEfectiva(r)
-                    : String(r[f] == null ? '' : r[f]);
+                    : normalizarCampo(f, r[f]);
                 let campo = '';
                 if (!editable) {
                     campo = '<input type="text" class="form-input noedit" data-f="' + f + '" disabled value="' + esc(val) + '">';
@@ -571,9 +596,22 @@
                     + campo + '</div>';
             });
             grid.innerHTML = html;
-            // Marcar cambios pendientes al editar algo.
+            // Tanda 53: matrícula solo números y textos en MAYÚSCULAS al
+            // teclear (también al pegar). El select de fecha/listas no se
+            // toca (change normal).
             grid.querySelectorAll('[data-f]').forEach(function (el) {
-                el.addEventListener('input', function () { fichaSucia = true; });
+                const f = el.dataset.f;
+                el.addEventListener('input', function () {
+                    if (el.tagName === 'INPUT' && el.type === 'text') {
+                        const norm = normalizarCampo(f, el.value);
+                        if (norm !== el.value) {
+                            const pos = el.selectionStart - (el.value.length - norm.length);
+                            el.value = norm;
+                            try { el.setSelectionRange(Math.max(0, pos), Math.max(0, pos)); } catch (e) {}
+                        }
+                    }
+                    fichaSucia = true;
+                });
                 el.addEventListener('change', function () { fichaSucia = true; });
             });
         }
@@ -634,7 +672,7 @@
         // de la búsqueda como si se hubiera borrado.
         function borrarDatosFicha() {
             if (fichaIdx == null) return;
-            appConfirm('Se dejarán EN BLANCO los datos editables de la ficha\n(matrícula, nombre, descansos, turno, fecha de ingreso, años/quincena/días,\nvacaciones, CURP, RFC, N° de seguridad social, servicios, tipo de\ncontratación, matrícula y nombre del titular y observaciones).\n\nLa fila NO se elimina de la base de datos y se conserva su plaza,\ntipo de plaza, categoría, horario y unidad.\n\n¿Confirmas borrar los datos?', function () {
+            appConfirm('Se dejarán EN BLANCO los datos editables, ¿Confirmas borrar los datos?', function () {
                 const base = DATA[fichaIdx] || {};
                 const limpio = {};
                 // Campos editables: en blanco para volver a capturar.
@@ -652,9 +690,20 @@
         function guardarFicha() {
             if (fichaIdx == null || !DATA[fichaIdx]) return;
             const temp = Object.assign({}, DATA[fichaIdx]);
+            // Tanda 53: solo se leen los campos EDITABLES habilitados. Los
+            // de solo consulta (plaza, tipo de plaza, categoría...) están
+            // deshabilitados y muestran etiquetas (p. ej. TIPO DE PLAZA
+            // "61 - Plaza de mando"): antes también se recolectaban y la
+            // etiqueta completa terminaba guardada en la base.
             document.querySelectorAll('#formGrid [data-f]').forEach(function (el) {
-                temp[el.dataset.f] = (el.dataset.f === 'fecha_ingreso') ? fechaDDMMYYYY(el.value) : el.value;
+                if (el.disabled) return;
+                if (el.dataset.f === 'fecha_ingreso') { temp.fecha_ingreso = fechaDDMMYYYY(el.value); return; }
+                temp[el.dataset.f] = normalizarCampo(el.dataset.f, el.value);
             });
+            // El contexto deshabilitado conserva el valor de la base; si un
+            // tipo de plaza viejo venía con descripción ("61 - ..."), se
+            // deja solo el código.
+            temp.tipo_plaza = tipoPlazaSoloCodigo(temp.tipo_plaza);
             const dup = hayDuplicado(temp, fichaIdx);
             if (dup) { appAlert('No se puede guardar: ya existe otro trabajador con esa ' + dup + '.'); return; }
             DATA[fichaIdx] = temp;
@@ -907,6 +956,13 @@
                 CLOUD_SNAPSHOT[id] = JSON.stringify({ personal: bduNubes[id] });
             });
             actualizarContador();
+            // Tanda 53: si hay una ficha abierta se repinta con los
+            // catálogos ya cargados (antes los select de descansos y demás
+            // venían vacíos hasta reelegir al trabajador).
+            if (fichaIdx != null && DATA[fichaIdx]) {
+                fichaSucia = false;
+                pintarFicha(DATA[fichaIdx]);
+            }
         }).catch(err => {
             console.error('Error al sincronizar con Firebase: ', err);
             actualizarContador();
