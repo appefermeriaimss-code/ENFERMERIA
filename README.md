@@ -653,6 +653,16 @@ unidad se conservan siempre (visibles con Unidad = todas).
   acomodo a su gusto.
 - Caché v58.
 
+### 10.24d Tanda 59 — gran total con 3 cifras cabe en su cuadro
+- plantilla_xcategoria — GRAN TOTAL AUTO-AJUSTABLE: cuando la plantilla tiene
+  muchos trabajadores (típico en las categorías AEG y EG), la fila de TOTAL
+  de la parte inferior mostraba la cifra truncada ("5..." en vez de "500")
+  porque el cuadro es angosto. Ahora, si algún total tiene 3 cifras, la
+  letra de los 7 cuadros se reduce automáticamente (8.5px) para que la
+  cantidad quepa COMPLETA; con 4 cifras o más se reduce aún más (7px). Con
+  totales de 1 o 2 cifras no cambia nada (letra normal). El ajuste aplica
+  igual en la vista en pantalla y en la hoja descargada.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
