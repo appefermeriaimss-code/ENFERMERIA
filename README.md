@@ -612,6 +612,30 @@ unidad se conservan siempre (visibles con Unidad = todas).
 - La plantilla por categoría no guarda capturas del usuario (se llena en
   vivo desde la base de datos de cada quien); se aclaró su texto de ayuda.
 
+### 10.24b Tanda 57 — plantilla por servicio: alta sin duplicados, hojas con encabezado y pie; plantilla por categoría: orden por descansos
+- plantilla_xservicios — BUG corregido: al capturar un trabajador con más
+  antigüedad, la fila "subía" y el evento doble del autocompletado (Enter +
+  change residual del input tras reconstruir la tabla) usaba el índice de
+  fila viejo: pisaba al trabajador que quedaba en ese hueco y duplicaba al
+  nuevo. Ahora la captura es idempotente: si el trabajador ya está en la
+  categoría se actualiza SU fila (con aviso "Ya estaba capturado") y el eco
+  de eventos de un input reconstruido se ignora. Nunca se pisa ni se
+  duplica a nadie.
+- plantilla_xservicios — PAGINACIÓN del imprimible: si el servicio tiene más
+  personal del que cabe en una hoja (30 filas por hoja), se agregan segunda,
+  tercera... hojas, y CADA una lleva su encabezado (logotipos, nombre del
+  servicio, encabezado de la tabla) y su pie (jefa y subjefe de enfermería,
+  dirección del hospital y línea guinda). La fila TOTAL va al final.
+- plantilla_xcategoria — ORDEN POR DESCANSOS: además del orden por
+  antigüedad, la lista se acomoda por el orden de descansos que el usuario
+  elija. Siete puestos (1º a 7º) con lista desplegable tomada del catálogo
+  de la página "Descansos". Al empezar: matutino y vespertino muestran
+  SAB-DOM, DOM-LUN, LUN-MAR, MAR-MIE, MIE-JUE, JUE-VIE, VIE-SAB; nocturno
+  muestra DOMINGO, LUNES, ..., SABADO; jornada acumulada LUN-VIER primero.
+  El usuario puede cambiarlo a su gusto (la lista se reordena en vivo) y si
+  repite un descanso se le avisa.
+- Caché v57.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo
