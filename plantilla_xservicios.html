@@ -240,7 +240,7 @@
                         <button class="btn btn-outline btn-acc-tb" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
                         <button class="btn btn-primary btn-acc-tb" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
                     </div>
-                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>plaza</b>, la <b>matrícula</b> o el <b>nombre</b> (elige de la lista desplegable) y pulsa Tab: la antigüedad, las vacaciones, el descanso y los días de la semana se llenan solos desde la base de datos. Para quitar a alguien, haz clic en su fila (se resalta en azul) y pulsa "Eliminar trabajador".</p>
+                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;"><b>Tus hojas son tuyas:</b> cada usuario solo ve lo que él trabajó en esta plantilla. Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>plaza</b>, la <b>matrícula</b> o el <b>nombre</b> (elige de la lista desplegable) y pulsa Tab: la antigüedad, las vacaciones, el descanso y los días de la semana se llenan solos desde la base de datos. Para quitar a alguien, haz clic en su fila (se resalta en azul) y pulsa "Eliminar trabajador".</p>
 
                     <div class="formato-scroll">
                         <div class="plantilla-page">
@@ -285,8 +285,15 @@
         // ===== Estado =====
         // HOJAS (guardadas) = { "PEDIATRÍA": { servicio, anio, categorias:[ {categoria, trabajadores:[worker]} ] } }
         // worker = { plaza, tipo_plaza, matricula, nombre, anos, qnas, dias, vac:[6], descanso, sustituto }
-        const HOJAS_KEY = 'serviciosFormato';
-        const DRAFT_KEY = 'serviciosDraft';
+        // Tanda 56: hojas y borrador POR USUARIO. Cada quien ve y pisa solo
+        // lo suyo; la clave vieja global ('serviciosFormato') se migra una
+        // sola vez a la clave del usuario la primera vez que entra.
+        const HOJAS_KEY_GLOBAL = 'serviciosFormato';
+        const DRAFT_KEY_GLOBAL = 'serviciosDraft';
+        const USUARIO = (window.Sesion ? String(Sesion.usuario() || '') : String(localStorage.getItem('usuario') || '')).trim().toUpperCase() || 'ANONIMO';
+        const HOJAS_KEY = 'serviciosFormato::' + USUARIO;
+        const DRAFT_KEY = 'serviciosDraft::' + USUARIO;
+        const FB_DOC = 'usuario_' + USUARIO.toLowerCase();
         const ANIO_DEF = 2027; // año que muestra por defecto la plantilla por servicio
         // Hojas guardadas con el año viejo (2026): se muestran ya con 2027.
         function migrarAnioHoja(h) {
@@ -590,17 +597,45 @@
         // ----- Persistencia -----
         function loadHojas() {
             try { HOJAS = JSON.parse(localStorage.getItem(HOJAS_KEY)) || {}; } catch (e) { HOJAS = {}; }
+            // Migración (una sola vez): si este usuario todavía no tiene clave
+            // propia pero existe la clave global de antes, hereda esas hojas.
+            if (!localStorage.getItem(HOJAS_KEY)) {
+                try {
+                    const viejas = JSON.parse(localStorage.getItem(HOJAS_KEY_GLOBAL) || 'null');
+                    if (viejas && Object.keys(viejas).length) {
+                        HOJAS = viejas;
+                        Object.keys(HOJAS).forEach(function (k) { migrarAnioHoja(HOJAS[k]); });
+                        localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS));
+                    }
+                } catch (e) {}
+            }
             Object.keys(HOJAS).forEach(function (k) { migrarAnioHoja(HOJAS[k]); });
         }
         function saveHojas() {
             try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
-            // Firebase: las hojas guardadas las ven todos los usuarios al iniciar sesión.
-            try { db.collection('formatoServicios').doc('hojas').set({ hojas: HOJAS }).catch(function (e) { /* sin conexión: queda en localStorage */ }); } catch (e) {}
+            // Firebase (tanda 56): documento POR USUARIO. Lo que cada quien
+            // guarda solo lo ve ese usuario al iniciar sesión.
+            try { db.collection('formatoServicios').doc(FB_DOC).set({ hojas: HOJAS, usuario: USUARIO }).catch(function (e) { /* sin conexión: queda en localStorage */ }); } catch (e) {}
+        }
+        function loadDraft() {
+            // Borrador propio; si no hay pero existe el global viejo, se
+            // adopta una sola vez (mismo criterio que las hojas).
+            let d = null;
+            try { d = localStorage.getItem(DRAFT_KEY); } catch (e) {}
+            if (!d) {
+                try {
+                    d = localStorage.getItem(DRAFT_KEY_GLOBAL);
+                    if (d) localStorage.setItem(DRAFT_KEY, d);
+                } catch (e) {}
+            }
+            return d;
         }
         function saveDraft() {
             try { if (workingHoja) localStorage.setItem(DRAFT_KEY, JSON.stringify(workingHoja)); } catch (e) {}
         }
-        function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+        function clearDraft() {
+            try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        }
 
         // ===== Colgroup y encabezado (compartidos) =====
         const COLGROUP = '<colgroup>'
@@ -1164,13 +1199,29 @@
             llenarDatalistServicios();
 
             loadHojas();
-            db.collection('formatoServicios').doc('hojas').get().then(function (doc) {
-                if (doc.exists && doc.data() && doc.data().hojas) {
+            // Tanda 56: cada usuario tiene su PROPIO documento en la nube. Si
+            // el usuario es nuevo ahí (no tiene nada guardado) pero existe el
+            // documento compartido de antes ('hojas'), lo hereda una sola vez:
+            // así nadie pierde lo que ya había trabajado.
+            Promise.all([
+                db.collection('formatoServicios').doc(FB_DOC).get(),
+                db.collection('formatoServicios').doc('hojas').get().catch(function () { return { exists: false }; })
+            ]).then(function (rs) {
+                const doc = rs[0], viejo = rs[1];
+                const vacioPropio = !doc.exists || !doc.data() || !doc.data().hojas || !Object.keys(doc.data().hojas).length;
+                if (!vacioPropio) {
                     HOJAS = doc.data().hojas || {};
-                    Object.keys(HOJAS).forEach(function (k) { migrarAnioHoja(HOJAS[k]); });
-                    try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
-                    renderChips();
+                } else if (viejo.exists && viejo.data() && viejo.data().hojas && Object.keys(viejo.data().hojas).length) {
+                    HOJAS = viejo.data().hojas || {};
+                    // Subirlas YA al documento del usuario para no depender
+                    // otra vez del compartido.
+                    try { db.collection('formatoServicios').doc(FB_DOC).set({ hojas: HOJAS, usuario: USUARIO }).catch(function (e) {}); } catch (e) {}
+                } else {
+                    return;   // nada nuevo: se queda con lo suyo de localStorage
                 }
+                Object.keys(HOJAS).forEach(function (k) { migrarAnioHoja(HOJAS[k]); });
+                try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
+                renderChips();
             }).catch(function (e) {});
 
             // Unidad de trabajo desde Firebase: restaurar el mapa usuario ->
@@ -1259,7 +1310,7 @@
             }).catch(function (e) {});
 
             try {
-                const d = localStorage.getItem(DRAFT_KEY);
+                const d = loadDraft();
                 if (d) { workingHoja = migrarAnioHoja(JSON.parse(d)); }
             } catch (e) {}
 

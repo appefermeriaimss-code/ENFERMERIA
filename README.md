@@ -580,6 +580,38 @@ unidad se conservan siempre (visibles con Unidad = todas).
   hay nada guardado (ni en el dispositivo ni en Firebase), se muestran
   los defaults. Sin duplicados y se puede elegir y guardar normalmente.
 
+### 10.23 Tanda 55 — BD y BD xt: conteos hasta abajo y fila de formatos más limpia
+- La sección de conteo (DESCANSOS 1-15 + VACANTES) se mudó de arriba a la
+  parte FINAL de la página, justo después del pie con el botón Exportar
+  CSV. Sigue actualizándose con los filtros y la búsqueda. Su rejilla pasó
+  de 8 columnas (8+8 filas) a 4 columnas x 4 filas para leerse mejor.
+- Se eliminó el botón "Plantilla por servicio" de la fila de formatos
+  (la plantilla sigue disponible desde el menú lateral, como los demás
+  módulos).
+- Los 4 botones de formatos (Kardex en blanco, Kardex con vacaciones,
+  Anecdotario horizontal y vertical) quedaron pegados al lado derecho,
+  ahora sí los cuatro en una sola línea.
+- Se eliminó el encabezado "Unidad de trabajo: ..." que salía arriba en
+  BD xt (la unidad asignada se sigue viendo en el menú de la bolita de
+  usuario).
+
+### 10.24 Tanda 56 — plantilla por servicio: hojas por usuario
+- Las hojas guardadas y el borrador de la plantilla por servicio ahora son
+  POR USUARIO: cada quien ve únicamente lo que él trabajó. Antes las hojas
+  se guardaban en claves globales ('serviciosFormato'/'serviciosDraft' en
+  localStorage y un único documento 'formatoServicios/hojas' en la nube),
+  de modo que al iniciar sesión aparecía lo que hubiera trabajado cualquier
+  otro usuario.
+- Cada usuario tiene su propia clave de localStorage
+  ('serviciosFormato::USUARIO'/'serviciosDraft::USUARIO') y su propio
+  documento en la nube ('formatoServicios/usuario_<login>').
+- Migración automática: la primera vez que un usuario entra tras la
+  actualización hereda lo que hubiera en las claves globales viejas y en el
+  documento compartido (nadie pierde lo ya trabajado); a partir de ahí ya
+  no se lee ni se escribe en las compartidas.
+- La plantilla por categoría no guarda capturas del usuario (se llena en
+  vivo desde la base de datos de cada quien); se aclaró su texto de ayuda.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

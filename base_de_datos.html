@@ -130,7 +130,8 @@
         .reg-count b { color: var(--text-main); }
         /* Etiquetas de descansos (1 a 15) y vacantes: ocho etiquetas arriba y
            ocho abajo, en una rejilla de 8 columnas que llena toda la barra. */
-        .desc-chips { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 8px; width: 100%; }
+        /* Tanda 55: etiquetas hasta abajo -> rejilla de 4 columnas x 4 filas. */
+        .desc-chips { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 8px; width: 100%; }
         #descChipsCard { overflow-x: auto; }
         .dchip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-main); width: 100%; box-sizing: border-box; }
         .dchip .dchip-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -425,16 +426,8 @@
                     <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
                     <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
                     <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
-                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('plantilla')"><i data-lucide="table-2"></i> Plantilla por servicio</button>
                     </div>
                 </div>
-
-                <!-- DESCANSOS (1 a 15) + VACANTES: etiquetas con contador que
-                     siguen a los filtros de la base de datos. -->
-                <div class="toolbar" id="descChipsCard">
-                    <div class="desc-chips" id="descChips"></div>
-                </div>
-
 
                 <div class="banner-accion" id="banner-accion">
                     <span class="banner-msg" id="banner-msg"></span>
@@ -551,6 +544,13 @@
                             <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Tanda 55: DESCANSOS (1 a 15) + VACANTES — etiquetas con
+                     contador al final de la página, después del pie con el
+                     botón Exportar CSV. -->
+                <div class="toolbar" id="descChipsCard">
+                    <div class="desc-chips" id="descChips"></div>
                 </div>
             </div>
             <!-- Modal de la app (confirmación / aviso) -->
