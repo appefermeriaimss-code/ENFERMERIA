@@ -129,6 +129,27 @@
         table.plantilla tr.total-row td { border: none; font-weight: bold; padding-top: 2px; padding-bottom: 1px; }
         .total-row td.total-descansos-label { text-align: center; padding-left: 5px; }
         table.plantilla tr.total-row td.total-box { border: 1px solid #000; background-color: #fff; font-size: 10px; }
+        /* Tanda 59 (de la plantilla por categoría): con 3+ cifras el total
+           no cabía en el cuadro (se veía "5..."); se reduce la letra para
+           que la cantidad quepa completa. */
+        table.plantilla tr.total-row td.total-box.d3 { font-size: 8.5px; padding-left: 1px; padding-right: 1px; }
+        table.plantilla tr.total-row td.total-box.d4 { font-size: 7px; padding-left: 0; padding-right: 0; }
+
+        /* Tanda 60: orden de descansos (mismo acomodo que la plantilla por
+           categoría) + botón "Por antigüedad". */
+        .desc-order-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 6px 8px; background: #f6f8fb; border: 1px solid #e3e8f0; border-radius: 8px; }
+        .desc-order-label { font-size: 11.5px; font-weight: 600; color: var(--primary-blue); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .desc-order-label svg { width: 14px; height: 14px; }
+        .desc-order-selects { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .desc-order-selects .desc-sel { font-size: 11px; padding: 3px 4px; border: 1px solid #cdd6e4; border-radius: 6px; background: #fff; color: #222; max-width: 118px; }
+        .desc-order-selects .desc-pos { font-size: 9.5px; color: var(--text-muted); }
+        .desc-order-hint { font-size: 10.5px; color: var(--text-muted); }
+        .btn-antig { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 7px; border: 1px solid #cdd6e4; background: #fff; color: var(--primary-blue); cursor: pointer; font-family: inherit; white-space: nowrap; }
+        .btn-antig svg { width: 13px; height: 13px; }
+        .btn-antig:hover { background: #f1f5f9; }
+        .btn-antig.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
+        .desc-order-bar.off .desc-order-selects { opacity: .45; pointer-events: none; }
+        @media (max-width: 900px) { .desc-order-hint { display: none; } }
 
         /* Inputs dentro de la celda (BUSCARV y editables) */
         .cell-inp { width: 100%; border: none; background: transparent; text-align: center; font-size: 10px; font-family: inherit; color: #111; padding: 0 1px; outline: none; }
@@ -203,7 +224,7 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Formato de Servicios</h1>
-                    <p>Escribe o elige el servicio (ej. PEDIATRÍA) y pulsa "Crear hoja". Abajo se despliega la plantilla POR SERVICIO: agrega de 1 a 5 categorías, captura la matrícula o número de plaza y los demás datos se llenan solos (BUSCARV). Guarda para generar la pestaña del servicio; haz clic en la pestaña para volver a abrir la plantilla. Descarga para imprimir el formato terminado.</p>
+                    <p>Escribe o elige el servicio (ej. PEDIATRÍA) y pulsa "Crear hoja". Abajo se despliega la plantilla POR SERVICIO: agrega de 1 a 5 categorías, captura la matrícula o número de plaza y los demás datos se llenan solos (BUSCARV). Guarda para generar la pestaña del servicio; haz clic en la pestaña para volver a abrir la plantilla. Descarga para imprimir el formato terminado. Debajo del servicio eliges el orden de los descansos (por defecto, el mismo orden de la plantilla por categoría) o pulsas "Por antigüedad" para acomodar solo por antigüedad, sin descansos.</p>
                 </div>
 
                 <!-- ===== Hoja por servicio ===== -->
@@ -226,6 +247,16 @@
                             <option value="NOCTURNO">T. Nocturno</option>
                             <option value="JORNADA ACUMULADA">J. Acumulada</option>
                         </select>
+                    </div>
+                    <!-- Tanda 60: orden de descansos (el mismo acomodo que la
+                         plantilla por categoría, con sus mismos defaults por
+                         turno) + botón "Por antigüedad" para acomodar sin
+                         respetar los descansos. -->
+                    <div class="desc-order-bar" id="descOrderBar">
+                        <span class="desc-order-label"><i data-lucide="calendar-days"></i> Descansos (orden):</span>
+                        <span class="desc-order-selects" id="descOrderSelects"></span>
+                        <button type="button" class="btn-antig" id="btnSoloAntiguedad" title="Acomoda la plantilla solo por antigüedad, sin respetar el orden de descansos"><i data-lucide="arrow-down-wide-narrow"></i> Por antigüedad</button>
+                        <span class="desc-order-hint" id="descOrderHint">1º al 7º: primero se acomoda por antigüedad y luego por el descanso que elijas</span>
                     </div>
                     <div id="listaHojas" class="chips"></div>
                 </div>
@@ -305,6 +336,29 @@
         let selTrab = null; // fila seleccionada para "Eliminar trabajador" ({ cat, w })
         const MAX_CATS = 5;
         const DIAS_LETRAS = ['D','L','M','M','J','V','S']; // Domingo..Sábado (columnas 16-22)
+
+        // Tanda 60: acomodo por descansos (el mismo que la plantilla por
+        // categoría) y botón "Por antigüedad" (ignora los descansos).
+        let ordenDescansos = [];    // 7 puestos: p.ej. ['SAB-DOM','DOM-LUN',...] ('' = vacío)
+        let soloAntiguedad = false; // botón "Por antigüedad": SOLO antigüedad
+        // Defaults de orden por turno (los mismos de la plantilla por categoría).
+        function defaultOrdenDescansos(turno) {
+            if (turno === 'NOCTURNO') return ['DOMINGO','LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO'];
+            if (turno === 'JORNADA ACUMULADA') return ['LUN-VIER','','','','','',''];
+            return ['SAB-DOM','DOM-LUN','LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB']; // matutino/vespertino
+        }
+        // Catálogo de descansos (página "Descansos", clave compartida). Si
+        // este navegador no tiene catálogo guardado, se usan los de fábrica
+        // para que los selectores SIEMPRE tengan opciones.
+        const DEFAULTS_DESCANSOS = ['LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN','LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER'];
+        function catalogoDescansos() {
+            let arr = [];
+            try { arr = JSON.parse(localStorage.getItem('descansosHospital')) || []; } catch (e) { arr = []; }
+            const out = [];
+            arr.forEach(function (d) { d = String(d || '').trim().toUpperCase(); if (d && out.indexOf(d) < 0) out.push(d); });
+            if (!out.length) return DEFAULTS_DESCANSOS.slice();
+            return out;
+        }
 
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -786,7 +840,13 @@
                 descansoACols(w.descanso).forEach(function (c) { resting[c]++; });
             });
             let boxes = '';
-            for (var c = 0; c < 7; c++) boxes += '<td class="total-box">' + (N - resting[c]) + '</td>';
+            // Tanda 59 (de la plantilla por categoría): con 3+ cifras el total
+            // no cabía en el cuadro (se veía "5..."); se reduce la letra para
+            // que la cantidad quepa completa.
+            var tots = []; for (var c = 0; c < 7; c++) tots.push(N - resting[c]);
+            var maxDig = 1; tots.forEach(function (t) { maxDig = Math.max(maxDig, String(t).length); });
+            var cls = (maxDig >= 4) ? ' d4' : (maxDig === 3 ? ' d3' : '');
+            for (var c = 0; c < 7; c++) boxes += '<td class="total-box' + cls + '">' + tots[c] + '</td>';
             return '<tr class="total-row"><td colspan="14"></td><td class="total-descansos-label">TOTAL</td>' + boxes + '<td></td></tr>';
         }
 
@@ -865,8 +925,12 @@
                 });
             });
             var categorias = Object.keys(grupos).map(function (cat) { return { categoria: cat, trabajadores: grupos[cat], _capturing: false }; });
-            categorias.forEach(function (c) { sortTrabajadores(c.trabajadores); });
+            categorias.forEach(function (c) { sortTrabajadores(c.trabajadores); if (!soloAntiguedad) sortPorDescansos(c.trabajadores); });
             workingHoja = { servicio: servicio, anio: ANIO_DEF, turno: turno || 'MATUTINO', categorias: categorias };
+            // Tanda 60: el orden de descansos arranca con el default del turno
+            // (el mismo default que la plantilla por categoría).
+            ordenDescansos = defaultOrdenDescansos(workingHoja.turno);
+            renderOrdenDescansos();
             return true;
         }
         function crearHoja(nombre) {
@@ -875,6 +939,12 @@
             if (HOJAS[nombre]) { workingHoja = JSON.parse(JSON.stringify(HOJAS[nombre])); }
             else { workingHoja = { servicio: nombre, anio: ANIO_DEF, turno: (document.getElementById('turnoHoja') || {}).value || 'MATUTINO', categorias: [{ categoria: '', trabajadores: [], _capturing: true }] }; }
             workingHoja.turno = workingHoja.turno || 'MATUTINO';
+            // Tanda 60: el orden de descansos arranca con el default del turno
+            // de la hoja (mismo default que la plantilla por categoría) y las
+            // categorías ya guardadas se reacomodan con ese orden.
+            ordenDescansos = defaultOrdenDescansos(workingHoja.turno);
+            renderOrdenDescansos();
+            ordenarCategoriasHoja();
             saveDraft();
             renderFormato(); renderChips();
             document.getElementById('servicioInput').value = '';
@@ -882,6 +952,12 @@
         function clickChip(serv) {
             if (!HOJAS[serv]) return;
             workingHoja = JSON.parse(JSON.stringify(HOJAS[serv]));
+            // Tanda 60: al abrir una hoja guardada, el orden de descansos
+            // arranca con el default de SU turno y se reacomoda la hoja.
+            workingHoja.turno = workingHoja.turno || 'MATUTINO';
+            ordenDescansos = defaultOrdenDescansos(workingHoja.turno);
+            renderOrdenDescansos();
+            ordenarCategoriasHoja();
             saveDraft();
             renderFormato(); renderChips();
         }
@@ -921,6 +997,75 @@
                 var ad = parseInt(a.dias || '0', 10), bd = parseInt(b.dias || '0', 10);
                 return bd - ad;
             });
+        }
+        // Tanda 60: orden estable por descanso (igual que la plantilla por
+        // categoría). sortTrabajadores ya dejó el orden por antigüedad; ahora
+        // se agrupa por el orden de descansos elegido (quienes no estén en la
+        // lista van al final, conservando entre ellos el orden por antigüedad).
+        function sortPorDescansos(arr) {
+            const pos = {};
+            ordenDescansos.forEach(function (d, i) { if (d) pos[d] = i; });
+            const rank = function (w) {
+                const d = String(w.descanso || '').trim().toUpperCase();
+                return (d in pos) ? pos[d] : 999;
+            };
+            // índices estables: se ordenan parejas [rank, índice original]
+            const pares = arr.map(function (w, i) { return [rank(w), i]; });
+            pares.sort(function (a, b) { return (a[0] !== b[0]) ? (a[0] - b[0]) : (a[1] - b[1]); });
+            const copia = arr.slice();
+            pares.forEach(function (par, nuevoIdx) { arr[nuevoIdx] = copia[par[1]]; });
+        }
+        // Reordena las categorías de la hoja abierta: 1º antigüedad y luego
+        // (si no está activo "Por antigüedad") el orden de descansos elegido.
+        function ordenarCategoriasHoja() {
+            if (!workingHoja || !workingHoja.categorias) return;
+            workingHoja.categorias.forEach(function (c) {
+                if (!c || !c.trabajadores) return;
+                sortTrabajadores(c.trabajadores);
+                if (!soloAntiguedad) sortPorDescansos(c.trabajadores);
+            });
+        }
+        // Pinta los 7 selectores de descanso con el catálogo de la página
+        // "Descansos" (mismo mecanismo que la plantilla por categoría).
+        function renderOrdenDescansos() {
+            const cont = document.getElementById('descOrderSelects');
+            if (!cont) return;
+            const cats = catalogoDescansos();
+            while (ordenDescansos.length < 7) ordenDescansos.push('');
+            ordenDescansos.length = 7;
+            cont.innerHTML = ordenDescansos.map(function (val, i) {
+                const opts = ['<option value="">(vacío)</option>'].concat(
+                    cats.map(function (d) { return '<option value="' + esc(d) + '"' + (d === val ? ' selected' : '') + '>' + esc(d) + '</option>'; })
+                ).join('');
+                return '<span class="desc-pos">' + (i + 1) + 'º</span><select class="desc-sel" data-i="' + i + '" title="Descanso que va en el puesto ' + (i + 1) + 'º"' + (soloAntiguedad ? ' disabled' : '') + '>' + opts + '</select>';
+            }).join('');
+        }
+        // ¿hay descansos repetidos en la selección? -> aviso
+        function avisarRepetidos() {
+            const vals = ordenDescansos.filter(function (d) { return d; });
+            const dup = vals.filter(function (v, i) { return vals.indexOf(v) !== i; });
+            if (dup.length) showToast('Descansos repetidos: ' + dup.join(', '), 'err');
+        }
+        // Tanda 60: botón "Por antigüedad". Encendido = la hoja se acomoda
+        // SOLO por antigüedad (el orden de descansos se ignora, los
+        // selectores se atenúan y se desactivan). Apagado = antigüedad
+        // primero y luego el orden de descansos elegido.
+        function aplicarModoAntiguedad() {
+            const bar = document.getElementById('descOrderBar');
+            const b = document.getElementById('btnSoloAntiguedad');
+            const hint = document.getElementById('descOrderHint');
+            if (bar) bar.classList.toggle('off', soloAntiguedad);
+            if (b) {
+                b.classList.toggle('active', soloAntiguedad);
+                b.title = soloAntiguedad
+                    ? 'Modo activado: la plantilla se acomoda SOLO por antigüedad (pulsa para volver a acomodar por descansos)'
+                    : 'Acomoda la plantilla solo por antigüedad, sin respetar el orden de descansos';
+            }
+            if (hint) hint.textContent = soloAntiguedad
+                ? 'Solo antigüedad: el orden de descansos NO se respeta'
+                : '1º al 7º: primero se acomoda por antigüedad y luego por el descanso que elijas';
+            const sels = document.querySelectorAll('#descOrderSelects .desc-sel');
+            Array.prototype.slice.call(sels).forEach(function (s) { s.disabled = soloAntiguedad; });
         }
         // E2: muestra una fila en blanco para capturar un nuevo trabajador en la categoría.
         function agregarTrab(idx) {
@@ -1058,6 +1203,7 @@
                 Object.assign(t, w);
                 if (sust) t.sustituto = sust;
                 sortTrabajadores(cat.trabajadores);
+                if (!soloAntiguedad) sortPorDescansos(cat.trabajadores);   // tanda 60
                 saveDraft();
                 refrescarCat(catIdx);
                 renderChips();
@@ -1079,6 +1225,7 @@
             }
             // E3: ordenar por antigüedad (años, quincenas, días) descendente.
             sortTrabajadores(cat.trabajadores);
+            if (!soloAntiguedad) sortPorDescansos(cat.trabajadores);   // tanda 60: luego el orden de descansos
             // E2: tras agregar, no se muestra fila en blanco automática; se pregunta si agregar otro.
             if (eraNuevo) cat._capturing = false;
             saveDraft();
@@ -1165,7 +1312,11 @@
             function totalHtml(cat) {
                 const N = cat.trabajadores.length; const resting=[0,0,0,0,0,0,0];
                 cat.trabajadores.forEach(function(w){ descansoACols(w.descanso).forEach(function(c){resting[c]++;}); });
-                let boxes=''; for (var c=0;c<7;c++) boxes += '<td class="total-box">'+(N-resting[c])+'</td>';
+                // Tanda 59: 3+ cifras -> letra más chica para que quepa completa.
+                var tots=[]; for (var c=0;c<7;c++) tots.push(N-resting[c]);
+                var maxDig=1; tots.forEach(function(t){ maxDig=Math.max(maxDig,String(t).length); });
+                var cls=(maxDig>=4)?' d4':(maxDig===3?' d3':'');
+                let boxes=''; for (var c=0;c<7;c++) boxes += '<td class="total-box'+cls+'">'+tots[c]+'</td>';
                 return '<tr class="total-row"><td colspan="14"></td><td class="total-descansos-label">TOTAL</td>'+boxes+'<td></td></tr>';
             }
 
@@ -1244,7 +1395,7 @@ const STANDALONE_CSS = '*,*::before,*::after{box-sizing:border-box;margin:0;padd
             + '.personal-box{width:100%;border:1px solid #000;background-color:var(--turno-bg);padding:4px 6px;font-size:9.5px;line-height:1.32;margin-top:28px}.personal-box .box-title{text-align:center;font-weight:bold;font-size:10px}.personal-box .box-subtitle{text-align:center;font-weight:bold;margin-bottom:2px}.personal-row{display:flex;justify-content:space-between}.personal-footer{display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;font-weight:bold;font-size:10px}.personal-footer .anio-label{color:#7a1c24;font-size:9.5px}.personal-footer .anio-num{color:#7a1c24;font-size:11px}'
             + '.servicio-bar{margin-top:-22px;margin-bottom:2px;font-size:11.5px;font-weight:bold;text-align:left;width:100%}.servicio-bar .label{font-weight:600}'
             + '.plantilla-title{text-align:center;font-size:13.5px;font-weight:bold;letter-spacing:.3px;margin-bottom:8px;width:100%}'
-            + 'table.plantilla{width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed}.spacer-row{height:11px}table.plantilla th,table.plantilla td{border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.plantilla thead th{background-color:var(--turno-bg);font-weight:bold;font-size:9.5px;line-height:1.12}table.plantilla thead th.bg-blanco{background-color:#fff}.th-antiguedad{font-size:8.5px!important;padding:2px 1px!important}.cat-row td{background-color:var(--turno-bg);font-weight:bold;font-size:10px;padding:2.5px 6px;text-align:center}.text-left{text-align:left!important;padding-left:5px!important}.bold-num{font-weight:bold}.desc-verde{background-color:#1b8a5a;color:#fff;font-weight:bold}table.plantilla tr.total-row td{border:none;font-weight:bold;padding-top:2px;padding-bottom:1px}.total-row td.total-descansos-label{text-align:center;padding-left:5px}table.plantilla tr.total-row td.total-box{border:1px solid #000;background-color:#fff;font-size:10px}'
+            + 'table.plantilla{width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed}.spacer-row{height:11px}table.plantilla th,table.plantilla td{border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.plantilla thead th{background-color:var(--turno-bg);font-weight:bold;font-size:9.5px;line-height:1.12}table.plantilla thead th.bg-blanco{background-color:#fff}.th-antiguedad{font-size:8.5px!important;padding:2px 1px!important}.cat-row td{background-color:var(--turno-bg);font-weight:bold;font-size:10px;padding:2.5px 6px;text-align:center}.text-left{text-align:left!important;padding-left:5px!important}.bold-num{font-weight:bold}.desc-verde{background-color:#1b8a5a;color:#fff;font-weight:bold}table.plantilla tr.total-row td{border:none;font-weight:bold;padding-top:2px;padding-bottom:1px}.total-row td.total-descansos-label{text-align:center;padding-left:5px}table.plantilla tr.total-row td.total-box{border:1px solid #000;background-color:#fff;font-size:10px}table.plantilla tr.total-row td.total-box.d3{font-size:8.5px;padding-left:1px;padding-right:1px}table.plantilla tr.total-row td.total-box.d4{font-size:7px;padding-left:0;padding-right:0}'
             + '.bottom-section{width:960px;margin:0 auto;margin-top:auto}.firmas{display:flex;justify-content:space-around;margin-top:26px;margin-bottom:10px;text-align:center;font-size:9.5px;line-height:1.35}.firma-bloque .nombre{font-weight:bold;text-decoration:underline;text-transform:uppercase}.firma-bloque .cargo{font-size:9px;color:#222}.footer-bar{display:flex;justify-content:center;margin-top:6px}.direccion-wrap{width:100%;max-width:920px;margin:0 auto;text-align:center}.direccion-texto{color:#7a1c24;font-size:9px;margin-bottom:3px}.guinda-line{height:4.5px;background-color:#7a1c24;width:100%}'
             + '@media print{@page{size:letter landscape;margin:6mm}body{background:#fff;padding:0}.page{width:100%;min-height:8in;box-shadow:none;padding:0}.logo-slot{border:none;background:transparent}}';
 
@@ -1344,6 +1495,16 @@ const STANDALONE_CSS = '*,*::before,*::after{box-sizing:border-box;margin:0;padd
                 }
             }).catch(function (e) {});
 
+            // Tanda 60: espejo del catálogo de descansos (página "Descansos")
+            // para que los selectores de orden tengan siempre el catálogo
+            // actual, aunque este navegador nunca haya abierto esa página.
+            db.collection('configuracion').doc('descansos').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().descansos) {
+                    try { localStorage.setItem('descansosHospital', JSON.stringify(doc.data().descansos || [])); } catch (e) {}
+                    renderOrdenDescansos();
+                }
+            }).catch(function (e) {});
+
             // Mirror de la base de personal (tanda 51): los docs POR UNIDAD de
             // baseDatosUnidades son la fuente de la verdad desde la tanda 44;
             // el doc único de compatibilidad solo aporta unidades sin doc
@@ -1382,6 +1543,14 @@ const STANDALONE_CSS = '*,*::before,*::after{box-sizing:border-box;margin:0;padd
                 if (d) { workingHoja = migrarAnioHoja(JSON.parse(d)); }
             } catch (e) {}
 
+            // Tanda 60: barra de orden de descansos con el default del turno
+            // de la hoja abierta (o matutino si no hay hoja), igual que la
+            // plantilla por categoría. La hoja del borrador se reacomoda.
+            ordenDescansos = defaultOrdenDescansos((workingHoja && workingHoja.turno) || 'MATUTINO');
+            renderOrdenDescansos();
+            aplicarModoAntiguedad();
+            if (workingHoja) ordenarCategoriasHoja();
+
             renderChips();
             renderFormato();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(uniformizarBotonesServicios);
@@ -1404,6 +1573,21 @@ const STANDALONE_CSS = '*,*::before,*::after{box-sizing:border-box;margin:0;padd
 
             document.getElementById('btnCrearHoja').addEventListener('click', function () {
                 crearHoja(document.getElementById('servicioInput').value);
+            });
+            // Tanda 60: cambiar un descanso reordena la hoja abierta en vivo
+            document.getElementById('descOrderSelects').addEventListener('change', function (e) {
+                if (!e.target.classList.contains('desc-sel')) return;
+                ordenDescansos[parseInt(e.target.dataset.i, 10)] = String(e.target.value || '').trim().toUpperCase();
+                avisarRepetidos();
+                if (workingHoja) { ordenarCategoriasHoja(); saveDraft(); renderFormato(); }
+            });
+            // Tanda 60: botón "Por antigüedad" — solo respeta la antigüedad
+            // y NO el orden de descansos.
+            document.getElementById('btnSoloAntiguedad').addEventListener('click', function () {
+                soloAntiguedad = !soloAntiguedad;
+                aplicarModoAntiguedad();
+                if (workingHoja) { ordenarCategoriasHoja(); saveDraft(); renderFormato(); }
+                showToast(soloAntiguedad ? 'Acomodo: solo por antigüedad' : 'Acomodo: antigüedad y luego descansos');
             });
             document.getElementById('servicioInput').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCrearHoja').click(); }
@@ -1436,17 +1620,16 @@ const STANDALONE_CSS = '*,*::before,*::after{box-sizing:border-box;margin:0;padd
                 });
             })();
             document.getElementById('turnoHoja').addEventListener('change', function () {
-                if (!workingHoja) { return; }
-                workingHoja.turno = this.value || 'MATUTINO';
-                const fc = document.getElementById('formatoContent');
-                fc.style.setProperty('--turno-bg', colorTurno(workingHoja.turno));
-                const footer = fc.querySelector('.personal-footer > span');
-                if (footer) footer.textContent = turnoCorto(workingHoja.turno);
-                // Actualizar firma del subjefe según el turno
-                const nombres = fc.querySelectorAll('.firma-bloque .nombre');
-                const sj = subjefeEnfermeria(workingHoja.turno);
-                if (nombres[1]) nombres[1].textContent = sj ? sj : '(CAPTURAR EN DATOS GENERALES)';
+                var nuevoTurno = this.value || 'MATUTINO';
+                // Tanda 60: el orden de descansos arranca con el default del
+                // turno elegido (mismo default que la plantilla por categoría).
+                ordenDescansos = defaultOrdenDescansos(nuevoTurno);
+                renderOrdenDescansos();
+                if (!workingHoja) return;
+                workingHoja.turno = nuevoTurno;
+                ordenarCategoriasHoja();
                 saveDraft();
+                renderFormato();
             });
             document.getElementById('btnAgregarCat').addEventListener('click', agregarCat);
             document.getElementById('btnGuardar').addEventListener('click', guardarHoja);

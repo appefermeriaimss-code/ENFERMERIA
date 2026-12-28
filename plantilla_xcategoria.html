@@ -192,6 +192,14 @@
     .desc-order-selects .desc-pos { font-size:9.5px; color:var(--text-muted); }
     .desc-order-hint { font-size:10.5px; color:var(--text-muted); }
     @media (max-width: 900px) { .desc-order-hint { display:none; } }
+    /* Tanda 60: botón "Por antigüedad". Encendido = la plantilla se
+       acomoda SOLO por antigüedad; los selectores de descansos se atenúan
+       y se desactivan mientras está activo. */
+    .btn-antig { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 7px; border: 1px solid #cdd6e4; background: #fff; color: var(--primary-blue); cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .btn-antig svg { width: 13px; height: 13px; }
+    .btn-antig:hover { background: #f1f5f9; }
+    .btn-antig.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
+    .desc-order-bar.off .desc-order-selects { opacity: .45; pointer-events: none; }
     </style>
 </head>
 <body>
@@ -240,9 +248,10 @@
                     <div class="desc-order-bar" id="descOrderBar">
                         <span class="desc-order-label"><i data-lucide="calendar-days"></i> Descansos (orden):</span>
                         <span class="desc-order-selects" id="descOrderSelects"></span>
-                        <span class="desc-order-hint">1º al 7º: primero se acomoda por antigüedad y luego por el descanso que elijas</span>
+                        <button type="button" class="btn-antig" id="btnSoloAntiguedad" title="Acomoda la plantilla solo por antigüedad, sin respetar el orden de descansos"><i data-lucide="arrow-down-wide-narrow"></i> Por antigüedad</button>
+                        <span class="desc-order-hint" id="descOrderHint">1º al 7º: primero se acomoda por antigüedad y luego por el descanso que elijas</span>
                     </div>
-                    <p class="help-line">Esta plantilla no guarda capturas: se llena en vivo con las categorías de tu base de datos y de la página "Categoría" (cada usuario trabaja sobre su propia base). No hay que capturar nada: los datos salen de la base (plaza, antigüedad, vacaciones, descansos) y al final se agregan las plazas vacantes del turno elegido. Arriba puedes elegir qué descansos van primero (del 1º al 7º, tomados de la página "Descansos"); la lista se acomoda primero por antigüedad y luego por ese orden de descansos.</p>
+                    <p class="help-line">Esta plantilla no guarda capturas: se llena en vivo con las categorías de tu base de datos y de la página "Categoría" (cada usuario trabaja sobre su propia base). No hay que capturar nada: los datos salen de la base (plaza, antigüedad, vacaciones, descansos) y al final se agregan las plazas vacantes del turno elegido. Arriba puedes elegir qué descansos van primero (del 1º al 7º, tomados de la página "Descansos"); la lista se acomoda primero por antigüedad y luego por ese orden de descansos. Con el botón "Por antigüedad" la lista se acomoda solo por antigüedad, sin respetar los descansos.</p>
                 </div>
 
                 <!-- ===== Visor del formato ===== -->
@@ -285,6 +294,9 @@
         let turnoElegido = 'MATUTINO';
         // Tanda 57: orden de descansos elegido por el usuario (7 puestos).
         let ordenDescansos = [];   // p.ej. ['SAB-DOM','DOM-LUN',...] (o '' = vacío)
+        // Tanda 60: botón "Por antigüedad". Encendido = la plantilla se
+        // acomoda SOLO por antigüedad (se ignora el orden de descansos).
+        let soloAntiguedad = false;
 
         // Defaults de orden por turno (lo primero que ve el usuario).
         function defaultOrdenDescansos(turno) {
@@ -454,7 +466,7 @@
                 return esDeTurno(r, turno);
             }).map(aWorker);
             sortTrabajadores(ws);          // 1º: antigüedad
-            sortPorDescansos(ws);          // 2º (tanda 57): descansos elegidos
+            if (!soloAntiguedad) sortPorDescansos(ws);   // 2º (tanda 57): descansos elegidos (tanda 60: solo si NO está activo "Por antigüedad")
             return ws;
         }
         // Tanda 57: orden estable por descanso. sortTrabajadores ya dejó el
@@ -642,7 +654,7 @@
                 const opts = ['<option value="">(vacío)</option>'].concat(
                     cats.map(function (d) { return '<option value="' + esc(d) + '"' + (d === val ? ' selected' : '') + '>' + esc(d) + '</option>'; })
                 ).join('');
-                return '<span class="desc-pos">' + (i + 1) + 'º</span><select class="desc-sel" data-i="' + i + '" title="Descanso que va en el puesto ' + (i + 1) + 'º">' + opts + '</select>';
+                return '<span class="desc-pos">' + (i + 1) + 'º</span><select class="desc-sel" data-i="' + i + '" title="Descanso que va en el puesto ' + (i + 1) + 'º"' + (soloAntiguedad ? ' disabled' : '') + '>' + opts + '</select>';
             }).join('');
         }
         // ¿hay descansos repetidos en la selección? -> aviso
@@ -650,6 +662,27 @@
             const vals = ordenDescansos.filter(function (d) { return d; });
             const dup = vals.filter(function (v, i) { return vals.indexOf(v) !== i; });
             if (dup.length) showToast('Descansos repetidos: ' + dup.join(', '), 'err');
+        }
+        // Tanda 60: botón "Por antigüedad". Encendido = la plantilla se
+        // acomoda SOLO por antigüedad (el orden de descansos se ignora, los
+        // selectores se atenúan y se desactivan). Apagado = antigüedad
+        // primero y luego el orden de descansos elegido (como siempre).
+        function aplicarModoAntiguedad() {
+            const bar = document.getElementById('descOrderBar');
+            const b = document.getElementById('btnSoloAntiguedad');
+            const hint = document.getElementById('descOrderHint');
+            if (bar) bar.classList.toggle('off', soloAntiguedad);
+            if (b) {
+                b.classList.toggle('active', soloAntiguedad);
+                b.title = soloAntiguedad
+                    ? 'Modo activado: la plantilla se acomoda SOLO por antigüedad (pulsa para volver a acomodar por descansos)'
+                    : 'Acomoda la plantilla solo por antigüedad, sin respetar el orden de descansos';
+            }
+            if (hint) hint.textContent = soloAntiguedad
+                ? 'Solo antigüedad: el orden de descansos NO se respeta'
+                : '1º al 7º: primero se acomoda por antigüedad y luego por el descanso que elijas';
+            const sels = document.querySelectorAll('#descOrderSelects .desc-sel');
+            Array.prototype.slice.call(sels).forEach(function (s) { s.disabled = soloAntiguedad; });
         }
         function showToast(msg, tipo) {
             const t = document.getElementById('toast');
@@ -757,11 +790,20 @@
                 avisarRepetidos();
                 render();
             });
+            // Tanda 60: botón "Por antigüedad" — alterna entre acomodar por
+            // antigüedad + descansos (normal) y SOLO por antigüedad.
+            document.getElementById('btnSoloAntiguedad').addEventListener('click', function () {
+                soloAntiguedad = !soloAntiguedad;
+                aplicarModoAntiguedad();
+                render();
+                showToast(soloAntiguedad ? 'Acomodo: solo por antigüedad' : 'Acomodo: antigüedad y luego descansos');
+            });
             document.getElementById('btnDescargar').addEventListener('click', descargarCategoria);
 
             // tanda 57: orden de descansos con los defaults del turno inicial
             ordenDescansos = defaultOrdenDescansos(turnoElegido);
             renderOrdenDescansos();
+            aplicarModoAntiguedad();   // tanda 60: estado inicial del botón
             llenarCategorias();
             render();
             uniformizarSelects();

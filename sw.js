@@ -8,7 +8,7 @@
    para los recursos del CDN. Ajusta las rutas y la versión si lo amplías.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v59';
+const CACHE_NAME = 'enfermeria-cache-v60';
 const APP_SHELL = [
     './',
     './index.html',
