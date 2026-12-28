@@ -636,6 +636,23 @@ unidad se conservan siempre (visibles con Unidad = todas).
   repite un descanso se le avisa.
 - Caché v57.
 
+### 10.24c Tanda 58 — logotipos de vuelta en la descarga; descansos siempre elgibles
+- plantilla_xservicios — LOGOTIPOS DEL IMPRIMIBLE corregidos: al descargar la
+  hoja los logotipos (Gobierno de México e IMSS) se veían como imagen rota
+  (el base64 del encabezado se había corrompido). Ahora los logotipos viven
+  en constantes únicas (LOGO_GOB / LOGO_IMSS, mismo patrón que la plantilla
+  por categoría) usadas por la vista en pantalla Y por el imprimible: una
+  sola copia, sin riesgo de divergencia. Verificado abriendo la descarga:
+  las 6 imágenes cargan en las 3 hojas (428px/148px por logo).
+- plantilla_xcategoria — DESCANSOS SIEMPRE ELGIBLES: los selectores
+  "Descansos (orden)" salían vacíos en un navegador que nunca abrió la
+  página "Descansos" (no había catálogo guardado). Ahora: si no hay catálogo
+  local se usan los descansos de fábrica (los mismos de Descansos), y al
+  abrir la página se espeja el catálogo desde Firebase (como en Inicio), así
+  los selectores siempre tienen opciones y el usuario puede cambiar el
+  acomodo a su gusto.
+- Caché v58.
+
 ## 11. Módulo Anecdotario (detalle)
 
 ### 11.1 Flujo

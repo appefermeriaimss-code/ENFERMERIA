@@ -289,11 +289,16 @@
             return ['SAB-DOM','DOM-LUN','LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB']; // matutino/vespertino
         }
         // Catálogo de descansos (página "Descansos", clave compartida).
+        // Tanda 58: si este navegador todavía no tiene catálogo guardado
+        // (nunca se abrió la página Descansos), se usan los descansos de
+        // fábrica para que los selectores SIEMPRE tengan opciones.
+        const DEFAULTS_DESCANSOS = ['LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN','LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER'];
         function catalogoDescansos() {
             let arr = [];
             try { arr = JSON.parse(localStorage.getItem('descansosHospital')) || []; } catch (e) { arr = []; }
             const out = [];
-            arr.forEach(function (d) { d = String(d || '').trim().toUpperCase(); if (d) out.push(d); });
+            arr.forEach(function (d) { d = String(d || '').trim().toUpperCase(); if (d && out.indexOf(d) < 0) out.push(d); });
+            if (!out.length) return DEFAULTS_DESCANSOS.slice();
             return out;
         }
 
@@ -824,6 +829,16 @@
                     llenarCategorias();
                     render();
                     uniformizarSelects();
+                }
+            }).catch(function (e) {});
+
+            // Tanda 58: espejo del catálogo de descansos (página "Descansos")
+            // para que los selectores de orden tengan siempre el catálogo
+            // actual, aunque este navegador nunca haya abierto esa página.
+            db.collection('configuracion').doc('descansos').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().descansos) {
+                    try { localStorage.setItem('descansosHospital', JSON.stringify(doc.data().descansos || [])); } catch (e) {}
+                    renderOrdenDescansos();
                 }
             }).catch(function (e) {});
 
