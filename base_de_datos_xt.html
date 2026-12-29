@@ -221,11 +221,13 @@
         .banner-accion { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
         .banner-accion.show { display: flex; }
         .banner-accion.msg-eliminar { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-        .banner-accion .banner-msg { flex: 1; }
+        .banner-accion .banner-msg { flex: 1; white-space: pre-line; }
         .banner-accion .banner-btns { display: flex; gap: 8px; }
         .banner-btn { padding: 6px 14px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; font-size: 13px; }
         .banner-btn.btn-guardar { background: var(--success); color: white; }
         .banner-btn.btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        /* Tanda 61: botón "Traer datos" del aviso de trabajador duplicado. */
+        .banner-btn.btn-traer { background: var(--light-blue); color: var(--primary-blue); border: 1px solid #c7d2fe; }
         /* Botón flotante para detener la descarga masiva de PDFs. */
         .bulk-stop { position: fixed; right: 18px; bottom: 18px; z-index: 10001; display: none; align-items: center; gap: 8px; background: var(--danger); color: #fff; border: none; border-radius: 999px; padding: 11px 18px; font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; box-shadow: 0 6px 18px rgba(185,28,28,0.45); transition: transform 0.15s, background 0.2s; }
         .bulk-stop:hover { background: #9b1c1c; transform: translateY(-1px); }
@@ -1129,6 +1131,8 @@
         // Tanda 42: sin Agregar ni Eliminar; el usuario solo EDITA filas.
         let editingRowIdx = null;     // índice en DATA de la fila en edición (null = ninguna)
         let modoSeleccion = null;     // 'editar' | 'descarga' | null (modo selección de fila)
+        // Tanda 61: duplicado pendiente de decisión (Reemplazar / Traer datos).
+        let pendienteReemplazo = null;
         // Columnas editables con lista desplegable (select) tomada del módulo correspondiente.
         const DROP_FIELDS = ['categoria','categoria_corta','descansos','turno','tipo_plaza','tipo_contratacion','servicio1','servicio2'];
         // Columnas sin módulo dedicado: combobox (input + datalist) con sugerencias de la BD.
@@ -1225,19 +1229,92 @@
             return '<input class="cell-input" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
         }
 
-        // Duplicados: impide agregar/guardar si plaza, matrícula o nombre ya existen.
-        function hayDuplicado(r, exceptIdx) {
+        // Duplicados (Tanda 61): matrícula o nombre repetidos ya no bloquean —
+        // se ofrece REEMPLAZAR al trabajador (se quita de su plaza anterior y
+        // se coloca en esta) o TRAER sus datos para modificarlos sin volver a
+        // llenarlos. Una plaza duplicada sí sigue bloqueada.
+        function buscarDuplicado(r, exceptIdx) {
             const pl = String(r.plaza || '').trim().toUpperCase();
             const mt = String(r.matricula || '').trim().toUpperCase();
             const nm = String(r.nombre || '').trim().toUpperCase();
             for (let i = 0; i < DATA.length; i++) {
                 if (i === exceptIdx) continue;
                 const o = DATA[i];
-                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return 'plaza';
-                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return 'matrícula';
-                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return 'nombre';
+                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return { idx: i, tipo: 'plaza' };
+                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return { idx: i, tipo: 'matrícula' };
+                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return { idx: i, tipo: 'nombre' };
             }
             return null;
+        }
+        // Texto del aviso de duplicado: en qué plaza y con qué descansos está.
+        function msgDuplicado(otro, tipo) {
+            const quien = String(otro.nombre || '').trim() || String(otro.matricula || '').trim() || 'Ese trabajador';
+            const plaza = String(otro.plaza || '').trim() || '(sin plaza)';
+            const desc = String(otro.descansos || '').trim() || 'sin descanso asignado';
+            return '«' + quien + '» ya existe en la base de datos con esa ' + tipo +
+                ': está en la plaza número ' + plaza + ' con descansos ' + desc + '.\n' +
+                '¿Deseas reemplazarlo? Se eliminará de la plaza anterior para colocarse en esta nueva plaza.';
+        }
+        // Campos que identifican a la fila DESTINO (la plaza nueva): no se
+        // traen de la fila anterior al reemplazar / traer datos.
+        const CAMPOS_DESTINO = ['plaza', 'unidad'];
+        // REEMPLAZAR: el trabajador se muda a esta fila. Lo capturado manda; lo
+        // vacío se llena con lo que ya tenía en su plaza anterior. La fila
+        // anterior queda como plaza VACANTE (conserva su contexto).
+        function reemplazarDuplicado(idxOtro, idx, temp) {
+            const otro = DATA[idxOtro];
+            const plazaAnterior = String(otro.plaza || '').trim();
+            STORE_FIELDS.forEach(f => {
+                if (CAMPOS_DESTINO.indexOf(f) >= 0) return;
+                if (String(temp[f] == null ? '' : temp[f]).trim() === '') {
+                    temp[f] = (otro[f] == null) ? '' : otro[f];
+                }
+            });
+            // La fila anterior queda como plaza VACANTE (conserva su
+            // contexto, incluido el turno: en esta base las plazas vacantes
+            // mantienen su turno).
+            const CONTEXTO = ['plaza', 'tipo_plaza', 'categoria', 'categoria_corta', 'horario', 'unidad', 'turno'];
+            const vacante = {};
+            STORE_FIELDS.forEach(f => {
+                vacante[f] = (CONTEXTO.indexOf(f) >= 0) ? String(otro[f] == null ? '' : otro[f]) : '';
+            });
+            DATA[idxOtro] = vacante;
+            DATA[idx] = temp;
+            editingRowIdx = null;
+            saveLocal(); saveCloud();
+            render();
+            const counter = document.getElementById('result-count');
+            if (counter) counter.innerHTML = '<b>Trabajador reemplazado.</b> Se eliminó de la plaza ' + esc(plazaAnterior) + ' (ahora vacante) y quedó en la plaza ' + esc(String(temp.plaza || '')) + '.';
+        }
+        // TRAER DATOS: llena los campos VACÍOS de la fila en edición con los
+        // datos del trabajador en su plaza anterior (la plaza de esta fila no
+        // se toca), para modificarlos y volver a pulsar Guardar.
+        function traerDatosDuplicado(idxOtro, idx) {
+            const otro = DATA[idxOtro];
+            let traidos = 0;
+            document.querySelectorAll('#db-tbody .cell-input[data-idx="' + idx + '"], #db-tbody .cell-select[data-idx="' + idx + '"]').forEach(el => {
+                const f = el.dataset.field;
+                if (CAMPOS_DESTINO.indexOf(f) >= 0) return;
+                const actual = String(el.value == null ? '' : el.value).trim();
+                if (actual !== '') return;
+                let nuevo = String(otro[f] == null ? '' : otro[f]).trim();
+                if (nuevo === '') return;
+                if (el.type === 'date') {
+                    const m = nuevo.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                    if (m) { var yy = parseInt(m[3], 10); if (yy < 100) yy += 2000; nuevo = yy + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[1].length < 2 ? '0' : '') + m[1]; }
+                }
+                if (el.tagName === 'SELECT') {
+                    let opt = Array.prototype.find.call(el.options, o => String(o.value) === nuevo);
+                    if (!opt) { opt = document.createElement('option'); opt.value = nuevo; opt.textContent = nuevo; el.appendChild(opt); }
+                }
+                el.value = nuevo;
+                traidos++;
+            });
+            mostrarBanner('Edita las celdas del trabajador (solo matrícula, nombre, descansos, turno, fecha, antigüedad, vacaciones, datos personales y observaciones) y pulsa Guardar.', 'edicion');
+            const counter = document.getElementById('result-count');
+            if (counter) counter.innerHTML = traidos
+                ? '<b>' + traidos + ' dato(s) traídos</b> de la plaza ' + esc(String(otro.plaza || '')) + '. Modifica lo que necesites y pulsa Guardar.'
+                : 'La fila ya tiene todos los datos: no había nada vacío que traer.';
         }
         // Tanda 53 — normalización de la captura en la fila en edición:
         //  - matrícula: SOLO números;
@@ -1259,8 +1336,16 @@
             document.querySelectorAll('#db-tbody .cell-input[data-idx="' + idx + '"], #db-tbody .cell-select[data-idx="' + idx + '"]').forEach(el => {
                 temp[el.dataset.field] = normalizarCelda(el.dataset.field, el.value);
             });
-            const dup = hayDuplicado(temp, idx);
-            if (dup) { appAlert('No se puede guardar: ya existe un trabajador con esa ' + dup + '.'); return; }
+            // Tanda 61: matrícula o nombre repetidos => ofrecer REEMPLAZO en el
+            // menú adyacente (banner). Plaza repetida sigue bloqueando.
+            const dup = buscarDuplicado(temp, idx);
+            if (dup) {
+                if (dup.tipo === 'plaza') { appAlert('No se puede guardar: ya existe un trabajador con esa plaza.'); return; }
+                const otro = DATA[dup.idx];
+                pendienteReemplazo = { idxOtro: dup.idx, idx: idx, temp: temp };
+                mostrarBannerDuplicado(msgDuplicado(otro, dup.tipo));
+                return;
+            }
             DATA[idx] = temp;
             saveLocal(); saveCloud();
             editingRowIdx = null;
@@ -1311,6 +1396,32 @@
         // Banner de acción: mensaje + (opcional) botones Guardar/Cancelar.
         // Banner de acción: siempre en tono rojo. modo 'edicion' muestra Guardar + Cancelar;
         // modo 'select' (selección de fila) muestra solo Cancelar.
+        // Tanda 61 — aviso de trabajador duplicado (el menú adyacente) con
+        // los botones Reemplazar / Traer datos / Cancelar.
+        function mostrarBannerDuplicado(msg) {
+            const b = document.getElementById('banner-accion');
+            if (!b) return;
+            document.getElementById('banner-msg').textContent = msg;
+            const btns = document.getElementById('banner-btns');
+            btns.innerHTML = '';
+            const r = document.createElement('button'); r.className = 'banner-btn btn-guardar'; r.textContent = 'Reemplazar';
+            r.onclick = function () {
+                const p = pendienteReemplazo; pendienteReemplazo = null;
+                if (p) reemplazarDuplicado(p.idxOtro, p.idx, p.temp);
+            };
+            const t = document.createElement('button'); t.className = 'banner-btn btn-traer'; t.textContent = 'Traer datos';
+            t.onclick = function () {
+                const p = pendienteReemplazo; pendienteReemplazo = null;
+                if (p) traerDatosDuplicado(p.idxOtro, p.idx);
+            };
+            const c = document.createElement('button'); c.className = 'banner-btn btn-cancelar'; c.textContent = 'Cancelar';
+            c.onclick = function () {
+                pendienteReemplazo = null;
+                mostrarBanner('Edita las celdas del trabajador (solo matrícula, nombre, descansos, turno, fecha, antigüedad, vacaciones, datos personales y observaciones) y pulsa Guardar.', 'edicion');
+            };
+            btns.appendChild(r); btns.appendChild(t); btns.appendChild(c);
+            b.classList.add('show');
+        }
         function mostrarBanner(msg, modo) {
             const b = document.getElementById('banner-accion');
             if (!b) return;

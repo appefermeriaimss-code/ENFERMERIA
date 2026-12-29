@@ -931,8 +931,22 @@
         setVal('rol2', r.vac_r2); setVal('marca2', r.vac_m2);
         setVal('rol3', r.vac_r3); setVal('marca3', r.vac_m3);
         setVal('rol4', r.vac_r4); setVal('marca4', r.vac_m4);
-        setVal('descansos', r.descansos);
         setVal('turno', r.turno || r.horario_turno);
+        // Tanda 61: la lista de descansos se repuebla con los que
+        // corresponden al turno que trae la base ANTES de fijar el
+        // descanso (antes quedaba la lista del turno inicial y un
+        // nocturno con descanso individual —p. ej. SABADO— perdía su
+        // descanso). Si el descanso del trabajador no está en la lista
+        // de su turno, se agrega para que siempre sea visible.
+        var tSel = document.getElementById('turno');
+        var dSel = document.getElementById('descansos');
+        var valDesc = String(r.descansos == null ? '' : r.descansos).trim();
+        if (tSel && dSel && window.Catalogos) {
+            var lista = Catalogos.descansosPorTurno(tSel.value) || [];
+            if (valDesc && lista.indexOf(valDesc) < 0) lista = lista.concat([valDesc]);
+            Catalogos.poblarSelect(dSel, lista, { vacio: null });
+        }
+        setVal('descansos', r.descansos);
     }
     function enlazar(campo) {
         var el = document.getElementById(campo);

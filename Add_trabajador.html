@@ -136,6 +136,8 @@
         .modal-icon i, .modal-icon svg { width: 26px; height: 26px; color: var(--primary-blue); }
         .modal-small p { font-size: 14px; color: var(--text-main); line-height: 1.5; margin-bottom: 18px; white-space: pre-line; }
         .modal-buttons { display: flex; gap: 10px; }
+        /* Tanda 61: diálogo con 3 opciones (duplicado) — una por renglón. */
+        .modal-buttons.col { flex-direction: column; }
         .btn-modal { flex: 1; padding: 12px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; font-size: 15px; }
         .btn-modal.btn-yes { background: var(--danger); color: white; }
         .btn-modal.btn-no { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
@@ -256,11 +258,12 @@
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
-        function appModal(msg, buttons) {
+        function appModal(msg, buttons, layout) {
             const m = document.getElementById('app-modal');
             document.getElementById('app-modal-msg').textContent = msg;
             const bw = document.getElementById('app-modal-buttons');
             bw.innerHTML = '';
+            bw.className = 'modal-buttons' + (layout === 'col' ? ' col' : '');
             buttons.forEach(b => {
                 const btn = document.createElement('button');
                 btn.className = 'btn-modal ' + (b.cls || 'btn-ok');
@@ -332,9 +335,10 @@
         // + LUN-VIER). El código descansos guarda 16 casillas y las vacías
         // quedan como '': aquí se rellenan con su default para que la
         // lista desplegable de la ficha nunca salga en blanco.
+        // Tanda 61: la casilla 16 trae por default L-M-J-V.
         const DESCANSOS_DEFAULT = [
             'LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN',
-            'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER'
+            'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO','LUN-VIER','L-M-J-V'
         ];
         const DESCANSOS_KEY = 'descansosHospital', TIPOS_PLAZA_KEY = 'tiposPlazaHospital', CONTRATACIONES_KEY = 'contratacionesHospital', SERVICIOS_KEY = 'serviciosHospital';
 
@@ -673,18 +677,89 @@
             actualizarContador();
         }
 
-        function hayDuplicado(r, exceptIdx) {
+        // Tanda 61 — Duplicados con REEMPLAZO: al guardar la ficha con una
+        // matrícula o un nombre que ya existen en OTRA fila, ya no se bloquea:
+        // se avisa en qué plaza está ese trabajador y con qué descansos, y se
+        // ofrece reemplazarlo (se quita de su plaza anterior y se coloca en
+        // esta) o traer sus datos para modificarlos sin volver a llenarlos.
+        // Una plaza duplicada sí sigue bloqueada.
+        let pendienteReemplazoFicha = null;
+        function buscarDuplicado(r, exceptIdx) {
             const pl = String(r.plaza || '').trim().toUpperCase();
             const mt = String(r.matricula || '').trim().toUpperCase();
             const nm = String(r.nombre || '').trim().toUpperCase();
             for (let i = 0; i < DATA.length; i++) {
                 if (i === exceptIdx) continue;
                 const o = DATA[i];
-                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return 'plaza';
-                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return 'matrícula';
-                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return 'nombre';
+                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return { idx: i, tipo: 'plaza' };
+                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return { idx: i, tipo: 'matrícula' };
+                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return { idx: i, tipo: 'nombre' };
             }
             return null;
+        }
+        function msgDuplicado(otro, tipo) {
+            const quien = String(otro.nombre || '').trim() || String(otro.matricula || '').trim() || 'Ese trabajador';
+            const plaza = String(otro.plaza || '').trim() || '(sin plaza)';
+            const desc = String(otro.descansos || '').trim() || 'sin descanso asignado';
+            return '«' + quien + '» ya existe en la base de datos con esa ' + tipo +
+                ': está en la plaza número ' + plaza + ' con descansos ' + desc + '.\n' +
+                '¿Deseas reemplazarlo? Se eliminará de la plaza anterior para colocarse en esta nueva plaza.';
+        }
+        // REEMPLAZAR: el trabajador se muda a la ficha actual. Lo capturado
+        // manda; lo que quedó vacío se llena con lo que ya tenía en su plaza
+        // anterior. La fila anterior queda como plaza VACANTE (conserva su
+        // contexto: plaza, tipo de plaza, categoría, categoría corta, horario
+        // y unidad) y sus datos de trabajador se limpian.
+        function reemplazarDuplicadoFicha(idxOtro, temp) {
+            const otro = DATA[idxOtro];
+            const plazaAnterior = String(otro.plaza || '').trim() || '(sin plaza)';
+            EDITABLES.forEach(f => {
+                if (String(temp[f] == null ? '' : temp[f]).trim() === '') {
+                    temp[f] = (otro[f] == null) ? '' : otro[f];
+                }
+            });
+            // La fila anterior queda como plaza VACANTE: conserva su contexto
+            // (plaza, tipo de plaza, categoría, categoría corta, horario,
+            // unidad y turno — en esta base las plazas vacantes mantienen su
+            // turno) y sus datos de trabajador se limpian.
+            const vacante = {};
+            const CONTEXTO_VACANTE = CONTEXTO.concat(['turno']);
+            FIELDS.forEach(f => {
+                vacante[f] = CONTEXTO_VACANTE.indexOf(f) >= 0 ? String(otro[f] == null ? '' : otro[f]) : '';
+            });
+            DATA[idxOtro] = vacante;
+            DATA[fichaIdx] = temp;
+            saveLocal(); saveCloud();
+            fichaSucia = false;
+            pintarFicha(temp);
+            actualizarContador();
+            appAlert('Trabajador reemplazado: se eliminó de la plaza ' + plazaAnterior + ' (ahora vacante) y quedó en la plaza ' + (String(temp.plaza || '').trim() || '(sin plaza)') + '.');
+        }
+        // TRAER DATOS: llena los campos EDITABLES vacíos de la ficha con los
+        // datos que ya tiene el trabajador en su plaza anterior (el contexto
+        // de esta ficha no se toca), para modificarlos y volver a pulsar
+        // Guardar.
+        function traerDatosDuplicadoFicha(idxOtro) {
+            const otro = DATA[idxOtro];
+            let traidos = 0;
+            document.querySelectorAll('#formGrid [data-f]').forEach(el => {
+                if (el.disabled) return;                 // contexto: no se toca
+                const f = el.dataset.f;
+                const actual = String(el.value == null ? '' : el.value).trim();
+                if (actual !== '') return;               // lo ya capturado manda
+                let nuevo = String(otro[f] == null ? '' : otro[f]).trim();
+                if (nuevo === '') return;
+                if (f === 'fecha_ingreso') { el.value = fechaISO(nuevo); traidos++; return; }
+                if (el.tagName === 'SELECT') {
+                    let opt = Array.prototype.find.call(el.options, o => String(o.value) === nuevo);
+                    if (!opt) { opt = document.createElement('option'); opt.value = nuevo; opt.textContent = nuevo; el.appendChild(opt); }
+                }
+                el.value = nuevo;
+                traidos++;
+            });
+            fichaSucia = true;
+            appAlert('Se trajeron ' + traidos + ' dato(s) de la plaza ' + (String(otro.plaza || '').trim() || '(sin plaza)') +
+                '. Modifica lo que necesites y pulsa Guardar; en el aviso elige «Sí, reemplazar» para completar el cambio de plaza.');
         }
 
         // Tanda 48 — Borrar datos: vacía los campos EDITABLES de la ficha
@@ -728,8 +803,20 @@
             // tipo de plaza viejo venía con descripción ("61 - ..."), se
             // deja solo el código.
             temp.tipo_plaza = tipoPlazaSoloCodigo(temp.tipo_plaza);
-            const dup = hayDuplicado(temp, fichaIdx);
-            if (dup) { appAlert('No se puede guardar: ya existe otro trabajador con esa ' + dup + '.'); return; }
+            // Tanda 61: matrícula o nombre repetidos => ofrecer REEMPLAZO (o
+            // traer los datos). Plaza repetida sigue bloqueando.
+            const dup = buscarDuplicado(temp, fichaIdx);
+            if (dup) {
+                if (dup.tipo === 'plaza') { appAlert('No se puede guardar: ya existe otro trabajador con esa plaza.'); return; }
+                const otro = DATA[dup.idx];
+                pendienteReemplazoFicha = { idxOtro: dup.idx, temp: temp };
+                appModal(msgDuplicado(otro, dup.tipo), [
+                    { label: 'No, cancelar', cls: 'btn-no', onClick: function () { pendienteReemplazoFicha = null; } },
+                    { label: 'Traer datos (llenar la ficha con los suyos)', cls: 'btn-ok', onClick: function () { const p = pendienteReemplazoFicha; pendienteReemplazoFicha = null; if (p) traerDatosDuplicadoFicha(p.idxOtro); } },
+                    { label: 'Sí, reemplazar', cls: 'btn-yes', onClick: function () { const p = pendienteReemplazoFicha; pendienteReemplazoFicha = null; if (p) reemplazarDuplicadoFicha(p.idxOtro, p.temp); } }
+                ], 'col');
+                return;
+            }
             DATA[fichaIdx] = temp;
             saveLocal(); saveCloud();
             fichaSucia = false;
