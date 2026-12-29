@@ -207,9 +207,24 @@
 
     <script>
         // REGISTRO DEL SERVICE WORKER PARA PWA
+        // Tanda 62: updateViaCache 'none' para que el navegador revise
+        // SIEMPRE la versión nueva del SW contra el servidor (sin caché
+        // HTTP). También lo registra sesion.js en el resto de las páginas.
         if ('serviceWorker' in navigator) {
+            var __habiaSW = !!navigator.serviceWorker.controller;
+            // Nuevo SW tomando el control (p. ej. el equipo aún tenía el SW
+            // viejo cache-first): recargar UNA vez para tomar el código
+            // nuevo en la misma visita (guard en sessionStorage sin bucles).
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+                if (!__habiaSW) return;
+                try {
+                    if (sessionStorage.getItem('swRecargado') === '1') return;
+                    sessionStorage.setItem('swRecargado', '1');
+                } catch (e) {}
+                window.location.reload();
+            });
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
                     .then(reg => console.log('Service Worker registrado correctamente:', reg.scope))
                     .catch(err => console.error('Error al registrar Service Worker:', err));
             });

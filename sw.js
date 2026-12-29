@@ -1,14 +1,29 @@
 /* ==========================================================================
    Service Worker - Hospital de Ortopedia (Enfermería)
    --------------------------------------------------------------------------
-   PLACEHOLDER funcional mínimo para que el registro en index.html
-   (navigator.serviceWorker.register('./sw.js')) no falle.
+   Tanda 62: EL CÓDIGO DE LA APP AHORA SE SIRVE RED-FIRST.
 
-   Estrategia: cache-first para el shell de la app con stale-while-revalidate
-   para los recursos del CDN. Ajusta las rutas y la versión si lo amplías.
+   Problema que corregía esta tanda: con la estrategia cache-first los
+   equipos seguían usando el kárdex viejo (triángulos azules / SAB-DOM)
+   aunque el servidor ya tuviera el código nuevo, porque el service worker
+   respondía SIEMPRE desde la caché y solo cambiaba cuando el propio
+   sw.js se actualizaba (y eso exigía abrir la app dos veces).
+
+   Estrategia nueva:
+   - Páginas (.html) y scripts (.js / .css) del mismo origen: RED PRIMERO.
+     Con internet siempre se sirve la versión más reciente del servidor y
+     se refresca la caché; sin internet se responde desde la caché (PWA
+     offline sigue funcionando igual).
+   - Demás recursos (manifest, iconos): caché primero, como antes.
+   - La versión del caché sigue subiéndose (v62) para que los equipos con
+     el service worker viejo (cache-first) detecten el cambio, lo instalen
+     y tomen el código nuevo. sesion.js registra el SW en TODAS las
+     páginas con updateViaCache:'none' y recarga la página una sola vez
+     cuando el nuevo SW toma el control, así el usuario ve el código
+     nuevo EN LA MISMA visita, sin tener que abrir la app dos veces.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v60';
+const CACHE_NAME = 'enfermeria-cache-v62';
 const APP_SHELL = [
     './',
     './index.html',
@@ -21,8 +36,17 @@ const APP_SHELL = [
     './nivelaciones.html',
     './expediente_electronico.html',
     './base_datos_08.html',
+    './base_de_datos.html',
+    './base_de_datos_xt.html',
     './kardex.html',
     './formato_kardex.html',
+    './anecdotario.html',
+    './formato_anecdotario.html',
+    './formato_anecdotario_horizontal.html',
+    './formato_anecdotario_vertical.html',
+    './formato_pxservicio.html',
+    './plantilla_xservicios.html',
+    './plantilla_xcategoria.html',
     './datos_generales.html',
     './rol.html',
     './marca.html',
@@ -30,17 +54,30 @@ const APP_SHELL = [
     './veladas.html',
     './servicio.html',
     './categoria.html',
+    './descansos.html',
     './tipo_de_plaza.html',
+    './tipo_de_contratacion.html',
+    './antiguedades.html',
     './unidades.html',
     './usuarios.html',
+    './sesion.js',
+    './catalogos.js',
     './manifest.json'
 ];
 
-// Instalación: precarga el shell de la app
+// Instalación: precarga el shell de la app (respaldo para modo offline).
+// Tanda 62: se baja con {cache:'no-store'} para que la copia en caché sea
+// SIEMPRE la del servidor y no una copia vieja de la caché HTTP del
+// navegador (esa caché es la que mantenía el código viejo en los equipos).
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
-            .then(() => self.skipWaiting())
+        caches.open(CACHE_NAME).then((cache) =>
+            Promise.all(APP_SHELL.map((url) =>
+                fetch(url, { cache: 'no-store' }).then((response) => {
+                    if (response && response.status === 200) return cache.put(url, response);
+                }).catch(() => {})
+            ))
+        ).then(() => self.skipWaiting())
     );
 });
 
@@ -53,7 +90,18 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch: cache-first para mismo origen; red para el resto (Firebase, CDN, Google Apps Script)
+// ¿Es código de la app (página o script del mismo origen)?
+// Cubre: "/ruta/", "pagina.html", "sesion.js", "estilos.css?v=..." y
+// navegaciones sin extensión. Los recursos sin extensión que no terminan
+// en "/" también se tratan como página (navegación).
+function esCodigoDeLaApp(url, request) {
+    if (request.mode === 'navigate') return true;
+    return /\.(html|js|css)(\?.*)?$/i.test(url.pathname) || url.pathname.endsWith('/');
+}
+
+// Fetch:
+//  - código de la app  -> red primero, caché de respaldo (offline)
+//  - demás recursos    -> caché primero, red de respaldo
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
@@ -61,12 +109,40 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) {
         return;
     }
+    if (event.request.method !== 'GET') {
+        return;
+    }
 
+    if (esCodigoDeLaApp(url, event.request)) {
+        // RED PRIMERO SIN CACHÉ HTTP: con internet siempre se sirve el
+        // código más reciente del servidor (fetch con {cache:'no-store'}
+        // para NO leer la caché HTTP del navegador, que es la que mantenía
+        // el kárdex viejo en los equipos) y se refresca la caché del SW;
+        // sin internet se responde con la copia en caché del SW (offline).
+        event.respondWith(
+            fetch(event.request, { cache: 'no-store' }).then((response) => {
+                if (response && response.status === 200) {
+                    const clone = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                }
+                return response;
+            }).catch(() =>
+                caches.match(event.request).then((cached) =>
+                    cached || (event.request.mode === 'navigate'
+                        ? caches.match('./index.html')
+                        : Response.error())
+                )
+            )
+        );
+        return;
+    }
+
+    // Demás recursos (manifest, iconos, etc.): caché primero
     event.respondWith(
         caches.match(event.request).then((cached) => {
             return cached || fetch(event.request).then((response) => {
                 // Guarda en cache las respuestas válidas de mismo origen
-                if (response && response.status === 200 && event.request.method === 'GET') {
+                if (response && response.status === 200) {
                     const clone = response.clone();
                     caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
                 }

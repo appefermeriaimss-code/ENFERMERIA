@@ -68,6 +68,36 @@
     }
     sesionPorPestana();
 
+    // ============================================================
+    // Tanda 62 — Actualización automática del código (service worker).
+    // Se registra el SW en TODAS las páginas (antes solo en index.html):
+    // así la revisión de versión ocurre en cada navegación, venga de donde
+    // venga el usuario. updateViaCache:'none' obliga al navegador a pedir
+    // sw.js SIEMPRE al servidor (sin usar su caché HTTP), y cuando un SW
+    // nuevo toma el control (skipWaiting + clients.claim) la página se
+    // recarga UNA sola vez para tomar el código nuevo en la misma visita.
+    // Sin esto los equipos seguían viendo el kárdex viejo (todo azul /
+    // SAB-DOM) aunque el servidor ya tuviera los arreglos.
+    // ============================================================
+    (function registroSW() {
+        if (!('serviceWorker' in navigator)) return;
+        var habiaSW = !!navigator.serviceWorker.controller; // ¿ya había un SW al abrir?
+        try {
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+                .catch(function () { /* sin conexión o sin soporte: seguir sin SW */ });
+        } catch (e) { return; }
+        // Nuevo SW tomando el control de esta página: recargar UNA vez.
+        // El guard de sessionStorage evita bucles de recarga.
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (!habiaSW) return; // primera instalación: no hace falta recargar
+            try {
+                if (sessionStorage.getItem('swRecargado') === '1') return;
+                sessionStorage.setItem('swRecargado', '1');
+            } catch (e) {}
+            try { window.location.reload(); } catch (e2) {}
+        });
+    })();
+
     function lsGet(k) {
         var v = '';
         try { v = sessionStorage.getItem(k) || ''; } catch (e) {}

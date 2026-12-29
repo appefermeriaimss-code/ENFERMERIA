@@ -446,6 +446,10 @@
 
     // Convierte "LUN-MAR" o "LUNES" a arreglo de días en mayúsculas sin acentos
     function parseDescansos(str) {
+        // Tanda 61: descanso L-M-J-V = lunes, martes, jueves y viernes
+        // (las vacaciones cuentan saltando esos días, igual que los
+        // triángulos del calendario).
+        if (esDescansoLMJV(str)) return ['LUNES', 'MARTES', 'JUEVES', 'VIERNES'];
         const normalized = normalizeText(str);
         const fullDays = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
         const abbrMap = {
@@ -461,9 +465,22 @@
     }
 
     // ¿Descanso de rango LUN A VIER (lunes a viernes)? Cubre "LUN A VIER", "LUN-VIER", "LUNAVIER".
+    // Tanda 62: también sin puntos ni comas ("LUN.A.VIER", "LUN-A-VIER").
     function esRangoLunAVier(str) {
-        var n = normalizeText(str).replace(/\s+/g, '');
-        return n === 'LUNAVIER' || n === 'LUN-VIER';
+        var n = normalizeText(str).replace(/[^A-Z]/g, '');
+        return n === 'LUNAVIER' || n === 'LUNVIER';
+    }
+
+    // Tanda 61: ¿descanso L-M-J-V (lunes, martes, jueves y viernes)?
+    // Cubre "L-M-J-V", "LMJV", "L M J V" y la forma larga "LUN-MAR-JUE-VIE".
+    // Triángulos en lunes, martes, jueves y viernes; quedan libres
+    // sábado, domingo y miércoles.
+    // Tanda 62: se quitan TODOS los caracteres que no sean letras (puntos,
+    // comas, diagonales...), así "L.M.J-V", "L,M,J,V" o "L/M/J/V" también
+    // se reconocen aunque el catálogo se haya capturado con otro separador.
+    function esDescansoLMJV(str) {
+        var n = normalizeText(str).replace(/[^A-Z]/g, '');
+        return n === 'LMJV' || n === 'LUNMARJUEVIE' || n === 'LUNESMARTESJUEVESVIERNES';
     }
 
     // Obtiene días de velada según descanso, usando la tabla de veladas de Firebase
@@ -881,7 +898,11 @@
             setText('val-marca4', workerData.marca4 || '');
             
             // COLOR SEGÚN TURNO (COLORES ORIGINALES PARA TRIÁNGULOS Y CELDAS SÓLIDAS)
-            let shiftColor = '#00a2e8'; // Matutino (Azul)
+            // Tanda 61: se respeta el turno del trabajador (el elegido en el
+            // kárdex o el que trae la base de datos) para triángulos y celdas
+            // sólidas. JA (jornada acumulada) usa el azul de matutino, igual
+            // que en las plantillas.
+            let shiftColor = '#00a2e8'; // Matutino / JA (Azul)
             if (turno.includes('VESPERTINO')) {
                 shiftColor = '#00B050'; // Verde
             } else if (turno.includes('NOCTURNO')) {
@@ -903,23 +924,35 @@
                 "MAR": "MARTES", "MIE": "MIERCOLES", "JUE": "JUEVES",
                 "VIE": "VIERNES", "SAB": "SABADO", "DOM": "DOMINGO", "LUN": "LUNES"
             };
+            // (abbrMap se conserva por si el calendario se pinta a mano;
+            //  el matcher de triángulos ya usa parseDescansos().)
 
             let selectedDays = [];
-            let strDesc = (workerData.descansos || 'SABADO-DOMINGO').toUpperCase();
+            // Tanda 61: descansos EN BLANCO => sin triángulos. Antes, una
+            // fila de la base de datos sin descanso asignado salía con los
+            // triángulos de sábado y domingo; ahora no se dibuja ningún
+            // triángulo porque no hay descanso asignado.
+            let strDesc = String(workerData.descansos || '').trim().toUpperCase();
 
-            Object.keys(dayToCol).forEach(day => {
-                if (strDesc.includes(day)) selectedDays.push(day);
-            });
-            Object.keys(abbrMap).forEach(abbr => {
-                if (strDesc.includes(abbr) && !selectedDays.includes(abbrMap[abbr])) {
-                    selectedDays.push(abbrMap[abbr]);
-                }
-            });
+            // Tanda 62: el matcher de triángulos usa parseDescansos(), que
+            // normaliza acentos (SÁBADO→SABADO, MIÉRCOLES→MIERCOLES...).
+            // Antes se comparaba con toUpperCase() a secas y un descanso
+            // capturado con acentos (p. ej. "SÁB-DOM" o "MIÉ-JUE") no ponía
+            // NINGÚN triángulo. Con esto los triángulos coinciden exactamente
+            // con los días que las vacaciones saltan (misma función).
+            selectedDays = parseDescansos(strDesc);
 
             // Descanso de rango LUN A VIER: triángulos de lunes a viernes (todo el año);
             // sábados y domingos quedan como días laborables (sin triángulo).
             if (esRangoLunAVier(strDesc)) {
                 selectedDays = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'];
+            }
+
+            // Tanda 61: descanso L-M-J-V => triángulos los días lunes,
+            // martes, jueves y viernes; quedan libres sábado, domingo y
+            // miércoles.
+            if (esDescansoLMJV(strDesc)) {
+                selectedDays = ['LUNES', 'MARTES', 'JUEVES', 'VIERNES'];
             }
 
             let targetCols = new Set();
