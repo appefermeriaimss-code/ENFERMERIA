@@ -10,18 +10,18 @@
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché se sube (v64) con los cambios de la tanda 64:
-     menús SIN botones Cancelar/Aceptar (la opción elegida se ejecuta al
-     instante en kardex.html y en la Base de Datos), marca de velada ⓥ
-     reducida al 35% de la celda y centrada, y botones Kardex /
-     Anecdotario / Editar del mismo ancho que el filtro Tipo de plaza.
+   - La versión del caché se sube (v65) con los cambios de la tanda 65:
+     la marca de velada ⓥ del kárdex pasa de gris claro (#b3b3b3) a un
+     gris medio (#808080) para que SÍ se vea en el PDF descargado, y crece
+     un 5% (del 35% al 36.75% de la celda). Las leyendas de los menús se
+     ajustaron de "gris claro" a "gris".
      Así los equipos con el service worker viejo detectan el cambio, lo
      instalan y toman el código nuevo. sesion.js registra el SW en TODAS
      las páginas con updateViaCache:'none' y recarga la página una sola
      vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v64';
+const CACHE_NAME = 'enfermeria-cache-v65';
 const APP_SHELL = [
     './',
     './index.html',

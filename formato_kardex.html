@@ -124,9 +124,9 @@
 
     .solid-blue { background-color: #00a2e8; }
     .split-cell { position: relative; padding: 0 !important; height: 21px; }
-    /* Tanda 63: celda con marca de velada (V en círculo, gris claro) en la
-       segunda fila de cada mes. Igual que split-cell: sin padding para que
-       el SVG de la V en círculo ocupe bien la celda. */
+    /* Tanda 63: celda con marca de velada (V en círculo, gris #808080 desde
+       la tanda 65) en la segunda fila de cada mes. Igual que split-cell: sin
+       padding para que el SVG de la V en círculo ocupe bien la celda. */
     .velada-cell { position: relative; padding: 0 !important; height: 21px; }
 
     /* FIRMAS CON TEXTOS EN NEGRITAS */
@@ -1017,13 +1017,15 @@
                             if (cell.classList.contains('solid-blue')) continue; // día fuera del mes
                             if (cell.classList.contains('split-cell')) continue;  // día de descanso (triángulo)
                             cell.classList.add('velada-cell');
-                            // Tanda 64: la marca ⓥ se dibuja al 35% del tamaño
-                            // de la celda y centrada (antes llenaba la celda
-                            // completa): queda mucho más pequeña que el texto
-                            // de los días, gris claro (#b3b3b3).
-                            cell.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="position:absolute; top:32.5%; left:32.5%; width:35%; height:35%; pointer-events:none;">'
-                                + '<circle cx="50" cy="50" r="38" fill="none" stroke="#b3b3b3" stroke-width="8"></circle>'
-                                + '<text x="50" y="69" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="bold" fill="#b3b3b3">V</text>'
+                            // Tanda 65: la marca ⓥ se dibuja al 36.75% del
+                            // tamaño de la celda (el 35% anterior + 5%) y
+                            // centrada. Se cambió el gris claro (#b3b3b3) por
+                            // un gris medio (#808080) porque al descargar el
+                            // PDF (html2canvas) la marca casi no se veía; con
+                            // este tono sale claramente en el impreso.
+                            cell.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="position:absolute; top:31.625%; left:31.625%; width:36.75%; height:36.75%; pointer-events:none;">'
+                                + '<circle cx="50" cy="50" r="38" fill="none" stroke="#808080" stroke-width="8"></circle>'
+                                + '<text x="50" y="69" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="bold" fill="#808080">V</text>'
                                 + '</svg>';
                         }
                     }
