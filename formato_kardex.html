@@ -136,7 +136,10 @@
        letra V en texto (html2canvas la dibuja nativa en el PDF).
        Tanda 68: al 38.4% de la celda y gris medio #808080.
        Tanda 69: al 36.48% de la celda y gris claro #999999.
-       Tanda 70: al 34.66% de la celda y gris claro #a6a6a6. */
+       Tanda 70: al 34.66% de la celda y gris claro #a6a6a6.
+       Tanda 71 (versión aprobada, los “códigos buenos” que pidió
+       guardar): vuelve a subir un 5%, al 36.393% de la celda con la V
+       a 6.4px, y aclara el gris a #b3b3b3. */
     .velada-cell { position: relative; padding: 0 !important; height: 21px; }
     .velada-wrap {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -144,11 +147,11 @@
         pointer-events: none;
     }
     .velada-mark {
-        width: 34.66%; aspect-ratio: 1 / 1; box-sizing: border-box;
+        width: 36.393%; aspect-ratio: 1 / 1; box-sizing: border-box;
         display: flex; align-items: center; justify-content: center;
-        border: 1px solid #a6a6a6; border-radius: 50%;
-        color: #a6a6a6; font-family: Arial, Helvetica, sans-serif;
-        font-weight: bold; font-size: 6.1px; line-height: 1;
+        border: 1px solid #b3b3b3; border-radius: 50%;
+        color: #b3b3b3; font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold; font-size: 6.4px; line-height: 1;
     }
 
     /* FIRMAS CON TEXTOS EN NEGRITAS */
@@ -1054,8 +1057,11 @@
                             // #808080. Tanda 69: 36.48% y gris claro
                             // #999999. Tanda 70: 34.66% (otro 5% menos) y
                             // gris claro #a6a6a6; la V baja proporcionalmente
-                            // a 6.1px. Sigue viéndose en el PDF porque la
-                            // marca no es SVG.
+                            // a 6.1px. Tanda 71 (versión aprobada, los
+                            // “códigos buenos” que pidió guardar): vuelve a
+                            // subir un 5%, a 36.393% de la celda, con la V a
+                            // 6.4px y el gris aclarado a #b3b3b3. Sigue
+                            // viéndose en el PDF porque la marca no es SVG.
                             cell.innerHTML = '<span class="velada-wrap"><span class="velada-mark">V</span></span>';
                         }
                     }
