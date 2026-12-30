@@ -124,6 +124,10 @@
 
     .solid-blue { background-color: #00a2e8; }
     .split-cell { position: relative; padding: 0 !important; height: 21px; }
+    /* Tanda 63: celda con marca de velada (V en círculo, gris claro) en la
+       segunda fila de cada mes. Igual que split-cell: sin padding para que
+       el SVG de la V en círculo ocupe bien la celda. */
+    .velada-cell { position: relative; padding: 0 !important; height: 21px; }
 
     /* FIRMAS CON TEXTOS EN NEGRITAS */
     .signatures { display: flex; justify-content: space-between; margin-top: 60px; text-align: center; padding: 0 40px; }
@@ -985,6 +989,43 @@
                         cell.classList.add('split-cell');
                         cell.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"><polygon points="0,0 0,100 100,100" fill="${shiftColor}"/></svg>`;
                     }
+                }
+            }
+
+            // 1b. Tanda 63: MARCAS DE VELADA (V EN CÍRCULO, GRIS CLARO).
+            // Solo cuando el usuario marcó "Con marca de velada" (kárdex o
+            // Base de Datos) Y el trabajador es del turno NOCTURNO. Se pone
+            // la V en círculo en la SEGUNDA FILA de cada mes, los días que
+            // el trabajador SÍ tiene que venir a trabajar: las veladas 1, 2
+            // y 3 de la tabla de veladas.html según su descanso. Ej.: si
+            // descansa los lunes, trabaja martes, jueves y sábados → la V
+            // en círculo va en esas columnas todo el año. Los días de
+            // descanso (triángulo) y los días fuera del mes no llevan V.
+            if (workerData.marcarVeladas && turno.includes('NOCTURNO')) {
+                const veladaDays = getVeladaDays(workerData.descansos, configData.veladas);
+                const velCols = new Set();
+                veladaDays.forEach(day => {
+                    if (dayToCol[day]) dayToCol[day].forEach(c => velCols.add(c));
+                });
+                if (velCols.size) {
+                    for (let i = 2; i < tableRows.length; i += 2) {
+                        const row = tableRows[i];
+                        for (let c = 0; c < row.cells.length; c++) {
+                            const cell = row.cells[c];
+                            const colNum = c + 1;
+                            if (!velCols.has(colNum)) continue;
+                            if (cell.classList.contains('solid-blue')) continue; // día fuera del mes
+                            if (cell.classList.contains('split-cell')) continue;  // día de descanso (triángulo)
+                            cell.classList.add('velada-cell');
+                            cell.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">'
+                                + '<circle cx="50" cy="50" r="38" fill="none" stroke="#b3b3b3" stroke-width="8"></circle>'
+                                + '<text x="50" y="69" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="bold" fill="#b3b3b3">V</text>'
+                                + '</svg>';
+                        }
+                    }
+                    console.log('Marcas de velada: días [' + veladaDays.join(', ') + '] — V en círculo en la segunda fila de cada mes');
+                } else {
+                    console.log('Marcas de velada: sin días de velada para el descanso "' + workerData.descansos + '"');
                 }
             }
 

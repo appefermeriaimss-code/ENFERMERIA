@@ -141,6 +141,20 @@
         }
         .btn-modal-accept:hover { background: #1e3a8a; }
         .btn-modal-accept:disabled { opacity: 0.6; cursor: not-allowed; }
+        /* Tanda 63: casillas con / sin marca de velada (debajo de las dos
+           opciones del kárdex). Son excluyentes: al marcar una se desmarca
+           la otra. Por defecto queda "Sin marca de velada". */
+        .velada-opts { display: flex; gap: 12px; margin: -8px 0 6px 0; }
+        .velada-chk {
+            flex: 1; display: flex; align-items: center; gap: 9px; padding: 12px 14px;
+            border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer;
+            background: var(--bg-color); font-size: 14px; font-weight: 700;
+            color: var(--text-main); transition: border-color 0.15s, background 0.15s;
+        }
+        .velada-chk:hover { border-color: #94a3b8; }
+        .velada-chk.sel { border-color: var(--primary-blue); background: var(--light-blue); }
+        .velada-chk input { width: 20px; height: 20px; accent-color: var(--primary-blue); cursor: pointer; flex-shrink: 0; margin: 0; }
+        .velada-hint { font-size: 12px; color: var(--text-muted); margin: 0 0 18px 0; }
             /* Panel de autocompletado de trabajadores (plaza / matrícula / nombre)
            que muestra plaza + matrícula + nombre + categoría corta (como la
            plantilla por servicios). */
@@ -606,6 +620,8 @@
             pendingKardex = datos;
             selectedMode = null;
             document.querySelectorAll('.kardex-card').forEach(c => c.classList.remove('selected'));
+            // Tanda 63: las casillas de velada arrancan en "Sin marca de velada".
+            resetVeladaCheckboxes();
             const btnAc = document.getElementById('btnAceptarKardex');
             btnAc.disabled = true;
             btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
@@ -620,10 +636,47 @@
             document.querySelectorAll('.kardex-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === mode));
             document.getElementById('btnAceptarKardex').disabled = false;
         }
+        // Tanda 63: casillas con / sin marca de velada (excluyentes).
+        // 'si' = con marca de velada (V en círculo, solo nocturno);
+        // 'no' = sin marca (comportamiento de siempre).
+        function resetVeladaCheckboxes() {
+            const si = document.getElementById('chkVeladaSi');
+            const no = document.getElementById('chkVeladaNo');
+            const lSi = document.getElementById('lblVeladaSi');
+            const lNo = document.getElementById('lblVeladaNo');
+            if (si) si.checked = false;
+            if (no) no.checked = true;
+            if (lSi) lSi.classList.remove('sel');
+            if (lNo) lNo.classList.add('sel');
+        }
+        function selectVelada(cual) {
+            const si = document.getElementById('chkVeladaSi');
+            const no = document.getElementById('chkVeladaNo');
+            const lSi = document.getElementById('lblVeladaSi');
+            const lNo = document.getElementById('lblVeladaNo');
+            if (cual === 'si') {
+                if (si) si.checked = true;
+                if (no) no.checked = false;
+                if (lSi) lSi.classList.add('sel');
+                if (lNo) lNo.classList.remove('sel');
+            } else {
+                if (no) no.checked = true;
+                if (si) si.checked = false;
+                if (lNo) lNo.classList.add('sel');
+                if (lSi) lSi.classList.remove('sel');
+            }
+        }
+        function veladaElegida() {
+            const si = document.getElementById('chkVeladaSi');
+            return !!(si && si.checked);
+        }
         function confirmarKardex() {
             if (!selectedMode || !pendingKardex) return;
             const datos = pendingKardex;
             datos.pintarVacaciones = (selectedMode === 'vacaciones');
+            // Tanda 63: la elección de la casilla viaja con el kárdex para
+            // que formato_kardex dibuje (o no) las V en círculo.
+            datos.marcarVeladas = veladaElegida();
 
             const btnAc = document.getElementById('btnAceptarKardex');
             btnAc.disabled = true;
@@ -699,6 +752,21 @@
                     <span class="kardex-check"><i data-lucide="check"></i></span>
                 </div>
             </div>
+            <!-- Tanda 63: casillas de marca de velada (debajo de las dos
+                 opciones). Excluyentes entre sí; por defecto "Sin marca
+                 de velada". La V en círculo solo se dibuja para el turno
+                 nocturno. -->
+            <div class="velada-opts">
+                <label class="velada-chk" id="lblVeladaSi">
+                    <input type="checkbox" id="chkVeladaSi" onchange="selectVelada('si')">
+                    Con marca de velada
+                </label>
+                <label class="velada-chk sel" id="lblVeladaNo">
+                    <input type="checkbox" id="chkVeladaNo" checked onchange="selectVelada('no')">
+                    Sin marca de velada
+                </label>
+            </div>
+            <p class="velada-hint">La marca de velada (V en círculo, gris claro) solo corresponde al turno nocturno: marca en el calendario los días que el trabajador sí tiene que venir a trabajar.</p>
             <div class="modal-actions">
                 <button type="button" class="btn-modal-cancel" onclick="cerrarModalKardex()"><i data-lucide="x"></i> Cancelar</button>
                 <button type="button" class="btn-modal-accept" id="btnAceptarKardex" onclick="confirmarKardex()" disabled><i data-lucide="check"></i> Aceptar</button>
