@@ -432,8 +432,8 @@
                          del filtro Tipo de plaza; los CRUD van a la izquierda. -->
                     <div class="descargas-derecha">
                     <span class="descargas-legend"><i data-lucide="mouse-pointer-click"></i> Pulsa un formato</span>
-                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="abrirMenuKardex('fila')"><i data-lucide="file"></i> Kardex</button>
-                    <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="abrirMenuAnecdotario('fila')"><i data-lucide="notebook-pen"></i> Anecdotario</button>
+                    <button class="btn btn-primary btn-acc-tb btn-descarga" id="btnKardexFila" onclick="abrirMenuKardex('fila')"><i data-lucide="file"></i> Kardex</button>
+                    <button class="btn btn-outline btn-acc-tb btn-descarga" id="btnAnecdotarioFila" onclick="abrirMenuAnecdotario('fila')"><i data-lucide="notebook-pen"></i> Anecdotario</button>
                     </div>
                 </div>
 
@@ -570,9 +570,11 @@
                 </div>
             </div>
 
-            <!-- Modal de descarga masiva: elegir todos o un turno y confirmar -->
-            <div id="turno-modal" class="modal-overlay">
-                <div class="modal-small">
+            <!-- Modal de descarga masiva: elegir todos o un turno. Tanda 64:
+                 sin Cancelar/Aceptar — la opción elegida ejecuta al instante;
+                 tocar fuera del cuadro lo cierra sin descargar nada. -->
+            <div id="turno-modal" class="modal-overlay" onclick="cerrarModalTurnos()">
+                <div class="modal-small" onclick="event.stopPropagation()">
                     <div class="modal-icon"><i data-lucide="download"></i></div>
                     <p>¿Qué registros quieres descargar?</p>
                     <div class="turno-ops" id="turnoOpciones">
@@ -581,18 +583,15 @@
                         <button type="button" class="op-turno" data-valor="VESPERTINO">Vespertino (<span id="op-ves-n">0</span>)</button>
                         <button type="button" class="op-turno" data-valor="NOCTURNO">Nocturno (<span id="op-noc-n">0</span>)</button>
                     </div>
-                    <div class="modal-buttons">
-                        <button type="button" class="btn-modal btn-no" id="turnoCancelar">Cancelar</button>
-                        <button type="button" class="btn-modal btn-ok" id="turnoAceptar" disabled>Aceptar</button>
-                    </div>
                 </div>
             </div>
 
             <!-- Tanda 63: menú de DESCARGA MASIVA — despliega los dos botones
                  (Kárdex / Anecdotario). Elegir uno avanza a su menú de formato
-                 y después al de turnos. -->
-            <div id="bulk-menu-modal" class="modal-overlay">
-                <div class="modal-small">
+                 y después al de turnos. Tanda 64: sin botón Cancelar; tocar
+                 fuera del cuadro lo cierra. -->
+            <div id="bulk-menu-modal" class="modal-overlay" onclick="cerrarModal('bulk-menu-modal')">
+                <div class="modal-small" onclick="event.stopPropagation()">
                     <div class="modal-icon"><i data-lucide="layers"></i></div>
                     <p>¿Qué quieres descargar de forma masiva?</p>
                     <div class="fmt-ops" id="bulkMenuOpciones">
@@ -607,17 +606,17 @@
                             <span class="fmt-desc">Horizontal o vertical</span>
                         </button>
                     </div>
-                    <div class="modal-buttons">
-                        <button type="button" class="btn-modal btn-no" id="bulkMenuCancelar">Cancelar</button>
-                    </div>
                 </div>
             </div>
 
             <!-- Tanda 63: menú KÁRDEX (fila o masiva) — igual que el menú del
                  kardex.html: en blanco / con vacaciones y, abajo, las dos
-                 casillas cuadradas de marca de velada. -->
-            <div id="kardex-menu-modal" class="modal-overlay">
-                <div class="modal-small">
+                 casillas cuadradas de marca de velada. Tanda 64: SIN botones
+                 Cancelar/Aceptar — pulsa la casilla de velada que quieras y
+                 luego la tarjeta: el kárdex se descarga al instante. Tocar
+                 fuera del cuadro lo cierra sin hacer nada. -->
+            <div id="kardex-menu-modal" class="modal-overlay" onclick="menuKardexContexto=null; cerrarModal('kardex-menu-modal')">
+                <div class="modal-small" onclick="event.stopPropagation()">
                     <div class="modal-icon"><i data-lucide="file"></i></div>
                     <p>¿Qué kardex quieres imprimir?</p>
                     <div class="fmt-ops" id="kardexMenuOpciones">
@@ -643,16 +642,14 @@
                         </label>
                     </div>
                     <p class="velada-hint">La marca de velada (V en círculo, gris claro) solo corresponde al turno nocturno: marca los días que el trabajador sí tiene que venir a trabajar.</p>
-                    <div class="modal-buttons">
-                        <button type="button" class="btn-modal btn-no" id="kardexMenuCancelar">Cancelar</button>
-                        <button type="button" class="btn-modal btn-ok" id="kardexMenuAceptar" disabled>Aceptar</button>
-                    </div>
                 </div>
             </div>
 
-            <!-- Tanda 63: menú ANECDOTARIO (fila o masiva) — horizontal / vertical. -->
-            <div id="anecdotario-menu-modal" class="modal-overlay">
-                <div class="modal-small">
+            <!-- Tanda 63: menú ANECDOTARIO (fila o masiva) — horizontal /
+                 vertical. Tanda 64: sin Cancelar/Aceptar: la tarjeta elegida
+                 se descarga al instante; tocar fuera lo cierra. -->
+            <div id="anecdotario-menu-modal" class="modal-overlay" onclick="menuAnecdotarioContexto=null; cerrarModal('anecdotario-menu-modal')">
+                <div class="modal-small" onclick="event.stopPropagation()">
                     <div class="modal-icon"><i data-lucide="notebook-pen"></i></div>
                     <p>¿Qué anecdotario quieres imprimir?</p>
                     <div class="fmt-ops" id="anecdotarioMenuOpciones">
@@ -666,10 +663,6 @@
                             <span class="fmt-name">Anecdotario vertical</span>
                             <span class="fmt-desc">Formato parado</span>
                         </button>
-                    </div>
-                    <div class="modal-buttons">
-                        <button type="button" class="btn-modal btn-no" id="anecdotarioMenuCancelar">Cancelar</button>
-                        <button type="button" class="btn-modal btn-ok" id="anecdotarioMenuAceptar" disabled>Aceptar</button>
                     </div>
                 </div>
             </div>
@@ -2093,18 +2086,27 @@
                 }
                 if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px');
             }
-            // Fila de descargas (Editar, Agregar, Eliminar + formatos): mismo ancho
-            // entre sí; los ocultos (versión XT) no se miden.
+            // Fila de descargas (Editar + formatos). Tanda 64: Kardex,
+            // Anecdotario y Editar toman el MISMO ancho que el filtro
+            // "Tipo de plaza" (ya uniformizado en el grupo de arriba). Los
+            // ocultos no se miden.
             const desc = Array.from(document.querySelectorAll('.descargas-row .btn-acc-tb'));
             if (desc.length) {
                 const vis = desc.filter(b => b.offsetParent !== null);
                 if (vis.length) {
-                    const w = Math.max.apply(null, vis.map(medir));   // el más ancho: un formato
-                    // Editar: 0.76 del ancho de un formato (más angosto).
+                    const wNat = Math.max.apply(null, vis.map(medir));   // ancho natural del más ancho (un formato)
+                    const tp = document.querySelector('.filtros-row .select-icon[title="Filtrar por tipo de plaza"]');
+                    const wTP = tp ? tp.offsetWidth : 0;                 // ancho final de "Tipo de plaza"
                     const crud = vis.filter(b => b.classList.contains('btn-crud'));
                     const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
-                    if (formatos.length && w > 0) formatos.forEach(b => b.style.minWidth = w + 'px');
-                    if (crud.length && w > 0) { const wc = Math.round(w * 0.76); crud.forEach(b => b.style.minWidth = wc + 'px'); }
+                    // Kardex / Anecdotario: el ancho de Tipo de plaza (si existe el filtro).
+                    if (formatos.length && wTP > 0) formatos.forEach(b => b.style.minWidth = wTP + 'px');
+                    else if (formatos.length && wNat > 0) formatos.forEach(b => b.style.minWidth = wNat + 'px');
+                    // Editar: también el ancho de Tipo de plaza (Tanda 64);
+                    // los demás CRUD (si los hay) siguen al 76% del formato.
+                    if (wTP > 0) { const e = document.getElementById('btnEditar'); if (e) e.style.minWidth = wTP + 'px'; }
+                    const otros = crud.filter(b => b.id !== 'btnEditar');
+                    if (otros.length && wNat > 0) { const wc = Math.round(wNat * 0.76); otros.forEach(b => b.style.minWidth = wc + 'px'); }
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
@@ -2568,8 +2570,9 @@
         }
         // Antes de empezar se pregunta si la descarga masiva incluye todos los
         // registros o solo los de un turno: cuatro opciones del mismo tamaño y
-        // estilo (blanco con contorno, como el botón Matutino); se elige una y
-        // se confirma con Aceptar. Cancelar cierra sin descargar nada.
+        // estilo (blanco con contorno, como el botón Matutino). Tanda 64: SIN
+        // botones Cancelar/Aceptar — la opción elegida arranca la descarga al
+        // instante; tocar fuera del cuadro lo cierra sin descargar nada.
         var descargaPendiente = null;
         var opcionTurnoSel = null;
         // Tanda 63: casilla "Con marca de velada" elegida en el menú Kárdex
@@ -2610,7 +2613,6 @@
             Array.prototype.forEach.call(document.querySelectorAll('#turnoOpciones .op-turno'), function (b) {
                 b.classList.toggle('sel', b.getAttribute('data-valor') === valor);
             });
-            document.getElementById('turnoAceptar').disabled = !valor;
         }
         function cerrarModalTurnos() {
             document.getElementById('turno-modal').classList.remove('show');
@@ -2623,16 +2625,16 @@
             if (!modal || modal.dataset.listo) return;
             modal.dataset.listo = '1';
             Array.prototype.forEach.call(modal.querySelectorAll('#turnoOpciones .op-turno'), function (b) {
-                b.addEventListener('click', function () { marcarOpcionTurno(b.getAttribute('data-valor')); });
-            });
-            modal.querySelector('#turnoCancelar').addEventListener('click', cerrarModalTurnos);
-            modal.querySelector('#turnoAceptar').addEventListener('click', function () {
-                if (!opcionTurnoSel) return;
-                var tipo = descargaPendiente, valor = opcionTurnoSel;
-                var velada = bulkVeladaPendiente;
-                cerrarModalTurnos();
-                if (valor === 'todos') { iniciarDescargaMasiva(descargaBase, tipo, velada); return; }
-                descargarPorTurno(valor, tipo, velada);
+                b.addEventListener('click', function () {
+                    // Tanda 64: sin botón Aceptar — la opción elegida arranca
+                    // la descarga masiva al instante (un clic menos).
+                    marcarOpcionTurno(b.getAttribute('data-valor'));
+                    var tipo = descargaPendiente, valor = opcionTurnoSel;
+                    var velada = bulkVeladaPendiente;
+                    cerrarModalTurnos();
+                    if (valor === 'todos') { iniciarDescargaMasiva(descargaBase, tipo, velada); return; }
+                    descargarPorTurno(valor, tipo, velada);
+                });
             });
         }
         initModalTurnos();
@@ -2667,8 +2669,6 @@
             Array.prototype.forEach.call(document.querySelectorAll('#kardexMenuOpciones .fmt-card'), function (b) {
                 b.classList.toggle('selected', b.getAttribute('data-modo') === modo);
             });
-            var btn = document.getElementById('kardexMenuAceptar');
-            if (btn) btn.disabled = !modo;
         }
         function resetVeladaMenu() {
             var si = document.getElementById('chkVeladaSi');
@@ -2719,8 +2719,6 @@
             Array.prototype.forEach.call(document.querySelectorAll('#anecdotarioMenuOpciones .fmt-card'), function (b) {
                 b.classList.toggle('selected', b.getAttribute('data-modo') === modo);
             });
-            var btn = document.getElementById('anecdotarioMenuAceptar');
-            if (btn) btn.disabled = !modo;
         }
         function confirmarAnecdotarioMenu() {
             if (!anecdotarioMenuModo) return;
@@ -2740,19 +2738,25 @@
             if (mk && !mk.dataset.listo) {
                 mk.dataset.listo = '1';
                 Array.prototype.forEach.call(mk.querySelectorAll('#kardexMenuOpciones .fmt-card'), function (b) {
-                    b.addEventListener('click', function () { marcarKardexMenu(b.getAttribute('data-modo')); });
+                    b.addEventListener('click', function () {
+                        // Tanda 64: sin botón Aceptar — la tarjeta elegida se
+                        // descarga al instante (con la casilla de velada tal
+                        // como esté marcada en ese momento).
+                        marcarKardexMenu(b.getAttribute('data-modo'));
+                        confirmarKardexMenu();
+                    });
                 });
-                mk.querySelector('#kardexMenuCancelar').addEventListener('click', function () { menuKardexContexto = null; cerrarModal('kardex-menu-modal'); });
-                mk.querySelector('#kardexMenuAceptar').addEventListener('click', confirmarKardexMenu);
             }
             var ma = document.getElementById('anecdotario-menu-modal');
             if (ma && !ma.dataset.listo) {
                 ma.dataset.listo = '1';
                 Array.prototype.forEach.call(ma.querySelectorAll('#anecdotarioMenuOpciones .fmt-card'), function (b) {
-                    b.addEventListener('click', function () { marcarAnecdotarioMenu(b.getAttribute('data-modo')); });
+                    b.addEventListener('click', function () {
+                        // Tanda 64: sin botón Aceptar — descarga al instante.
+                        marcarAnecdotarioMenu(b.getAttribute('data-modo'));
+                        confirmarAnecdotarioMenu();
+                    });
                 });
-                ma.querySelector('#anecdotarioMenuCancelar').addEventListener('click', function () { menuAnecdotarioContexto = null; cerrarModal('anecdotario-menu-modal'); });
-                ma.querySelector('#anecdotarioMenuAceptar').addEventListener('click', confirmarAnecdotarioMenu);
             }
             var mb = document.getElementById('bulk-menu-modal');
             if (mb && !mb.dataset.listo) {
@@ -2765,7 +2769,6 @@
                         else abrirMenuAnecdotario('bulk');
                     });
                 });
-                mb.querySelector('#bulkMenuCancelar').addEventListener('click', function () { cerrarModal('bulk-menu-modal'); });
             }
         }
         initMenusTanda63();

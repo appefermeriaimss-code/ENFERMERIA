@@ -127,20 +127,8 @@
         }
         .kardex-check svg { width: 16px; height: 16px; }
         .kardex-card.selected .kardex-check { display: flex; }
-        .modal-actions { display: flex; gap: 12px; }
-        .btn-modal-cancel {
-            flex: 1; background: #fff; color: var(--text-main); border: 1px solid var(--border-color);
-            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
-        }
-        .btn-modal-cancel:hover { background: var(--bg-color); }
-        .btn-modal-accept {
-            flex: 1; background: var(--primary-blue); color: #fff; border: none;
-            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
-        }
-        .btn-modal-accept:hover { background: #1e3a8a; }
-        .btn-modal-accept:disabled { opacity: 0.6; cursor: not-allowed; }
+        /* Tanda 64: el modal ya no tiene botones Cancelar/Aceptar (la tarjeta
+           elegida genera al instante); se retiraron sus estilos. */
         /* Tanda 63: casillas con / sin marca de velada (debajo de las dos
            opciones del kárdex). Son excluyentes: al marcar una se desmarca
            la otra. Por defecto queda "Sin marca de velada". */
@@ -622,9 +610,8 @@
             document.querySelectorAll('.kardex-card').forEach(c => c.classList.remove('selected'));
             // Tanda 63: las casillas de velada arrancan en "Sin marca de velada".
             resetVeladaCheckboxes();
-            const btnAc = document.getElementById('btnAceptarKardex');
-            btnAc.disabled = true;
-            btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
+            // Tanda 64: ya no hay botón Aceptar — la tarjeta elegida genera
+            // el kárdex al instante (un clic menos para el usuario).
             lucide.createIcons();
             document.getElementById('modalKardex').classList.add('open');
         }
@@ -634,7 +621,9 @@
         function selectKardex(mode) {
             selectedMode = mode;
             document.querySelectorAll('.kardex-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === mode));
-            document.getElementById('btnAceptarKardex').disabled = false;
+            // Tanda 64: sin botón Aceptar — la tarjeta elegida genera el
+            // kárdex al instante, con la casilla de velada tal como esté.
+            confirmarKardex();
         }
         // Tanda 63: casillas con / sin marca de velada (excluyentes).
         // 'si' = con marca de velada (V en círculo, solo nocturno);
@@ -678,9 +667,8 @@
             // que formato_kardex dibuje (o no) las V en círculo.
             datos.marcarVeladas = veladaElegida();
 
-            const btnAc = document.getElementById('btnAceptarKardex');
-            btnAc.disabled = true;
-            btnAc.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
+            // Tanda 64: el botón del propio formulario muestra el estado
+            // "Generando..." (el modal ya no tiene botón Aceptar).
             const btn = document.getElementById('btn-guardar');
             const oldTxt = btn.innerHTML;
             btn.disabled = true;
@@ -727,12 +715,15 @@
         }
     </script>
 
-    <!-- Modal: Kardex en blanco / con vacaciones -->
+    <!-- Modal: Kardex en blanco / con vacaciones. Tanda 64: SIN botones
+         Cancelar/Aceptar — pulsa la casilla de velada que quieras y luego
+         la tarjeta: el kárdex se genera al instante. Tocar fuera del
+         cuadro lo cierra sin hacer nada. -->
     <div class="modal-overlay" id="modalKardex" onclick="cerrarModalKardex()">
         <div class="modal-card" onclick="event.stopPropagation()">
             <div class="modal-head">
                 <h2>Kardex</h2>
-                <p>¿Cómo quieres generar el kardex? Selecciona una opción y pulsa Aceptar.</p>
+                <p>¿Cómo quieres generar el kardex? Pulsa una opción y se generará al instante.</p>
             </div>
             <div class="kardex-options">
                 <div class="kardex-card" data-mode="blanco" onclick="selectKardex('blanco')">
@@ -767,10 +758,6 @@
                 </label>
             </div>
             <p class="velada-hint">La marca de velada (V en círculo, gris claro) solo corresponde al turno nocturno: marca en el calendario los días que el trabajador sí tiene que venir a trabajar.</p>
-            <div class="modal-actions">
-                <button type="button" class="btn-modal-cancel" onclick="cerrarModalKardex()"><i data-lucide="x"></i> Cancelar</button>
-                <button type="button" class="btn-modal-accept" id="btnAceptarKardex" onclick="confirmarKardex()" disabled><i data-lucide="check"></i> Aceptar</button>
-            </div>
         </div>
     </div>
 
