@@ -268,6 +268,9 @@
                 <div class="form-card" id="editorHoja" style="display:none;">
                     <div class="toolbar">
                         <strong style="color:var(--primary-blue); font-size:14px;">Plantilla: <span id="hojaActual"></span></strong>
+                        <!-- Tanda 63: botón al lado del nombre del servicio para
+                             cambiarlo si el usuario se equivocó al elegirlo. -->
+                        <button type="button" class="btn btn-outline btn-acc-tb" id="btnRenombrarHoja" title="Cambiar el nombre del servicio de esta hoja"><i data-lucide="pencil"></i> Cambiar nombre</button>
                         <span style="flex:1;"></span>
                         <button class="btn btn-outline btn-acc-tb" id="btnAgregarCat"><i data-lucide="plus-circle"></i> Agregar categoría</button>
                         <button class="btn btn-primary btn-acc-tb" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
@@ -296,6 +299,20 @@
             <div class="modal-icon"><i data-lucide="alert-circle"></i></div>
             <p id="app-modal-msg"></p>
             <div class="modal-buttons" id="app-modal-buttons"></div>
+        </div>
+    </div>
+
+    <!-- Tanda 63: modal para cambiar el nombre del servicio de la hoja (por
+         si el usuario se equivocó al elegirlo al crear la hoja). -->
+    <div id="renombrar-modal" class="modal-overlay">
+        <div class="modal-small">
+            <div class="modal-icon"><i data-lucide="pencil"></i></div>
+            <p style="margin-bottom:12px;">Escribe el nuevo nombre del servicio de esta hoja:</p>
+            <input type="text" id="renombrarInput" class="form-input" style="width:100%; box-sizing:border-box; text-transform:uppercase; margin-bottom:18px; font-weight:700;" maxlength="60" placeholder="Ej. PEDIATRÍA" autocomplete="off">
+            <div class="modal-buttons">
+                <button type="button" class="btn-modal btn-no" id="renombrarCancelar">Cancelar</button>
+                <button type="button" class="btn-modal btn-ok" id="renombrarAceptar" disabled>Cambiar</button>
+            </div>
         </div>
     </div>
 
@@ -992,6 +1009,73 @@
                 renderChips();
             });
         }
+        // ===== Tanda 63: cambiar el nombre del servicio de la hoja =====
+        // Botón "Cambiar nombre" al lado del nombre del servicio (barra de la
+        // plantilla). Sirve cuando el usuario se equivocó al elegir o escribir
+        // el servicio: renombra la hoja abierta y, si ya estaba guardada,
+        // también su pestaña (la clave en HOJAS se mueve al nuevo nombre).
+        function abrirRenombrar() {
+            if (!workingHoja) { showToast('Crea o abre una hoja para cambiarle el nombre', 'err'); return; }
+            var modal = document.getElementById('renombrar-modal');
+            var inp = document.getElementById('renombrarInput');
+            if (!modal || !inp) return;
+            inp.value = workingHoja.servicio || '';
+            validarRenombrar();
+            modal.classList.add('show');
+            setTimeout(function () { inp.focus(); inp.select(); }, 60);
+        }
+        function cerrarRenombrar() {
+            var modal = document.getElementById('renombrar-modal');
+            if (modal) modal.classList.remove('show');
+        }
+        function validarRenombrar() {
+            var inp = document.getElementById('renombrarInput');
+            var btn = document.getElementById('renombrarAceptar');
+            if (!inp || !btn) return;
+            var nuevo = String(inp.value || '').trim().toUpperCase();
+            var igual = workingHoja && nuevo === String(workingHoja.servicio || '').toUpperCase();
+            var existe = nuevo && HOJAS[nuevo] && (!workingHoja || nuevo !== String(workingHoja.servicio || '').toUpperCase());
+            btn.disabled = !nuevo || igual || existe;
+            btn.textContent = existe ? 'Ya existe' : 'Cambiar';
+        }
+        function confirmarRenombrar() {
+            if (!workingHoja) { cerrarRenombrar(); return; }
+            var nuevo = String(document.getElementById('renombrarInput').value || '').trim().toUpperCase();
+            if (!nuevo) { showToast('Escribe el nombre del servicio', 'err'); return; }
+            var viejo = String(workingHoja.servicio || '').toUpperCase();
+            if (nuevo === viejo) { cerrarRenombrar(); return; }
+            if (HOJAS[nuevo]) { showToast('Ya existe una hoja llamada "' + nuevo + '"', 'err'); return; }
+            var estabaGuardada = !!HOJAS[viejo];
+            if (estabaGuardada) delete HOJAS[viejo];
+            workingHoja.servicio = nuevo;
+            if (estabaGuardada) {
+                HOJAS[nuevo] = JSON.parse(JSON.stringify(workingHoja));
+                saveHojas();
+                showToast('Hoja renombrada y guardada ✓');
+            } else {
+                saveDraft();
+                showToast('Nombre cambiado ✓ · pulsa "Guardar" para conservar la hoja');
+            }
+            cerrarRenombrar();
+            renderFormato(); renderChips();
+        }
+        (function initRenombrar() {
+            var btn = document.getElementById('btnRenombrarHoja');
+            if (btn) btn.addEventListener('click', abrirRenombrar);
+            var cancelar = document.getElementById('renombrarCancelar');
+            if (cancelar) cancelar.addEventListener('click', cerrarRenombrar);
+            var aceptar = document.getElementById('renombrarAceptar');
+            if (aceptar) aceptar.addEventListener('click', confirmarRenombrar);
+            var inp = document.getElementById('renombrarInput');
+            if (inp) {
+                inp.addEventListener('input', validarRenombrar);
+                inp.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter') { ev.preventDefault(); if (!aceptar.disabled) confirmarRenombrar(); }
+                });
+            }
+            var modal = document.getElementById('renombrar-modal');
+            if (modal) modal.addEventListener('click', function (ev) { if (ev.target === modal) cerrarRenombrar(); });
+        })();
         // E3: ordena los trabajadores de una categoría por antigüedad descendente
         // (primero años, luego quincenas, luego días).
         function sortTrabajadores(arr) {

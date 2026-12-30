@@ -1,29 +1,26 @@
 /* ==========================================================================
    Service Worker - Hospital de Ortopedia (Enfermería)
    --------------------------------------------------------------------------
-   Tanda 62: EL CÓDIGO DE LA APP AHORA SE SIRVE RED-FIRST.
+   Tanda 63: EL CÓDIGO DE LA APP SE SIRVE RED-FIRST (desde la tanda 62).
 
-   Problema que corregía esta tanda: con la estrategia cache-first los
-   equipos seguían usando el kárdex viejo (triángulos azules / SAB-DOM)
-   aunque el servidor ya tuviera el código nuevo, porque el service worker
-   respondía SIEMPRE desde la caché y solo cambiaba cuando el propio
-   sw.js se actualizaba (y eso exigía abrir la app dos veces).
-
-   Estrategia nueva:
+   Estrategia (heredada de la tanda 62, que corregía el problema del
+   cache-first con el que los equipos seguían usando el kárdex viejo):
    - Páginas (.html) y scripts (.js / .css) del mismo origen: RED PRIMERO.
      Con internet siempre se sirve la versión más reciente del servidor y
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché sigue subiéndose (v62) para que los equipos con
-     el service worker viejo (cache-first) detecten el cambio, lo instalen
-     y tomen el código nuevo. sesion.js registra el SW en TODAS las
-     páginas con updateViaCache:'none' y recarga la página una sola vez
-     cuando el nuevo SW toma el control, así el usuario ve el código
-     nuevo EN LA MISMA visita, sin tener que abrir la app dos veces.
+   - La versión del caché se sube (v63) con los cambios de la tanda 63:
+     menús unificados de Kárdex / Anecdotario / Descarga masiva en la Base
+     de Datos, casillas con/sin marca de velada (V en círculo gris claro en
+     el kárdex nocturno) y botón para cambiar el nombre del servicio en la
+     plantilla por servicios. Así los equipos con el service worker viejo
+     detectan el cambio, lo instalan y toman el código nuevo. sesion.js
+     registra el SW en TODAS las páginas con updateViaCache:'none' y recarga
+     la página una sola vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v62';
+const CACHE_NAME = 'enfermeria-cache-v63';
 const APP_SHELL = [
     './',
     './index.html',

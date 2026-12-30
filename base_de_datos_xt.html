@@ -216,6 +216,37 @@
         .op-turno.sel { background: var(--primary-blue); border-color: var(--primary-blue); color: white; }
         .btn-modal:disabled { opacity: 0.5; cursor: not-allowed; }
 
+        /* Tanda 63 — Menús de Kárdex / Anecdotario / Descarga masiva:
+           tarjetas grandes (como el modal del kárdex) para elegir el
+           formato, y casillas cuadradas de marca de velada. */
+        .fmt-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px 0; }
+        .fmt-card {
+            display: flex; flex-direction: column; align-items: center; gap: 7px;
+            padding: 14px 10px; border: 2px solid var(--border-color); border-radius: 12px;
+            cursor: pointer; background: #f8fafc; transition: border-color 0.15s, background 0.15s;
+            font-family: inherit; text-align: center;
+        }
+        .fmt-card:hover { border-color: #94a3b8; }
+        .fmt-card.selected { border-color: var(--primary-blue); background: var(--light-blue); }
+        .fmt-card .fmt-ico { width: 38px; height: 38px; border-radius: 10px; background: var(--primary-blue); color: #fff; display: flex; align-items: center; justify-content: center; }
+        .fmt-card .fmt-ico i, .fmt-card .fmt-ico svg { width: 20px; height: 20px; }
+        .fmt-card .fmt-name { font-size: 14px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
+        .fmt-card .fmt-desc { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+        /* Casillas cuadradas con / sin marca de velada (excluyentes). */
+        .velada-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px 0; }
+        .velada-chk {
+            display: flex; align-items: center; gap: 9px; padding: 11px 12px;
+            border: 2px solid var(--border-color); border-radius: 10px; cursor: pointer;
+            background: #fff; font-size: 13px; font-weight: 700; color: var(--text-main);
+            font-family: inherit; transition: border-color 0.15s, background 0.15s;
+        }
+        .velada-chk:hover { border-color: #94a3b8; }
+        .velada-chk.sel { border-color: var(--primary-blue); background: var(--light-blue); }
+        .velada-chk input { width: 18px; height: 18px; accent-color: var(--primary-blue); cursor: pointer; flex-shrink: 0; margin: 0; }
+        .velada-hint { font-size: 11px; color: var(--text-muted); margin: 0 0 14px 0; line-height: 1.4; }
+        /* Botón único azul de Descarga masiva (pegado a la derecha del pie). */
+        .btn-bulk.bk-masiva { background: var(--primary-blue); color: #fff; border: none; }
+
         /* Modo eliminación: las filas son seleccionables. */
         /* Banner de acción (selección / edición de fila). */
         .banner-accion { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
@@ -390,18 +421,19 @@
 
                 <!-- DESCARGAS POR FILA: Editar a la izquierda (tanda 42: sin
                      Agregar ni Eliminar; el usuario solo edita filas) y, a la
-                     derecha, los formatos. Al pulsar un formato el usuario
-                     selecciona la fila del trabajador y se genera su PDF. -->
+                     derecha, los formatos. Tanda 63: un solo botón KARDEX (azul
+                     con letras blancas) que abre el menú "en blanco / con
+                     vacaciones + marca de velada", y un botón ANECDOTARIO
+                     (blanco con contorno) que abre el menú "horizontal /
+                     vertical". -->
                 <div class="toolbar descargas-row" id="descargasRow">
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
                     <!-- Leyenda + formatos pegados al lado derecho, a la altura
                          del filtro Tipo de plaza; los CRUD van a la izquierda. -->
                     <div class="descargas-derecha">
                     <span class="descargas-legend"><i data-lucide="mouse-pointer-click"></i> Pulsa un formato</span>
-                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
-                    <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
-                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
-                    <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="pedirFilaDescarga('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                    <button class="btn btn-primary btn-acc-tb btn-descarga" onclick="abrirMenuKardex('fila')"><i data-lucide="file"></i> Kardex</button>
+                    <button class="btn btn-outline btn-acc-tb btn-descarga" onclick="abrirMenuAnecdotario('fila')"><i data-lucide="notebook-pen"></i> Anecdotario</button>
                     </div>
                 </div>
 
@@ -510,16 +542,14 @@
                         <button class="btn btn-outline btn-foot" id="btnTemplate" style="display:none;"><i data-lucide="file-down"></i> Plantilla</button>
                         <button class="btn btn-success btn-foot" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
                         <span class="vbar" style="display:none;"></span>
-                        <!-- Grupo de descarga masiva: rayita + leyenda + 4 botones, pegado a la derecha -->
-                        <!-- Tanda 46: descarga masiva visible también en xt
-                             (los formatos de la unidad asignada al usuario). -->
+                        <!-- Tanda 63: descarga masiva en UN botón azul pegado a la
+                             derecha. Al pulsarlo se despliega el menú con los dos
+                             botones: Kárdex o Anecdotario; cada uno pregunta su
+                             formato y después el turno (todos / matutino /
+                             vespertino / nocturno) con sus cantidades. -->
                         <div class="bulk-group">
                             <span class="vbar"></span>
-                            <span class="bulk-legend"><i data-lucide="layers"></i> Descarga masiva</span>
-                            <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
-                            <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
-                            <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
-                            <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                            <button class="btn-bulk bk-masiva" onclick="abrirMenuBulk()"><i data-lucide="layers"></i> Descarga masiva</button>
                         </div>
                     </div>
                 </div>
@@ -554,6 +584,92 @@
                     <div class="modal-buttons">
                         <button type="button" class="btn-modal btn-no" id="turnoCancelar">Cancelar</button>
                         <button type="button" class="btn-modal btn-ok" id="turnoAceptar" disabled>Aceptar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tanda 63: menú de DESCARGA MASIVA — despliega los dos botones
+                 (Kárdex / Anecdotario). Elegir uno avanza a su menú de formato
+                 y después al de turnos. -->
+            <div id="bulk-menu-modal" class="modal-overlay">
+                <div class="modal-small">
+                    <div class="modal-icon"><i data-lucide="layers"></i></div>
+                    <p>¿Qué quieres descargar de forma masiva?</p>
+                    <div class="fmt-ops" id="bulkMenuOpciones">
+                        <button type="button" class="fmt-card" data-fmt="kardex">
+                            <span class="fmt-ico"><i data-lucide="file"></i></span>
+                            <span class="fmt-name">Kárdex</span>
+                            <span class="fmt-desc">En blanco o con vacaciones, con o sin marca de velada</span>
+                        </button>
+                        <button type="button" class="fmt-card" data-fmt="anecdotario">
+                            <span class="fmt-ico"><i data-lucide="notebook-pen"></i></span>
+                            <span class="fmt-name">Anecdotario</span>
+                            <span class="fmt-desc">Horizontal o vertical</span>
+                        </button>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="button" class="btn-modal btn-no" id="bulkMenuCancelar">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tanda 63: menú KÁRDEX (fila o masiva) — igual que el menú del
+                 kardex.html: en blanco / con vacaciones y, abajo, las dos
+                 casillas cuadradas de marca de velada. -->
+            <div id="kardex-menu-modal" class="modal-overlay">
+                <div class="modal-small">
+                    <div class="modal-icon"><i data-lucide="file"></i></div>
+                    <p>¿Qué kardex quieres imprimir?</p>
+                    <div class="fmt-ops" id="kardexMenuOpciones">
+                        <button type="button" class="fmt-card" data-modo="blanco">
+                            <span class="fmt-ico"><i data-lucide="file"></i></span>
+                            <span class="fmt-name">Kardex en blanco</span>
+                            <span class="fmt-desc">Sin roles ni marcas · sin vacaciones pintadas</span>
+                        </button>
+                        <button type="button" class="fmt-card" data-modo="vacaciones">
+                            <span class="fmt-ico"><i data-lucide="calendar-check"></i></span>
+                            <span class="fmt-name">Kardex con vacaciones</span>
+                            <span class="fmt-desc">Con roles y marcas · pinta las vacaciones</span>
+                        </button>
+                    </div>
+                    <div class="velada-box">
+                        <label class="velada-chk" id="lblVeladaSi">
+                            <input type="checkbox" id="chkVeladaSi" onchange="selectVeladaMenu('si')">
+                            Con marca de velada
+                        </label>
+                        <label class="velada-chk sel" id="lblVeladaNo">
+                            <input type="checkbox" id="chkVeladaNo" checked onchange="selectVeladaMenu('no')">
+                            Sin marca de velada
+                        </label>
+                    </div>
+                    <p class="velada-hint">La marca de velada (V en círculo, gris claro) solo corresponde al turno nocturno: marca los días que el trabajador sí tiene que venir a trabajar.</p>
+                    <div class="modal-buttons">
+                        <button type="button" class="btn-modal btn-no" id="kardexMenuCancelar">Cancelar</button>
+                        <button type="button" class="btn-modal btn-ok" id="kardexMenuAceptar" disabled>Aceptar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tanda 63: menú ANECDOTARIO (fila o masiva) — horizontal / vertical. -->
+            <div id="anecdotario-menu-modal" class="modal-overlay">
+                <div class="modal-small">
+                    <div class="modal-icon"><i data-lucide="notebook-pen"></i></div>
+                    <p>¿Qué anecdotario quieres imprimir?</p>
+                    <div class="fmt-ops" id="anecdotarioMenuOpciones">
+                        <button type="button" class="fmt-card" data-modo="h">
+                            <span class="fmt-ico"><i data-lucide="rectangle-horizontal"></i></span>
+                            <span class="fmt-name">Anecdotario horizontal</span>
+                            <span class="fmt-desc">Formato acostado</span>
+                        </button>
+                        <button type="button" class="fmt-card" data-modo="v">
+                            <span class="fmt-ico"><i data-lucide="rectangle-vertical"></i></span>
+                            <span class="fmt-name">Anecdotario vertical</span>
+                            <span class="fmt-desc">Formato parado</span>
+                        </button>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="button" class="btn-modal btn-no" id="anecdotarioMenuCancelar">Cancelar</button>
+                        <button type="button" class="btn-modal btn-ok" id="anecdotarioMenuAceptar" disabled>Aceptar</button>
                     </div>
                 </div>
             </div>
@@ -1369,10 +1485,12 @@
                 if (inp) inp.focus();
             } else if (modoSeleccion === 'descarga') {
                 const tipo = descargaFilaTipo;
+                const velada = descargaFilaVelada;
                 descargaFilaTipo = null;
+                descargaFilaVelada = false;
                 modoSeleccion = null;
                 render();
-                generarPDFPorFila(idx, tipo);
+                generarPDFPorFila(idx, tipo, velada);
             }
         }
         // Nombres largos de los formatos, para el banner de selección de fila.
@@ -1384,12 +1502,16 @@
         // Modo descarga por fila: se pulsa un botón de formato y luego la fila
         // del trabajador cuyo PDF se quiere generar.
         let descargaFilaTipo = null;
-        function pedirFilaDescarga(tipo) {
+        // Tanda 63: elección de la casilla "Con marca de velada" del menú
+        // Kárdex; viaja con la descarga de la fila hasta mapearKardex.
+        let descargaFilaVelada = false;
+        function pedirFilaDescarga(tipo, velada) {
             if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de descargar.'); return; }
             if (!exigirUnidad()) return;
             if (modoSeleccion) { modoSeleccion = null; descargaFilaTipo = null; }
             if (!DATA.length) { appAlert('No hay registros en la base de datos.'); return; }
             descargaFilaTipo = tipo;
+            descargaFilaVelada = !!velada;
             modoSeleccion = 'descarga';
             render();
         }
@@ -2309,7 +2431,7 @@
             }
             return (aa || '00') + ' - ' + (qq || '00') + ' - ' + (dd || '00');
         }
-        function mapearKardex(r, pintarVacaciones) {
+        function mapearKardex(r, pintarVacaciones, marcarVeladas) {
             return {
                 // Tanda 43: la unidad viaja con el trabajador para que el formato
                 // tome los datos generales de SU unidad (mapa por unidad).
@@ -2322,7 +2444,10 @@
                 contratacion: r.tipo_contratacion || '',
                 rol1: r.vac_r1 || '', rol2: r.vac_r2 || '', rol3: r.vac_r3 || '', rol4: r.vac_r4 || '',
                 marca1: r.vac_m1 || '', marca2: r.vac_m2 || '', marca3: r.vac_m3 || '', marca4: r.vac_m4 || '',
-                pintarVacaciones: pintarVacaciones
+                pintarVacaciones: pintarVacaciones,
+                // Tanda 63: casilla "Con marca de velada" — el kárdex dibuja la
+                // V en círculo (solo turno nocturno) en los días que sí trabaja.
+                marcarVeladas: !!marcarVeladas
             };
         }
         function mapearAnecdotario(r) {
@@ -2379,7 +2504,7 @@
                 return uso;
             } catch (e) { return false; }
         }
-        function generarPDFPorFila(idx, tipo) {
+        function generarPDFPorFila(idx, tipo, velada) {
             var r = DATA[idx];
             if (!r) { return; }
             // Tanda 43: el espejo de datos generales se pone a la UNIDAD de la
@@ -2388,7 +2513,7 @@
             if (window.Sesion) Sesion.espejarDatosGenerales(String(r.unidad || '').trim());
             guardarFiltrosVuelta();
             if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
-                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones')));
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones', velada)));
                 localStorage.removeItem('bulkPDF');
                 localStorage.setItem('autoDownloadPDF', 'kardex');
                 localStorage.setItem('formatoOrigen', 'base-datos');
@@ -2447,6 +2572,9 @@
         // se confirma con Aceptar. Cancelar cierra sin descargar nada.
         var descargaPendiente = null;
         var opcionTurnoSel = null;
+        // Tanda 63: casilla "Con marca de velada" elegida en el menú Kárdex
+        // de la descarga masiva; viaja con la cola hasta mapearKardex.
+        var bulkVeladaPendiente = false;
         // Base de la descarga masiva (tanda 41): SOLO los registros de la
         // unidad asignada al usuario (nunca la suma de todas las bases).
         var descargaBase = [];
@@ -2457,7 +2585,7 @@
                 return String(r.unidad || '').trim().toUpperCase() === un.toUpperCase();
             });
         }
-        function descargarTodos(tipo) {
+        function descargarTodos(tipo, velada) {
             if (!exigirUnidad()) return;
             if (!unidadElegida()) { appAlert('Sin unidad asignada: no hay formatos que descargar.'); return; }
             descargaBase = listaUnidadVista();
@@ -2468,6 +2596,7 @@
                 if (turnos[t] != null) turnos[t]++;
             });
             descargaPendiente = tipo;
+            bulkVeladaPendiente = !!velada;
             document.getElementById('op-todos-n').textContent = descargaBase.length;
             document.getElementById('op-mat-n').textContent = turnos.MATUTINO;
             document.getElementById('op-ves-n').textContent = turnos.VESPERTINO;
@@ -2487,6 +2616,7 @@
             document.getElementById('turno-modal').classList.remove('show');
             opcionTurnoSel = null;
             descargaPendiente = null;
+            bulkVeladaPendiente = false;
         }
         function initModalTurnos() {
             var modal = document.getElementById('turno-modal');
@@ -2499,24 +2629,158 @@
             modal.querySelector('#turnoAceptar').addEventListener('click', function () {
                 if (!opcionTurnoSel) return;
                 var tipo = descargaPendiente, valor = opcionTurnoSel;
+                var velada = bulkVeladaPendiente;
                 cerrarModalTurnos();
-                if (valor === 'todos') { iniciarDescargaMasiva(descargaBase, tipo); return; }
-                descargarPorTurno(valor, tipo);
+                if (valor === 'todos') { iniciarDescargaMasiva(descargaBase, tipo, velada); return; }
+                descargarPorTurno(valor, tipo, velada);
             });
         }
         initModalTurnos();
+
+        // ---- Tanda 63: menús de Kárdex / Anecdotario / Descarga masiva ----
+        // Un solo botón Kardex (azul) y un solo botón Anecdotario (blanco) por
+        // fila; el menú de cada uno pregunta el formato. El botón azul
+        // "Descarga masiva" del pie despliega Kárdex o Anecdotario, luego el
+        // formato y al final el turno (todos / matutino / vespertino /
+        // nocturno) con sus cantidades — sirve para kárdex y anecdotarios.
+        var menuKardexContexto = null;   // 'fila' | 'bulk'
+        var menuAnecdotarioContexto = null;
+        var kardexMenuModo = null;       // 'blanco' | 'vacaciones'
+        var anecdotarioMenuModo = null;  // 'h' | 'v'
+        function abrirModal(id) {
+            var m = document.getElementById(id);
+            if (!m) return;
+            m.classList.add('show');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+        function cerrarModal(id) { var m = document.getElementById(id); if (m) m.classList.remove('show'); }
+        // Menú KÁRDEX: en blanco / con vacaciones + casillas de velada.
+        function abrirMenuKardex(contexto) {
+            menuKardexContexto = contexto || 'fila';
+            kardexMenuModo = null;
+            marcarKardexMenu(null);
+            resetVeladaMenu();
+            abrirModal('kardex-menu-modal');
+        }
+        function marcarKardexMenu(modo) {
+            kardexMenuModo = modo;
+            Array.prototype.forEach.call(document.querySelectorAll('#kardexMenuOpciones .fmt-card'), function (b) {
+                b.classList.toggle('selected', b.getAttribute('data-modo') === modo);
+            });
+            var btn = document.getElementById('kardexMenuAceptar');
+            if (btn) btn.disabled = !modo;
+        }
+        function resetVeladaMenu() {
+            var si = document.getElementById('chkVeladaSi');
+            var no = document.getElementById('chkVeladaNo');
+            var lSi = document.getElementById('lblVeladaSi');
+            var lNo = document.getElementById('lblVeladaNo');
+            if (si) si.checked = false;
+            if (no) no.checked = true;
+            if (lSi) lSi.classList.remove('sel');
+            if (lNo) lNo.classList.add('sel');
+        }
+        function selectVeladaMenu(cual) {
+            var si = document.getElementById('chkVeladaSi');
+            var no = document.getElementById('chkVeladaNo');
+            var lSi = document.getElementById('lblVeladaSi');
+            var lNo = document.getElementById('lblVeladaNo');
+            if (cual === 'si') {
+                if (si) si.checked = true; if (no) no.checked = false;
+                if (lSi) lSi.classList.add('sel'); if (lNo) lNo.classList.remove('sel');
+            } else {
+                if (no) no.checked = true; if (si) si.checked = false;
+                if (lNo) lNo.classList.add('sel'); if (lSi) lSi.classList.remove('sel');
+            }
+        }
+        function veladaMenuElegida() {
+            var si = document.getElementById('chkVeladaSi');
+            return !!(si && si.checked);
+        }
+        function confirmarKardexMenu() {
+            if (!kardexMenuModo) return;
+            var tipo = (kardexMenuModo === 'vacaciones') ? 'kardex-vacaciones' : 'kardex-blanco';
+            var velada = veladaMenuElegida();
+            var ctx = menuKardexContexto;
+            menuKardexContexto = null;
+            cerrarModal('kardex-menu-modal');
+            if (ctx === 'bulk') { descargarTodos(tipo, velada); return; }
+            pedirFilaDescarga(tipo, velada);
+        }
+        // Menú ANECDOTARIO: horizontal / vertical.
+        function abrirMenuAnecdotario(contexto) {
+            menuAnecdotarioContexto = contexto || 'fila';
+            anecdotarioMenuModo = null;
+            marcarAnecdotarioMenu(null);
+            abrirModal('anecdotario-menu-modal');
+        }
+        function marcarAnecdotarioMenu(modo) {
+            anecdotarioMenuModo = modo;
+            Array.prototype.forEach.call(document.querySelectorAll('#anecdotarioMenuOpciones .fmt-card'), function (b) {
+                b.classList.toggle('selected', b.getAttribute('data-modo') === modo);
+            });
+            var btn = document.getElementById('anecdotarioMenuAceptar');
+            if (btn) btn.disabled = !modo;
+        }
+        function confirmarAnecdotarioMenu() {
+            if (!anecdotarioMenuModo) return;
+            var tipo = (anecdotarioMenuModo === 'v') ? 'anecdotario-v' : 'anecdotario-h';
+            var ctx = menuAnecdotarioContexto;
+            menuAnecdotarioContexto = null;
+            cerrarModal('anecdotario-menu-modal');
+            if (ctx === 'bulk') { descargarTodos(tipo); return; }
+            pedirFilaDescarga(tipo);
+        }
+        // Menú DESCARGA MASIVA: Kárdex o Anecdotario (avanza directo).
+        function abrirMenuBulk() {
+            abrirModal('bulk-menu-modal');
+        }
+        function initMenusTanda63() {
+            var mk = document.getElementById('kardex-menu-modal');
+            if (mk && !mk.dataset.listo) {
+                mk.dataset.listo = '1';
+                Array.prototype.forEach.call(mk.querySelectorAll('#kardexMenuOpciones .fmt-card'), function (b) {
+                    b.addEventListener('click', function () { marcarKardexMenu(b.getAttribute('data-modo')); });
+                });
+                mk.querySelector('#kardexMenuCancelar').addEventListener('click', function () { menuKardexContexto = null; cerrarModal('kardex-menu-modal'); });
+                mk.querySelector('#kardexMenuAceptar').addEventListener('click', confirmarKardexMenu);
+            }
+            var ma = document.getElementById('anecdotario-menu-modal');
+            if (ma && !ma.dataset.listo) {
+                ma.dataset.listo = '1';
+                Array.prototype.forEach.call(ma.querySelectorAll('#anecdotarioMenuOpciones .fmt-card'), function (b) {
+                    b.addEventListener('click', function () { marcarAnecdotarioMenu(b.getAttribute('data-modo')); });
+                });
+                ma.querySelector('#anecdotarioMenuCancelar').addEventListener('click', function () { menuAnecdotarioContexto = null; cerrarModal('anecdotario-menu-modal'); });
+                ma.querySelector('#anecdotarioMenuAceptar').addEventListener('click', confirmarAnecdotarioMenu);
+            }
+            var mb = document.getElementById('bulk-menu-modal');
+            if (mb && !mb.dataset.listo) {
+                mb.dataset.listo = '1';
+                Array.prototype.forEach.call(mb.querySelectorAll('#bulkMenuOpciones .fmt-card'), function (b) {
+                    b.addEventListener('click', function () {
+                        var fmt = b.getAttribute('data-fmt');
+                        cerrarModal('bulk-menu-modal');
+                        if (fmt === 'kardex') abrirMenuKardex('bulk');
+                        else abrirMenuAnecdotario('bulk');
+                    });
+                });
+                mb.querySelector('#bulkMenuCancelar').addEventListener('click', function () { cerrarModal('bulk-menu-modal'); });
+            }
+        }
+        initMenusTanda63();
         function filtrarTurno(turno) {
             // Dentro de la unidad asignada (la base que abrió el modal).
             var base = descargaBase.length ? descargaBase : listaUnidadVista();
             return base.filter(function (r) { return String(r.turno || '').trim().toUpperCase() === turno; });
         }
-        function descargarPorTurno(turno, tipo) {
+        function descargarPorTurno(turno, tipo, velada) {
             var lista = filtrarTurno(turno);
             if (!lista.length) { appAlert('No hay registros del turno ' + turno.toLowerCase() + ' en la base de datos.'); return; }
-            iniciarDescargaMasiva(lista, tipo);
+            iniciarDescargaMasiva(lista, tipo, velada);
         }
-        function iniciarDescargaMasiva(lista, tipo) {
-            bulkQueue = lista.map(function (r) { return { rec: r, tipo: tipo }; });
+        function iniciarDescargaMasiva(lista, tipo, velada) {
+            bulkQueue = lista.map(function (r) { return { rec: r, tipo: tipo, velada: !!velada }; });
             bulkTotal = bulkQueue.length;
             bulkDone = 0;
             if (!bulkIframe) {
@@ -2552,7 +2816,7 @@
             // masiva puede mezclar unidades: cada PDF sale con la suya).
             if (window.Sesion) Sesion.espejarDatosGenerales(String((r || {}).unidad || '').trim());
             if (item.tipo === 'kardex-blanco' || item.tipo === 'kardex-vacaciones') {
-                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, item.tipo === 'kardex-vacaciones')));
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, item.tipo === 'kardex-vacaciones', item.velada)));
                 localStorage.setItem('autoDownloadPDF', 'kardex');
                 localStorage.setItem('bulkPDF', '1');
                 bulkIframe.src = 'formato_kardex.html?b=' + ts;
