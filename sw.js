@@ -10,19 +10,19 @@
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché se sube (v69) con los cambios de la tanda 69:
-     la marca de velada ⓥ del kárdex se reduce otro 5% (del 38.4% al
-     36.48% de la celda, con la V proporcional a 6.4px) y pasa de gris
-     medio #808080 a gris claro #999999. Sigue dibujada con borde CSS +
-     texto (sin SVG) y centrada con .velada-wrap: se ve igual en pantalla
-     y en el PDF.
+   - La versión del caché se sube (v70) con los cambios de la tanda 70:
+     la marca de velada ⓥ del kárdex se reduce otro 5% (del 36.48% al
+     34.66% de la celda, con la V proporcional a 6.1px) y su gris pasa de
+     #999999 a un tono un poco más claro, #a6a6a6. Sigue dibujada con borde
+     CSS + texto (sin SVG) y centrada con .velada-wrap: se ve igual en
+     pantalla y en el PDF.
      Así los equipos con el service worker viejo detectan el cambio, lo
      instalan y toman el código nuevo. sesion.js registra el SW en TODAS
      las páginas con updateViaCache:'none' y recarga la página una sola
      vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v69';
+const CACHE_NAME = 'enfermeria-cache-v70';
 const APP_SHELL = [
     './',
     './index.html',
