@@ -125,14 +125,21 @@
     .solid-blue { background-color: #00a2e8; }
     .split-cell { position: relative; padding: 0 !important; height: 21px; }
     /* Tanda 63: celda con marca de velada (V en círculo) en la segunda fila
-       de cada mes. Tanda 66: la celda es un contenedor FLEX que centra la
-       marca, y la marca YA NO ES UN SVG: es un span con borde CSS redondo
-       + la letra V en texto. html2canvas (el generador del PDF) dibuja
-       bordes y texto de forma nativa en TODOS los navegadores, mientras
-       que el SVG lo convertía a imagen y en algunos equipos se perdía al
-       imprimir. Tamaño: 40.425% del ancho de la celda (10% más que el
-       36.75% de la tanda 65) y gris oscuro #4d4d4d para el impreso. */
-    .velada-cell { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 !important; height: 21px; }
+       de cada mes. Tanda 67: MUY IMPORTANTE — el <td> NUNCA debe llevar
+       display:flex/inline-block: mientras sea display:table-cell sus bordes
+       se COLAPSAN con los de las celdas vecinas (border-collapse) y la
+       cuadrícula queda de líneas parejas de 1px; si se cambia el display,
+       los bordes ya no colapsan → líneas DOBLES y la celda se recorre a la
+       izquierda/derecha (bug de la tanda 66). El centrado lo hace un span
+       interior absoluto (.velada-wrap), igual que el triángulo de
+       .split-cell. La marca sigue SIENDO un span con borde CSS redondo + la
+       letra V en texto (html2canvas la dibuja nativa en el PDF). */
+    .velada-cell { position: relative; padding: 0 !important; height: 21px; }
+    .velada-wrap {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: none;
+    }
     .velada-mark {
         width: 40.425%; aspect-ratio: 1 / 1; box-sizing: border-box;
         display: flex; align-items: center; justify-content: center;
@@ -1029,16 +1036,18 @@
                             if (cell.classList.contains('solid-blue')) continue; // día fuera del mes
                             if (cell.classList.contains('split-cell')) continue;  // día de descanso (triángulo)
                             cell.classList.add('velada-cell');
-                            // Tanda 66: la marca ⓥ se dibuja con un span de
-                            // BORDE CSS redondo + la letra V en TEXTO (ya no
-                            // SVG). html2canvas —el generador del PDF— dibuja
-                            // bordes y texto de forma nativa en todos los
-                            // navegadores, mientras que el SVG lo convertía a
-                            // imagen y en algunos equipos se perdía al
-                            // imprimir. Tamaño: 40.425% del ancho de la celda
-                            // (10% más que el 36.75% de la tanda 65) y gris
-                            // oscuro #4d4d4d para que salga claro en el impreso.
-                            cell.innerHTML = '<span class="velada-mark">V</span>';
+                            // Tanda 67: el <td> queda como celda de tabla
+                            // normal (display:table-cell) para que sus bordes
+                            // SIGAN COLAPSANDO con las vecinas y la cuadrícula
+                            // conserve líneas parejas de 1px (el display:flex
+                            // de la tanda 66 rompía el colapso: líneas dobles
+                            // y marca corrida a la izquierda/derecha). El
+                            // centrado lo hace .velada-wrap (span absoluto que
+                            // cubre la celda) y la marca sigue siendo un span
+                            // con borde CSS redondo + la letra V en texto:
+                            // html2canvas la dibuja nativa en el PDF, a
+                            // diferencia del SVG que se perdía al imprimir.
+                            cell.innerHTML = '<span class="velada-wrap"><span class="velada-mark">V</span></span>';
                         }
                     }
                     console.log('Marcas de velada: días [' + veladaDays.join(', ') + '] — V en círculo en la segunda fila de cada mes');
