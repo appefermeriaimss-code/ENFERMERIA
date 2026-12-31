@@ -452,8 +452,10 @@
                      velada", y un botón ANECDOTARIO (blanco con contorno, como
                      el anecdotario vertical) que abre el menú "horizontal /
                      vertical". Tanda 72: el botón Agregar se llama "Plaza de
-                     nueva creación" (mismo nombre que en Add trabajador) y los
-                     tres botones CRUD tienen el MISMO tamaño. -->
+                     nueva creación" (mismo nombre que en Add trabajador).
+                     Tanda 73: Editar y Eliminar tienen el MISMO ancho que
+                     Anecdotario, y los tres CRUD quedan visibles también para
+                     privilegio 2. -->
                 <div class="toolbar descargas-row" id="descargasRow">
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
                     <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Plaza de nueva creación</button>
@@ -1713,16 +1715,19 @@
             render();
         }
 
-        // ---- Agregar (tanda 72: "Plaza de nueva creación"): añade una fila
-        // al final, la muestra y la deja lista para capturar TODOS los datos
+        // ---- Agregar (tanda 72: "Plaza de nueva creación"): crea una fila
+        // nueva, la muestra y la deja lista para capturar TODOS los datos
         // de esa fila (la plaza es un número; el tipo de plaza toma el número
         // del código tipo_de_plaza; nombre, categoría, categoría corta,
-        // descansos, horario y todos los demás campos). Los scrolls bajan
-        // hasta el final de la tabla. ----
+        // descansos, horario y todos los demás campos). Tanda 73 — la fila
+        // nueva se crea en la PRIMERA posición y la tabla SE QUEDA en la
+        // primera fila (antes bajaba el scroll hasta el último registro):
+        // así el usuario ve que se acaba de crear la fila y captura sus
+        // datos ahí. ----
         function agregarTrabajador() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
             if (!exigirUnidad()) return;
-            // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
+            // Limpiar filtros para que la fila nueva se vea, en su posición real.
             const s = document.getElementById('searchInput'); if (s) s.value = '';
             const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
             const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
@@ -1731,15 +1736,16 @@
             const vacio = {};
             STORE_FIELDS.forEach(f => { vacio[f] = ''; });
             vacio.unidad = unidadElegida();   // la fila nueva nace en la unidad filtrada
-            DATA.push(vacio);
-            editingRowIdx = DATA.length - 1;
+            // Tanda 73 — la fila nueva va ARRIBA (primera fila) y la vista se
+            // queda ahí: el usuario ve la fila recién creada y captura en ella.
+            DATA.unshift(vacio);
+            editingRowIdx = 0;
             addingNew = true;
             render();
-            // Llevar la tabla hasta el final para que se vea la fila agregada.
             const scroll = document.querySelector('.table-scroll');
-            if (scroll) scroll.scrollTop = scroll.scrollHeight;
+            if (scroll) scroll.scrollTop = 0;
             const filas = document.querySelectorAll('#db-tbody tr');
-            if (filas.length) { const inp = filas[filas.length - 1].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
+            if (filas.length) { const inp = filas[0].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
         }
 
         // ---- Eliminar: pide seleccionar la fila y confirma con un submenú. ----
@@ -1965,7 +1971,15 @@
             return p[2] || '';
         }
         function ordenarPorCategoriaAntiguedad(lista) {
+            // Tanda 73 — la fila de la PLAZA DE NUEVA CREACIÓN (en captura)
+            // siempre queda en la PRIMERA fila de la tabla: el usuario ve que
+            // se acaba de crear una fila nueva y captura sus datos ahí, sin
+            // que la vista se baje hasta el último registro.
+            const idxNueva = (addingNew && editingRowIdx != null) ? editingRowIdx : -1;
             return (lista || []).slice().sort(function (x, y) {
+                const nx = (DATA.indexOf(x) === idxNueva) ? 1 : 0;
+                const ny = (DATA.indexOf(y) === idxNueva) ? 1 : 0;
+                if (nx !== ny) return nx > ny ? -1 : 1;
                 var cx = String(x.categoria || '').toUpperCase(), cy = String(y.categoria || '').toUpperCase();
                 if (cx !== cy) return cx < cy ? -1 : 1;
                 var ax = antTotalQnas(x), ay = antTotalQnas(y);
@@ -2104,6 +2118,11 @@
                 el.disabled = esFija || enAccion;
             });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            // Tanda 73 — los anchos de los botones se recalculan al final de
+            // cada render: así, tras elegir unidad / filtrar / editar, Editar
+            // y Eliminar siempre quedan del ancho de Anecdotario (antes
+            // dependían de cuándo terminara de cargar la fuente).
+            try { uniformizarBotonesToolbar(); } catch (e) {}
 
             // Contador: con una unidad seleccionada cuenta SOLO los
             // registros de ESA unidad (no la sumatoria total de la base).
@@ -2358,9 +2377,8 @@
             }
             // Fila de descargas (Editar, Agregar, Eliminar + formatos). Tanda 64:
             // Kardex, Anecdotario y Editar toman el MISMO ancho que el filtro
-            // "Tipo de plaza" (ya uniformizado en el grupo de arriba); Agregar y
-            // Eliminar conservan su proporción (76% del ancho natural de un
-            // formato). Los ocultos (versión XT) no se miden.
+            // "Tipo de plaza" (ya uniformizado en el grupo de arriba). Los
+            // ocultos (versión XT) no se miden.
             const desc = Array.from(document.querySelectorAll('.descargas-row .btn-acc-tb'));
             if (desc.length) {
                 const vis = desc.filter(b => b.offsetParent !== null);
@@ -2370,16 +2388,30 @@
                     const wTP = tp ? tp.offsetWidth : 0;                 // ancho final de "Tipo de plaza"
                     const crud = vis.filter(b => b.classList.contains('btn-crud'));
                     const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
-                    // Kardex / Anecdotario: el ancho de Tipo de plaza (si existe el filtro).
-                    if (formatos.length && wTP > 0) formatos.forEach(b => b.style.minWidth = wTP + 'px');
+                    // Tanda 73 — ancho del botón ANECDOTARIO calculado de forma
+                    // determinista (mayor entre el filtro Tipo de plaza y su
+                    // ancho natural), sin depender de midas a medio reflujo:
+                    // así cualquier re-ejecución llega al MISMO resultado.
+                    const anec = vis.find(b => b.id === 'btnAnecdotarioFila');
+                    const wNatAnec = anec ? medir(anec) : 0;
+                    const wAnec = Math.max(wTP, wNatAnec, 0);
+                    // Kardex / Anecdotario: el ancho de Anecdotario (antes el de
+                    // Tipo de plaza).
+                    if (formatos.length && wAnec > 0) formatos.forEach(b => b.style.minWidth = wAnec + 'px');
                     else if (formatos.length && wNat > 0) formatos.forEach(b => b.style.minWidth = wNat + 'px');
-                    // Editar: también el ancho de Tipo de plaza (Tanda 64).
-                    // Tanda 72: TODOS los CRUD (Editar, Plaza de nueva creación
-                    // y Eliminar) tienen el MISMO tamaño: el mayor entre el
-                    // ancho de Tipo de plaza y el ancho natural de los CRUD.
+                    // Tanda 73 — EDITAR y ELIMINAR toman el MISMO ancho que el
+                    // botón ANECDOTARIO; Plaza de nueva creación conserva su
+                    // ancho natural (el texto es más largo) sin quedar más
+                    // angosto que Anecdotario.
                     const wNatCrud = crud.length ? Math.max.apply(null, crud.map(medir)) : 0;
-                    const wCrud = Math.max(wTP, wNatCrud);
-                    if (wCrud > 0) crud.forEach(b => b.style.minWidth = wCrud + 'px');
+                    crud.forEach(b => {
+                        if (b.id === 'btnAddTrab') {
+                            const w = Math.max(wAnec, wNatCrud);
+                            if (w > 0) b.style.minWidth = w + 'px';
+                        } else if (wAnec > 0) {
+                            b.style.minWidth = wAnec + 'px';
+                        }
+                    });
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
@@ -2650,11 +2682,13 @@
             document.getElementById('btnClear').addEventListener('click', clearData);
             document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
             // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
-            // Privilegio 2: sin cambios -> botones CRUD ocultos (solo consulta y
-            // descargas de formatos), e importar/limpiar/plantilla también fuera.
+            // Tanda 73 — Editar, Plaza de nueva creación y Eliminar quedan
+            // VISIBLES también para privilegio 2 (los usa el usuario o el
+            // administrador); solo se ocultan las operaciones que cambian
+            // TODA la base por CSV (importar, plantilla y limpiar).
             function aplicarSoloLectura() {
                 if (!(window.Sesion && Sesion.soloLectura())) return;
-                ['btnEditar', 'btnAddTrab', 'btnDelTrab', 'btnImport', 'btnClear', 'btnTemplate'].forEach(id => {
+                ['btnImport', 'btnClear', 'btnTemplate'].forEach(id => {
                     const b = document.getElementById(id); if (b) b.style.display = 'none';
                 });
             }

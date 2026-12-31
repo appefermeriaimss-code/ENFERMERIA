@@ -71,8 +71,15 @@
         .cap-btn:hover { background: var(--light-blue); }
         .cap-btn i, .cap-btn svg { width: 15px; height: 15px; }
         .cap-prev { margin-top: 10px; }
-        .cap-prev img { max-width: 100%; max-height: 170px; border-radius: 8px; border: 1px solid var(--border-color); }
+        /* Tanda 73 — las capturas se ven GRANDES ya cargadas (antes 170 px). */
+        .cap-prev img { max-width: 100%; max-height: 300px; border-radius: 8px; border: 1px solid var(--border-color); }
         .cap-hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+        /* Tanda 73 — carga del archivo de Excel que acompaña la fórmula
+           (abajo de las capturas) y se puede descargar después. */
+        .excel-prev { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--primary-blue); flex-wrap: wrap; word-break: break-all; }
+        .excel-prev i, .excel-prev svg { width: 16px; height: 16px; flex: none; }
+        .excel-quitar { background: white; color: var(--danger); border: 1px solid #f3c7c7; border-radius: 8px; padding: 5px 10px; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+        .excel-quitar:hover { background: #fef2f2; }
 
         .acciones { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
         .btn { display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 18px; height: 42px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter 0.15s; }
@@ -90,8 +97,15 @@
         .formula-desc { font-size: 13.5px; color: var(--text-main); line-height: 1.55; margin: 0 0 14px 0; white-space: pre-line; word-break: break-word; }
         .formula-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         .formula-fotos figure { margin: 0; text-align: center; }
-        .formula-fotos img { max-width: 100%; max-height: 300px; border-radius: 10px; border: 1px solid var(--border-color); }
+        /* Tanda 73 — las capturas guardadas se muestran EN GRANDE (antes
+           300 px): una vez cargadas se ven casi a página completa. */
+        .formula-fotos img { max-width: 100%; max-height: 640px; border-radius: 10px; border: 1px solid var(--border-color); object-fit: contain; }
         .formula-fotos figcaption { font-size: 11px; color: var(--text-muted); margin-top: 5px; font-weight: 600; }
+        /* Tanda 73 — botón para descargar el Excel cargado con la fórmula. */
+        .formula-excel { margin-top: 12px; }
+        .btn-desc-excel { display: inline-flex; align-items: center; gap: 7px; background: var(--light-blue); color: var(--primary-blue); border: 1px solid #c7d2fe; border-radius: 8px; padding: 9px 14px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; max-width: 100%; }
+        .btn-desc-excel:hover { background: #e2e8ff; }
+        .btn-desc-excel i, .btn-desc-excel svg { width: 15px; height: 15px; flex: none; }
         .btn-eliminar-mini { display: inline-flex; align-items: center; gap: 6px; background: white; color: var(--danger); border: 1px solid #f3c7c7; border-radius: 8px; padding: 7px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; flex: none; }
         .btn-eliminar-mini:hover { background: #fef2f2; }
         .btn-eliminar-mini i, .btn-eliminar-mini svg { width: 14px; height: 14px; }
@@ -169,7 +183,21 @@
                                 <div class="cap-prev" id="prevFoto2"></div>
                             </div>
                         </div>
-                        <p class="cap-hint">Las capturas se muestran debajo de la fórmula guardada. Puedes subir fotos de la galería o tomar una captura de pantalla.</p>
+                        <p class="cap-hint">Las capturas se muestran debajo de la fórmula guardada, una al lado de la otra, y EN GRANDE una vez cargadas. Puedes subir fotos de la galería o tomar una captura de pantalla.</p>
+                    </div>
+                    <!-- Tanda 73 — abajo de las capturas: cargar un archivo de
+                         Excel que se guarda con la fórmula y se puede
+                         descargar después desde la tarjeta guardada. -->
+                    <div class="form-group">
+                        <span class="form-label">ARCHIVO DE EXCEL (SE CARGA AQUÍ Y SE PUEDE DESCARGAR DESPUÉS)</span>
+                        <div class="cap-row">
+                            <div class="cap-box">
+                                <input type="file" id="fExcel" accept=".xlsx,.xls,.csv">
+                                <button type="button" class="cap-btn" id="btnExcel"><i data-lucide="file-spreadsheet"></i> Cargar archivo de Excel</button>
+                                <div class="cap-prev" id="prevExcel"></div>
+                            </div>
+                        </div>
+                        <p class="cap-hint">Opcional: carga un archivo de Excel (hasta 1.5 MB) que acompañe la fórmula; se guarda con ella y luego se descarga con el botón «Descargar Excel».</p>
                     </div>
                     <div class="acciones">
                         <button class="btn btn-primary" id="btnGuardar"><i data-lucide="save"></i> Guardar fórmula</button>
@@ -227,6 +255,11 @@
         const FORMULAS_KEY = 'formulasApp';
         let FORMULAS = [];
         let foto1 = '', foto2 = '';   // base64 de las capturas del formulario
+        // Tanda 73 — archivo de Excel que acompaña a la fórmula: { nombre,
+        // tipo, data(base64) }. Se carga abajo de las capturas y se guarda
+        // con la fórmula para poder DESCARGARLO después.
+        let excel = null;
+        const EXCEL_MAX = 1.5 * 1024 * 1024;   // 1.5 MB máximo
 
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -297,13 +330,71 @@
             reader.readAsDataURL(file);
         }
 
+        // ---- Carga del archivo de Excel (tanda 73) ----
+        // Lee el archivo como base64 (data URL) para guardarlo con la
+        // fórmula; luego se descarga con el botón «Descargar Excel» de la
+        // tarjeta guardada. Límite: 1.5 MB (para el almacenamiento del
+        // navegador y el respaldo en la nube).
+        function cargarExcel(file) {
+            if (!file) return;
+            const esExcel = /\.(xlsx|xls|xlsm|csv)$/i.test(file.name || '') || /excel|csv|spreadsheet/i.test(file.type || '');
+            if (!esExcel) { appAlert('El archivo debe ser de Excel (.xlsx, .xls) o CSV.'); return; }
+            if (file.size > EXCEL_MAX) {
+                appAlert('El archivo es muy grande (' + (file.size / 1048576).toFixed(1) + ' MB).\nEl máximo es 1.5 MB para que quepa en el almacenamiento del navegador y en la nube.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                excel = {
+                    nombre: file.name || 'formula.xlsx',
+                    tipo: file.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    data: String(e.target.result || '')
+                };
+                pintaPrevExcel();
+            };
+            reader.onerror = function () { appAlert('No se pudo leer el archivo de Excel.'); };
+            reader.readAsDataURL(file);
+        }
+        function pintaPrevExcel() {
+            const prev = document.getElementById('prevExcel');
+            if (!prev) return;
+            if (!excel) { prev.innerHTML = ''; return; }
+            prev.innerHTML = '<div class="excel-prev"><i data-lucide="file-spreadsheet"></i><span>' + esc(excel.nombre) + '</span>'
+                + '<button type="button" class="excel-quitar" id="btnQuitarExcel">Quitar</button></div>';
+            const q = document.getElementById('btnQuitarExcel');
+            if (q) q.addEventListener('click', function () { excel = null; pintaPrevExcel(); });
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+        // Descarga el Excel guardado con una fórmula (base64 -> archivo).
+        function descargarExcel(ts) {
+            const f = FORMULAS.find(x => (x.ts || 0) === ts);
+            if (!f || !f.excelData) { appAlert('Esta fórmula no tiene archivo de Excel.'); return; }
+            try {
+                const b64 = String(f.excelData).split(',')[1] || '';
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const blob = new Blob([bytes], { type: f.excelTipo || 'application/octet-stream' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = f.excelNombre || 'formula.xlsx';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+            } catch (e) {
+                console.warn('descargarExcel', e);
+                appAlert('No se pudo preparar el archivo para descargar.');
+            }
+        }
+
         // ---- Formulario ----
         function abrirForm() {
-            foto1 = ''; foto2 = '';
+            foto1 = ''; foto2 = ''; excel = null;
             document.getElementById('fTexto').value = '';
             document.getElementById('fDesc').value = '';
             document.getElementById('prevFoto1').innerHTML = '';
             document.getElementById('prevFoto2').innerHTML = '';
+            pintaPrevExcel();
             document.getElementById('formFormula').style.display = '';
             document.getElementById('fTexto').focus();
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
@@ -312,7 +403,7 @@
         function cerrarForm() {
             const sucio = String(document.getElementById('fTexto').value || '').trim() !== ''
                 || String(document.getElementById('fDesc').value || '').trim() !== ''
-                || foto1 || foto2;
+                || foto1 || foto2 || excel;
             if (sucio) {
                 appConfirm('¿Descartar la fórmula que estás capturando?', function () {
                     document.getElementById('formFormula').style.display = 'none';
@@ -330,6 +421,11 @@
                 descripcion: desc,
                 foto1: foto1 || '',
                 foto2: foto2 || '',
+                // Tanda 73 — archivo de Excel guardado con la fórmula
+                // (nombre, tipo y contenido en base64; vacío si no se cargó).
+                excelNombre: excel ? excel.nombre : '',
+                excelTipo: excel ? excel.tipo : '',
+                excelData: excel ? excel.data : '',
                 creadoPor: (window.Sesion && Sesion.usuario()) || '',
                 creadoNombre: String((sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || '').trim(),
                 creadoFecha: fechaAhora(),
@@ -349,9 +445,10 @@
             // Cerrar y repintar
             document.getElementById('fTexto').value = '';
             document.getElementById('fDesc').value = '';
-            foto1 = ''; foto2 = '';
+            foto1 = ''; foto2 = ''; excel = null;
             document.getElementById('prevFoto1').innerHTML = '';
             document.getElementById('prevFoto2').innerHTML = '';
+            pintaPrevExcel();
             document.getElementById('formFormula').style.display = 'none';
             pintarLista();
             appAlert('Fórmula guardada correctamente.');
@@ -391,6 +488,11 @@
                         ? '<figure><img src="' + f.foto2 + '" alt="Captura 2 de la fórmula"><figcaption>Captura 2</figcaption></figure>'
                         : '<figure></figure>')
                     + '</div>'
+                    // Tanda 73 — botón para descargar el Excel cargado con la
+                    // fórmula (solo si trae archivo).
+                    + (f.excelData
+                        ? '<div class="formula-excel"><button type="button" class="btn-desc-excel" data-ts="' + (f.ts || 0) + '"><i data-lucide="file-spreadsheet"></i> Descargar Excel: ' + esc(f.excelNombre || 'archivo') + '</button></div>'
+                        : '')
                     + '</div>';
             });
             cont.innerHTML = html;
@@ -407,6 +509,12 @@
                         }
                         pintarLista();
                     });
+                });
+            });
+            // Tanda 73 — descargar el Excel guardado con la fórmula.
+            cont.querySelectorAll('.btn-desc-excel').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    descargarExcel(parseInt(b.dataset.ts, 10) || 0);
                 });
             });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
@@ -481,6 +589,12 @@
                     foto2 = b64;
                     document.getElementById('prevFoto2').innerHTML = '<img src="' + b64 + '" alt="Captura 2">';
                 });
+                e.target.value = '';
+            });
+            // Tanda 73 — carga del archivo de Excel (abajo de las capturas).
+            document.getElementById('btnExcel').addEventListener('click', function () { document.getElementById('fExcel').click(); });
+            document.getElementById('fExcel').addEventListener('change', function (e) {
+                cargarExcel(e.target.files && e.target.files[0]);
                 e.target.value = '';
             });
         });

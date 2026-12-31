@@ -10,22 +10,26 @@
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché se sube (v72) con los cambios de la tanda 72:
-     menú lateral (privilegio 2 sin Kardex/Anecdotario/Minuto 31/Guardias
-     festivas/Tiempo extra/Nivelaciones/Expediente electrónico/Base de
-     datos 08), sexta columna TURNO en usuarios.html (la xt la muestra en
-     automático al abrirla), botón "Plaza de nueva creación" en Add
-     trabajador / base de datos / xt, sección de solo consulta separada,
-     cuarto botón "Eliminar plaza", nuevos módulos "Datos eliminados"
-     (datos_eliminados.html) y "Fórmulas" (formulas.html), y botón flotante
-     "Editar trabajador" en las plantillas por categoría y por servicio.
+   - La versión del caché se sube (v73) con los cambios de la tanda 73:
+     SERVICIO 1 / SERVICIO 2 de Add trabajador con la lista completa del
+     código servicio.html (1 al 100, primera opción en blanco) que se
+     filtra al escribir; "Plaza de nueva creación" (Add trabajador) avisa
+     con los DATOS de la plaza si el número ya existe; Fórmulas baja al
+     FINAL del menú (después de Antigüedades), acepta un ARCHIVO DE EXCEL
+     por fórmula (descargable) y muestra las capturas EN GRANDE; columna
+     NOMBRE +80% / UNIDAD +20% / TURNO +20% en usuarios.html; en base de
+     datos y xt el botón "Plaza de nueva creación" crea la fila ARRIBA y
+     la vista se queda en la primera fila (ya no baja al último registro),
+     Editar y Eliminar toman el ancho de Anecdotario, los tres CRUD
+     quedan visibles para privilegio 2 y la XT recibe el botón ELIMINAR
+     (con registro en Datos eliminados).
      Así los equipos con el service worker viejo detectan el cambio, lo
      instalan y toman el código nuevo. sesion.js registra el SW en TODAS
      las páginas con updateViaCache:'none' y recarga la página una sola
      vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v72';
+const CACHE_NAME = 'enfermeria-cache-v73';
 const APP_SHELL = [
     './',
     './index.html',

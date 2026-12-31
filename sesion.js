@@ -41,11 +41,13 @@
 // Reglas del sistema:
 //   Privilegio 1: ve todo (Usuario, Datos y Administración); cambios en todo.
 //   Privilegio 2 (tanda 42 + tanda 72): ve Usuario (inicio, add trabajador,
-//   base de datos xt, plantilla de servicio y por categoría, datos eliminados
-//   y fórmulas) y puede usarlas; ve Datos en modo consulta (sin editar) y NO
+//   base de datos xt, plantilla de servicio y por categoría y datos
+//   eliminados) y puede usarlas; ve Datos en modo consulta (sin editar) y NO
 //   ve Administración. Desde la tanda 72 tampoco ve Kardex, Anecdotario,
 //   Minuto 31, Guardias festivas, Tiempo extra, Nivelaciones, Expediente
-//   electrónico ni Base de datos 08.
+//   electrónico ni Base de datos 08. Tanda 73: Fórmulas (módulo de la tanda
+//   72, también para privilegio 2) vive al FINAL del menú, en la sección
+//   Datos, después de Antigüedades.
 //   Si el usuario (privilegio 2) tiene unidad asignada, esa unidad se muestra
 //   automáticamente en kardex/anecdotario/base de datos/plantillas, sin cambio.
 (function () {
@@ -173,8 +175,9 @@
             return null;
         },
         // Menú según privilegio: privilegio 2 ve "Usuario" (inicio, add
-        // trabajador, base de datos xt, plantillas, datos eliminados y
-        // fórmulas) y "Datos" (en consulta); solo se oculta "Administración"
+        // trabajador, base de datos xt, plantillas y datos eliminados) y
+        // "Datos" (en consulta; Fórmulas, tanda 73, vive al final de esa
+        // sección); solo se oculta "Administración"
         // (base de datos, unidades, usuarios). Tanda 72: además, privilegio 2
         // NO ve Kardex, Anecdotario, Minuto 31, Guardias festivas, Tiempo
         // extra, Nivelaciones, Expediente electrónico ni Base de datos 08.

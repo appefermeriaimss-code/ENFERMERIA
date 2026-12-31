@@ -419,18 +419,21 @@
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
 
-                <!-- DESCARGAS POR FILA: Editar y Plaza de nueva creación a la
-                     izquierda (tanda 72: también se pueden crear plazas desde
-                     aquí, con el mismo nombre y función que el botón del código
-                     Add trabajador) y, a la derecha, los formatos. Tanda 63: un
-                     solo botón KARDEX (azul
-                     con letras blancas) que abre el menú "en blanco / con
-                     vacaciones + marca de velada", y un botón ANECDOTARIO
+                <!-- DESCARGAS POR FILA: Editar, Plaza de nueva creación y
+                     Eliminar a la izquierda (tanda 72: también se pueden crear
+                     plazas desde aquí, con el mismo nombre y función que el
+                     botón del código Add trabajador; tanda 73: Eliminar llega
+                     a la xt con la misma función que en la base de datos) y,
+                     a la derecha, los formatos. Tanda 63: un solo botón KARDEX
+                     (azul con letras blancas) que abre el menú "en blanco /
+                     con vacaciones + marca de velada", y un botón ANECDOTARIO
                      (blanco con contorno) que abre el menú "horizontal /
-                     vertical". Tanda 72: los dos botones CRUD, del MISMO tamaño. -->
+                     vertical". Tanda 73: Editar y Eliminar tienen el MISMO
+                     ancho que Anecdotario. -->
                 <div class="toolbar descargas-row" id="descargasRow">
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
                     <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Plaza de nueva creación</button>
+                    <button class="btn btn-primary btn-acc-tb btn-crud" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                     <!-- Leyenda + formatos pegados al lado derecho, a la altura
                          del filtro Tipo de plaza; los CRUD van a la izquierda. -->
                     <div class="descargas-derecha">
@@ -1246,7 +1249,7 @@
         // datos de la plaza (igual que el botón del código Add trabajador).
         let editingRowIdx = null;     // índice en DATA de la fila en edición (null = ninguna)
         let addingNew = false;        // true si la fila en edición es un registro nuevo (cancelar la quita)
-        let modoSeleccion = null;     // 'editar' | 'descarga' | null (modo selección de fila)
+        let modoSeleccion = null;     // 'editar' | 'eliminar' | 'descarga' | null (modo selección de fila)
         // Tanda 61: duplicado pendiente de decisión (Reemplazar / Traer datos).
         let pendienteReemplazo = null;
         // Columnas editables con lista desplegable (select) tomada del módulo correspondiente.
@@ -1494,6 +1497,9 @@
                 render();
                 const inp = document.querySelector('#db-tbody tr[data-idx="' + idx + '"] input.cell-input[data-field="plaza"]');
                 if (inp) inp.focus();
+            } else if (modoSeleccion === 'eliminar') {
+                // Tanda 73 — eliminar la fila elegida (igual que en la base).
+                eliminarTrabajadorIdx(idx);
             } else if (modoSeleccion === 'descarga') {
                 const tipo = descargaFilaTipo;
                 const velada = descargaFilaVelada;
@@ -1625,15 +1631,18 @@
             render();
         }
 
-        // ---- Tanda 72 — Plaza de nueva creación: añade una fila al final, la
+        // ---- Tanda 72 — Plaza de nueva creación: crea una fila nueva, la
         // muestra y la deja lista para capturar TODOS los datos de esa fila
         // (la plaza es un número; el tipo de plaza toma el número del código
         // tipo_de_plaza; nombre, categoría, categoría corta, descansos,
-        // horario y todos los demás campos). Los scrolls bajan hasta el final. ----
+        // horario y todos los demás campos). Tanda 73 — la fila nueva se
+        // crea en la PRIMERA posición y la tabla SE QUEDA en la primera fila
+        // (antes bajaba el scroll hasta el final): así el usuario ve que se
+        // acaba de crear la fila y captura sus datos ahí. ----
         function agregarTrabajador() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
             if (!exigirUnidad()) return;
-            // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
+            // Limpiar filtros para que la fila nueva se vea, en su posición real.
             const s = document.getElementById('searchInput'); if (s) s.value = '';
             const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
             const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
@@ -1643,19 +1652,68 @@
             const vacio = {};
             STORE_FIELDS.forEach(f => { vacio[f] = ''; });
             vacio.unidad = unidadElegida();   // la plaza nueva nace en la unidad del usuario
-            DATA.push(vacio);
-            editingRowIdx = DATA.length - 1;
+            // Tanda 73 — la fila nueva va ARRIBA (primera fila) y la vista se
+            // queda ahí: el usuario ve la fila recién creada y captura en ella.
+            DATA.unshift(vacio);
+            editingRowIdx = 0;
             addingNew = true;
             render();
-            // Llevar la tabla hasta el final para que se vea la fila agregada
-            // (la barra de scroll de arriba se sincroniza con la de la tabla).
             const scroll = document.querySelector('.table-scroll');
-            if (scroll) scroll.scrollTop = scroll.scrollHeight;
+            if (scroll) scroll.scrollTop = 0;
             const filas = document.querySelectorAll('#db-tbody tr');
-            if (filas.length) { const inp = filas[filas.length - 1].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
+            if (filas.length) { const inp = filas[0].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
         }
 
-        // (Tanda 42: sin Agregar ni Eliminar; el usuario solo EDITA filas.)
+        // ---- Tanda 73 — Eliminar (igual que en base_de_datos): pide
+        // seleccionar la fila, confirma y la quita de la base. La fila
+        // completa queda registrada en Datos eliminados (quién y cuándo). ----
+        function toggleEliminar() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!exigirUnidad()) return;
+            if (!DATA.length) { appAlert('No hay registros para eliminar.'); return; }
+            modoSeleccion = (modoSeleccion === 'eliminar') ? null : 'eliminar';
+            render();
+        }
+        function eliminarTrabajadorIdx(idx) {
+            if (idx == null || !DATA[idx]) return;
+            const r = DATA[idx];
+            const desc = String(r.nombre || r.matricula || r.plaza || ('registro #' + (idx + 1)));
+            appConfirm('¿Eliminar a "' + desc + '" de la base de datos?', () => {
+                // La fila eliminada se registra en Datos eliminados (quién la
+                // eliminó y cuándo; solo consulta, sin recuperación).
+                registrarEliminado(DATA[idx]);
+                DATA.splice(idx, 1);
+                saveLocal(); saveCloud();
+                modoSeleccion = null;
+                render();
+                const counter = document.getElementById('result-count');
+                if (counter) counter.innerHTML = '<b>Trabajador eliminado.</b> Quedan ' + DATA.length + ' registro(s). La fila quedó registrada en Datos eliminados.';
+            });
+        }
+        // Registro de datos eliminados: localStorage 'datosEliminados' +
+        // colección 'datosEliminados' de Firebase. Lo consulta
+        // datos_eliminados.html (solo vista, sin poder recuperar).
+        const ELIMINADOS_KEY = 'datosEliminados';
+        function registrarEliminado(r) {
+            try {
+                if (!r) return;
+                const lista = JSON.parse(localStorage.getItem(ELIMINADOS_KEY) || '[]') || [];
+                const d = new Date();
+                const p2 = n => (n < 10 ? '0' : '') + n;
+                const reg = {
+                    fila: Object.assign({}, r),
+                    eliminadoPor: (window.Sesion && Sesion.usuario()) || 'desconocido',
+                    eliminadoNombre: String((sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || '').trim(),
+                    eliminadoFecha: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()),
+                    eliminadoTs: d.getTime()
+                };
+                lista.push(reg);
+                localStorage.setItem(ELIMINADOS_KEY, JSON.stringify(lista));
+                try {
+                    db.collection('datosEliminados').add(reg).catch(function (e) { console.warn('No se pudo respaldar la eliminación en Firebase', e); });
+                } catch (e) {}
+            } catch (e) { console.warn('registrarEliminado', e); }
+        }
 
         // HTML del <datalist> de horarios (sugerencias de los valores ya en la BD).
         function horarioDatalistHTML() {
@@ -1828,7 +1886,15 @@
             return p[2] || '';
         }
         function ordenarPorCategoriaAntiguedad(lista) {
+            // Tanda 73 — la fila de la PLAZA DE NUEVA CREACIÓN (en captura)
+            // siempre queda en la PRIMERA fila de la tabla: el usuario ve que
+            // se acaba de crear una fila nueva y captura sus datos ahí, sin
+            // que la vista se baje hasta el último registro.
+            const idxNueva = (addingNew && editingRowIdx != null) ? editingRowIdx : -1;
             return (lista || []).slice().sort(function (x, y) {
+                const nx = (DATA.indexOf(x) === idxNueva) ? 1 : 0;
+                const ny = (DATA.indexOf(y) === idxNueva) ? 1 : 0;
+                if (nx !== ny) return nx > ny ? -1 : 1;
                 var cx = String(x.categoria || '').toUpperCase(), cy = String(y.categoria || '').toUpperCase();
                 if (cx !== cy) return cx < cy ? -1 : 1;
                 var ax = antTotalQnas(x), ay = antTotalQnas(y);
@@ -1947,6 +2013,7 @@
             if (tbl) {
                 const sel = !!modoSeleccion;   // editar / eliminar / descarga: filas clicables
                 tbl.classList.toggle('seleccionando', sel);
+                tbl.classList.toggle('seleccionando-eliminar', modoSeleccion === 'eliminar');
             }
             // Banner de acción según el estado (todos en tono rojo).
             if (editingRowIdx != null) {
@@ -1955,6 +2022,8 @@
                     : 'Edita las celdas del trabajador (solo matrícula, nombre, descansos, turno, fecha, antigüedad, vacaciones, datos personales y observaciones) y pulsa Guardar.', 'edicion');
             } else if (modoSeleccion === 'editar') {
                 mostrarBanner('Selecciona la fila que deseas editar.', 'select');
+            } else if (modoSeleccion === 'eliminar') {
+                mostrarBanner('Selecciona la fila que deseas eliminar.', 'select');
             } else if (modoSeleccion === 'descarga') {
                 mostrarBanner('Selecciona la fila del trabajador para generar: ' + nombreFormatoDescarga(descargaFilaTipo) + '.', 'select');
             } else {
@@ -1969,6 +2038,10 @@
                 el.disabled = esFija || enAccion;
             });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            // Tanda 73 — los anchos de los botones se recalculan al final de
+            // cada render: así, tras filtrar / editar / crear plazas, Editar
+            // y Eliminar siempre quedan del ancho de Anecdotario.
+            try { uniformizarBotonesToolbar(); } catch (e) {}
 
             // Contador: con una unidad seleccionada cuenta SOLO los
             // registros de ESA unidad (no la sumatoria total de la base).
@@ -2156,16 +2229,30 @@
                     const wTP = tp ? tp.offsetWidth : 0;                 // ancho final de "Tipo de plaza"
                     const crud = vis.filter(b => b.classList.contains('btn-crud'));
                     const formatos = vis.filter(b => !b.classList.contains('btn-crud'));
-                    // Kardex / Anecdotario: el ancho de Tipo de plaza (si existe el filtro).
-                    if (formatos.length && wTP > 0) formatos.forEach(b => b.style.minWidth = wTP + 'px');
+                    // Tanda 73 — ancho del botón ANECDOTARIO calculado de forma
+                    // determinista (mayor entre el filtro Tipo de plaza y su
+                    // ancho natural), sin depender de midas a medio reflujo:
+                    // así cualquier re-ejecución llega al MISMO resultado.
+                    const anec = vis.find(b => b.id === 'btnAnecdotarioFila');
+                    const wNatAnec = anec ? medir(anec) : 0;
+                    const wAnec = Math.max(wTP, wNatAnec, 0);
+                    // Kardex / Anecdotario: el ancho de Anecdotario (antes el de
+                    // Tipo de plaza).
+                    if (formatos.length && wAnec > 0) formatos.forEach(b => b.style.minWidth = wAnec + 'px');
                     else if (formatos.length && wNat > 0) formatos.forEach(b => b.style.minWidth = wNat + 'px');
-                    // Editar: también el ancho de Tipo de plaza (Tanda 64).
-                    // Tanda 72: TODOS los CRUD (Editar y Plaza de nueva
-                    // creación) tienen el MISMO tamaño: el mayor entre el
-                    // ancho de Tipo de plaza y el ancho natural de los CRUD.
+                    // Tanda 73 — EDITAR y ELIMINAR toman el MISMO ancho que el
+                    // botón ANECDOTARIO; Plaza de nueva creación conserva su
+                    // ancho natural (el texto es más largo) sin quedar más
+                    // angosto que Anecdotario.
                     const wNatCrud = crud.length ? Math.max.apply(null, crud.map(medir)) : 0;
-                    const wCrud = Math.max(wTP, wNatCrud);
-                    if (wCrud > 0) crud.forEach(b => b.style.minWidth = wCrud + 'px');
+                    crud.forEach(b => {
+                        if (b.id === 'btnAddTrab') {
+                            const w = Math.max(wAnec, wNatCrud);
+                            if (w > 0) b.style.minWidth = w + 'px';
+                        } else if (wAnec > 0) {
+                            b.style.minWidth = wAnec + 'px';
+                        }
+                    });
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
@@ -2495,6 +2582,9 @@
             // Tanda 72 — Plaza de nueva creación (mismo nombre y función que
             // el botón del código Add trabajador).
             document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
+            // Tanda 73 — Eliminar (igual que en base_de_datos; la fila queda
+            // registrada en Datos eliminados).
+            document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);
             // Click en fila: según el modo de selección activo (editar / eliminar).
             document.getElementById('db-tbody').addEventListener('click', (e) => {
                 if (!modoSeleccion) return;

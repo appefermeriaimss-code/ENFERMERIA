@@ -43,7 +43,10 @@
         .nav-item.active i { color: var(--primary-blue); }
 
         .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        .container { max-width: 760px; margin: 0 auto; padding-bottom: 100px; }
+        /* Tanda 73 — el contenedor se ensancha para que las columnas nuevas
+           (NOMBRE +80%, UNIDAD +20%, TURNO +20%) se vean sin scroll horizontal
+           en escritorio; en pantallas chicas la tabla se desliza como siempre. */
+        .container { max-width: 920px; margin: 0 auto; padding-bottom: 100px; }
         .page-header { margin-bottom: 30px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
         .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
         .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
@@ -52,8 +55,14 @@
         .section-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--primary-blue); margin: 0 0 20px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
 
         /* Tabla (mismo estilo que Turno) */
+        /* Tanda 73 — columnas más anchas: NOMBRE +80%, UNIDAD +20% y TURNO
+           +20%. La tabla completa también se ensancha ~20% (640 -> 768 px)
+           para que las tres columnas ganen espacio sin apretar al resto. */
         .table-responsive { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-color); background: white; }
-        .data-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+        .data-table { width: 100%; border-collapse: collapse; min-width: 768px; }
+        .data-table th:nth-child(3), .data-table td:nth-child(3) { min-width: 305px; }  /* NOMBRE +80% */
+        .data-table th:nth-child(5), .data-table td:nth-child(5) { min-width: 180px; }  /* UNIDAD +20% */
+        .data-table th:nth-child(6), .data-table td:nth-child(6) { min-width: 165px; }  /* TURNO +20% */
         .data-table th { background-color: var(--light-blue); color: var(--primary-blue); font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 12px 10px; text-align: center; border-bottom: 2px solid var(--border-color); }
         .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); text-align: center; }
         .data-table tbody tr:last-child td { border-bottom: none; }

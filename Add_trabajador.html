@@ -85,6 +85,22 @@
         .ac-head .ac-plaza { min-width: 36px; } .ac-head .ac-mat { min-width: 46px; } .ac-head .ac-nom { flex: 1; }
         .ac-empty { padding: 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
 
+        /* Tanda 73 — SERVICIO 1 / SERVICIO 2 con lista filtrable: trae TODOS
+           los servicios del código servicio.html (1 al 100, cada uno con su
+           número) y la primera opción en blanco; al escribir, la lista se va
+           haciendo más corta con lo que el usuario teclea. */
+        .srv-combo { position: relative; }
+        .srv-combo .form-input { padding-right: 34px; }
+        .srv-caret { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #94a3b8; pointer-events: none; }
+        .srv-panel { position: absolute; z-index: 10002; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.18); max-height: 264px; overflow-y: auto; min-width: 260px; font-size: 12.5px; }
+        .srv-row { display: flex; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: center; }
+        .srv-row:last-child { border-bottom: none; }
+        .srv-row:hover, .srv-row.active { background: var(--light-blue); }
+        .srv-row .srv-num { min-width: 32px; font-weight: 800; color: var(--primary-blue); text-align: right; flex: none; }
+        .srv-row .srv-nom { flex: 1; color: var(--text-main); word-break: break-word; }
+        .srv-row.srv-blanco .srv-nom { color: var(--text-muted); font-style: italic; }
+        .srv-empty { padding: 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
+
         /* Ficha del trabajador elegido */
         .ficha { background: white; border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
         .ficha-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
@@ -687,12 +703,146 @@
             return String(v == null ? '' : v);
         }
 
+        // ===== Tanda 73 — SERVICIO 1 / SERVICIO 2 con lista filtrable =====
+        // La lista desplegable trae TODOS los servicios del código
+        // servicio.html (los espacios del 1 al 100, cada uno con el número
+        // que tiene allá) y la PRIMERA OPCIÓN EN BLANCO. El usuario puede
+        // empezar a escribir el nombre del servicio (o su número) y la lista
+        // se va haciendo más corta con lo que teclea; al elegir, el campo
+        // queda con el nombre del servicio tal como se guarda en la base.
+        function serviciosCombo() {
+            const out = [];
+            const arr = (SERVICIOS && SERVICIOS.length) ? SERVICIOS : [];
+            for (let i = 0; i < 100 && i < arr.length; i++) {
+                const n = String(arr[i] == null ? '' : arr[i]).trim().toUpperCase();
+                if (n && n !== 'SIN ASIGNAR' && !out.some(o => o.nombre === n)) {
+                    out.push({ num: i + 1, nombre: n });
+                }
+            }
+            return out;
+        }
+        let srvPanel = null, srvRows = [], srvActive = -1, srvInput = null;
+        function srvEnsurePanel() {
+            if (srvPanel) return srvPanel;
+            srvPanel = document.createElement('div');
+            srvPanel.className = 'srv-panel';
+            srvPanel.style.display = 'none';
+            document.body.appendChild(srvPanel);
+            // Igual que el panel del buscador: mousedown prevenido para que
+            // el input no pierda el foco antes de que el clic elija la fila.
+            srvPanel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            srvPanel.addEventListener('click', function (e) {
+                const row = e.target.closest('.srv-row'); if (!row) return;
+                srvSelect(parseInt(row.dataset.i, 10));
+            });
+            document.addEventListener('click', function (e) {
+                if (!srvPanel || srvPanel.style.display === 'none') return;
+                if (srvInput && srvInput.contains(e.target)) return;
+                if (srvPanel.contains(e.target)) return;
+                srvHide();
+            });
+            return srvPanel;
+        }
+        function srvPosition(input) {
+            const r = input.getBoundingClientRect();
+            srvPanel.style.top = (r.bottom + window.scrollY + 4) + 'px';
+            let left = r.left + window.scrollX;
+            const pw = srvPanel.offsetWidth || 300;
+            if (left + pw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - pw);
+            srvPanel.style.left = left + 'px';
+        }
+        function srvRender(q) {
+            const todos = serviciosCombo();
+            const Q = String(q || '').trim().toUpperCase();
+            // Filtro: coincidencia en el NOMBRE o en el NÚMERO del servicio.
+            const matches = Q ? todos.filter(o => o.nombre.indexOf(Q) >= 0 || String(o.num).indexOf(Q) === 0) : todos.slice();
+            srvRows = [{ blanco: true }].concat(matches);
+            srvActive = -1;
+            let html = '<div class="srv-row srv-blanco" data-i="0"><span class="srv-num"></span><span class="srv-nom">(En blanco)</span></div>';
+            if (!matches.length && Q) {
+                html += '<div class="srv-empty">Sin servicios que coincidan con «' + esc(Q) + '»</div>';
+            } else {
+                html += matches.map(function (o, i) {
+                    return '<div class="srv-row" data-i="' + (i + 1) + '"><span class="srv-num">' + o.num + '</span><span class="srv-nom">' + esc(o.nombre) + '</span></div>';
+                }).join('');
+            }
+            srvPanel.innerHTML = html;
+        }
+        function srvShow(input) {
+            srvEnsurePanel();
+            srvInput = input;
+            srvRender(input.value);
+            srvPanel.style.display = 'block';   // visible antes de medirlo
+            srvPosition(input);
+        }
+        function srvHide() {
+            if (srvPanel) srvPanel.style.display = 'none';
+            srvInput = null; srvRows = []; srvActive = -1;
+        }
+        function srvMove(delta) {
+            if (!srvRows.length) return;
+            srvActive = (srvActive + delta + srvRows.length) % srvRows.length;
+            const rows = srvPanel.querySelectorAll('.srv-row');
+            rows.forEach(function (el, i) { el.classList.toggle('active', i === srvActive); });
+            if (rows[srvActive]) rows[srvActive].scrollIntoView({ block: 'nearest' });
+        }
+        function srvSelect(i) {
+            const o = srvRows[i];
+            if (!o || !srvInput) return;
+            srvInput.value = o.blanco ? '' : o.nombre;
+            // Avisa a la ficha que hubo cambios (marca la captura como sucia).
+            try { srvInput.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+            try { srvInput.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+            srvHide();
+        }
+        // Conecta el combo a todos los campos SERVICIO de una rejilla ya
+        // pintada (la ficha de editar y la plaza de nueva creación).
+        function wireServicioCombos(root) {
+            root.querySelectorAll('input.srv-input').forEach(function (inp) {
+                if (inp.dataset.srvLista) return;
+                inp.dataset.srvLista = '1';
+                inp.addEventListener('focus', function () { srvShow(inp); });
+                inp.addEventListener('click', function () { srvShow(inp); });
+                inp.addEventListener('input', function () {
+                    if (srvPanel && srvPanel.style.display !== 'none' && srvInput === inp) {
+                        srvRender(inp.value);
+                        srvPanel.style.display = 'block';
+                        srvPosition(inp);
+                    }
+                });
+                inp.addEventListener('keydown', function (e) {
+                    if (!srvPanel || srvPanel.style.display === 'none') return;
+                    if (e.key === 'ArrowDown') { e.preventDefault(); srvMove(1); }
+                    else if (e.key === 'ArrowUp') { e.preventDefault(); srvMove(-1); }
+                    else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (srvActive >= 0 && srvRows[srvActive]) srvSelect(srvActive);
+                        else srvHide();
+                    } else if (e.key === 'Escape') { srvHide(); }
+                });
+                inp.addEventListener('blur', function () {
+                    // Cierra el panel solo si el foco se fue de ESTE input y
+                    // no se abrió el de otro servicio.
+                    setTimeout(function () { if (srvInput === inp) srvHide(); }, 150);
+                });
+            });
+        }
+
         // ===== Tanda 72 — widgets compartidos (ficha de editar y plaza nueva) =====
         // Widget de un campo editable (lo usan la ficha de editar y la plaza de
         // nueva creación).
         function campoEditableHtml(f, r) {
             if (f === 'fecha_ingreso') {
                 return '<input type="date" class="form-input" data-f="fecha_ingreso" value="' + esc(fechaISO(r[f])) + '">';
+            }
+            // Tanda 73 — SERVICIO 1 / SERVICIO 2: combo con todos los servicios
+            // del código servicio.html (número + nombre, primera opción en
+            // blanco) que se filtra mientras el usuario escribe.
+            if (f === 'servicio1' || f === 'servicio2') {
+                return '<div class="srv-combo">'
+                    + '<input type="text" class="form-input srv-input" data-f="' + f + '" value="' + esc(normalizarCampo(f, r[f])) + '" placeholder="Escribe para filtrar el servicio…" autocomplete="off">'
+                    + '<span class="srv-caret"></span>'
+                    + '</div>';
             }
             if (NUM_DROP[f]) {
                 const cur = String(r[f] == null ? '' : r[f]).trim();
@@ -768,6 +918,8 @@
             // unidad) se ven APARTE en la sección de solo consulta.
             grid.innerHTML = gridEditableHtml(ORDEN, r);
             wireGridInputs(grid, function () { fichaSucia = true; });
+            // Tanda 73 — combos de SERVICIO 1 / SERVICIO 2 con filtro.
+            wireServicioCombos(grid);
         }
 
         // Tanda 72 — sección "Datos de la plaza (solo consulta)": separada de
@@ -1088,6 +1240,9 @@
             EDITABLES.forEach(function (f) { vacio[f] = ''; });
             document.getElementById('pnGridTrab').innerHTML = gridEditableHtml(EDITABLES, vacio);
             wireGridInputs(document.getElementById('pnGridTrab'), function () { pnSucia = true; });
+            // Tanda 73 — combos de SERVICIO 1 / SERVICIO 2 con filtro también
+            // en la plaza de nueva creación.
+            wireServicioCombos(document.getElementById('pnGridTrab'));
             // Plaza: solo números; todo cambio marca la tarjeta como sucia.
             const inpPlaza = document.getElementById('pn-plaza');
             inpPlaza.addEventListener('input', function () {
@@ -1155,10 +1310,30 @@
         function guardarPlazaNueva() {
             const plaza = String((document.getElementById('pn-plaza') || {}).value || '').replace(/[^0-9]/g, '');
             if (!plaza) { appAlert('Captura el NÚMERO DE PLAZA (solo números) para crear la plaza.'); return; }
-            // La plaza no puede repetirse en la base.
+            // Tanda 73 — la plaza no puede repetirse en la base: si ya existe,
+            // se avisa al usuario CON LOS DATOS DE ESA PLAZA (nombre,
+            // matrícula, categoría, unidad...) y se le pregunta si desea
+            // capturar OTRO número de plaza para la plaza de nueva creación.
             for (let i = 0; i < DATA.length; i++) {
                 if (String(DATA[i].plaza || '').trim() === plaza) {
-                    appAlert('Ya existe una plaza con el número ' + plaza + ' en la base de datos.');
+                    const o = DATA[i];
+                    const det = ['Plaza: ' + plaza];
+                    det.push('Nombre: ' + (String(o.nombre || '').trim() || '(plaza vacante)'));
+                    if (String(o.matricula || '').trim()) det.push('Matrícula: ' + o.matricula);
+                    if (String(o.categoria || '').trim()) det.push('Categoría: ' + o.categoria);
+                    if (cortaEfectiva(o)) det.push('Categoría corta: ' + cortaEfectiva(o));
+                    if (String(o.unidad || '').trim()) det.push('Unidad: ' + o.unidad);
+                    if (String(o.turno || '').trim()) det.push('Turno: ' + o.turno);
+                    if (String(o.horario || '').trim()) det.push('Horario: ' + o.horario);
+                    appModal('La plaza número ' + plaza + ' ya existe en la base de datos con estos datos:\n\n'
+                        + det.join('\n')
+                        + '\n\n¿Deseas capturar OTRO número de plaza para la plaza de nueva creación?', [
+                        { label: 'No, cancelar', cls: 'btn-no' },
+                        { label: 'Sí, capturar otro número', cls: 'btn-yes', onClick: function () {
+                            const inp = document.getElementById('pn-plaza');
+                            if (inp) { inp.value = ''; inp.focus(); }
+                        } }
+                    ], 'col');
                     return;
                 }
             }
