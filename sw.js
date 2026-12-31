@@ -10,19 +10,22 @@
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché se sube (v71) con los cambios de la tanda 71:
-     la marca de velada ⓥ del kárdex vuelve a subir un 5% (del 34.66% al
-     36.393% de la celda, con la V proporcional a 6.4px) y su gris se
-     aclara de #a6a6a6 a #b3b3b3 (versión aprobada por el usuario, los
-     “códigos buenos”). Sigue dibujada con borde CSS + texto (sin SVG) y
-     centrada con .velada-wrap: se ve igual en pantalla y en el PDF.
+   - La versión del caché se sube (v72) con los cambios de la tanda 72:
+     menú lateral (privilegio 2 sin Kardex/Anecdotario/Minuto 31/Guardias
+     festivas/Tiempo extra/Nivelaciones/Expediente electrónico/Base de
+     datos 08), sexta columna TURNO en usuarios.html (la xt la muestra en
+     automático al abrirla), botón "Plaza de nueva creación" en Add
+     trabajador / base de datos / xt, sección de solo consulta separada,
+     cuarto botón "Eliminar plaza", nuevos módulos "Datos eliminados"
+     (datos_eliminados.html) y "Fórmulas" (formulas.html), y botón flotante
+     "Editar trabajador" en las plantillas por categoría y por servicio.
      Así los equipos con el service worker viejo detectan el cambio, lo
      instalan y toman el código nuevo. sesion.js registra el SW en TODAS
      las páginas con updateViaCache:'none' y recarga la página una sola
      vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v71';
+const CACHE_NAME = 'enfermeria-cache-v72';
 const APP_SHELL = [
     './',
     './index.html',
@@ -35,6 +38,8 @@ const APP_SHELL = [
     './nivelaciones.html',
     './expediente_electronico.html',
     './base_datos_08.html',
+    './datos_eliminados.html',
+    './formulas.html',
     './base_de_datos.html',
     './base_de_datos_xt.html',
     './kardex.html',

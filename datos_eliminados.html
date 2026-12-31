@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Datos eliminados | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981;
+        }
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: 1500px; margin: 0 auto; padding-bottom: 100px; }
+        .page-header { margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .page-header h1 { font-size: 22px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .page-header h1 i, .page-header h1 svg { width: 24px; height: 24px; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 13.5px; line-height: 1.5; }
+
+        .aviso-solo-consulta { display: flex; align-items: center; gap: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-weight: 600; font-size: 13px; padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; }
+        .aviso-solo-consulta i, .aviso-solo-consulta svg { width: 17px; height: 17px; flex: none; }
+
+        .form-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 25px; }
+        .section-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--primary-blue); margin: 0 0 14px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
+        .section-title i, .section-title svg { width: 18px; height: 18px; }
+
+        .table-responsive { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-color); background: white; }
+        .data-table { width: 100%; border-collapse: collapse; min-width: 3200px; }
+        .data-table th { background-color: #fdf2f2; color: #7f1d1d; font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 10px 8px; text-align: center; border-bottom: 2px solid #fecaca; white-space: nowrap; }
+        .data-table td { padding: 8px 8px; border-bottom: 1px solid var(--border-color); font-size: 12.5px; color: var(--text-main); text-align: center; white-space: nowrap; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table tbody tr:hover { background: #fafafa; }
+        .data-table .row-num { font-weight: 800; color: var(--primary-blue); width: 44px; }
+        .data-table .t-elim { background: #fdf2f2; color: #7f1d1d; font-weight: 800; }
+        .data-table .t-fecha { background: #fdf2f2; color: #7f1d1d; font-weight: 700; white-space: nowrap; }
+
+        .empty-note { text-align: center; color: var(--text-muted); font-size: 14px; padding: 26px 10px; }
+
+        .count-line { font-size: 13px; color: var(--text-muted); font-weight: 600; margin: 0 0 12px 0; }
+        .count-line b { color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">DATOS ELIMINADOS</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <h1><i data-lucide="trash-2"></i> Datos eliminados</h1>
+                    <p>Registro de las plazas que fueron eliminadas de la base de datos: se muestra la fila completa tal como fue creada en su momento, quién la eliminó y en qué fecha. <b>Solo es de consulta:</b> los datos ya no se pueden recuperar ni eliminar de este registro.</p>
+                </div>
+
+                <div class="aviso-solo-consulta">
+                    <i data-lucide="eye"></i>
+                    <span>Sección de solo consulta: las plazas eliminadas no se pueden recuperar ni borrar de este registro.</span>
+                </div>
+
+                <div class="form-card">
+                    <h3 class="section-title"><i data-lucide="database-backup"></i> Plazas eliminadas</h3>
+                    <p class="count-line" id="elim-count">Sin registros eliminados todavía.</p>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>N°</th>
+                                    <th class="t-elim">ELIMINADA POR</th>
+                                    <th class="t-fecha">FECHA DE ELIMINACIÓN</th>
+                                    <th>PLAZA</th>
+                                    <th>TIPO DE PLAZA</th>
+                                    <th>MATRÍCULA</th>
+                                    <th style="min-width:220px;">NOMBRE</th>
+                                    <th style="min-width:220px;">CATEGORÍA</th>
+                                    <th>CATEGORÍA CORTA</th>
+                                    <th>DESCANSOS</th>
+                                    <th>HORARIO</th>
+                                    <th>TURNO</th>
+                                    <th>FECHA DE INGRESO</th>
+                                    <th>AÑOS</th>
+                                    <th>QNAS.</th>
+                                    <th>DÍAS</th>
+                                    <th>R1</th><th>M1</th><th>R2</th><th>M2</th><th>R3</th><th>M3</th><th>R4</th><th>M4</th>
+                                    <th>CURP</th>
+                                    <th>RFC</th>
+                                    <th>N° SEGURIDAD SOCIAL</th>
+                                    <th>SERVICIO 1</th>
+                                    <th>SERVICIO 2</th>
+                                    <th>TIPO DE CONTRATACIÓN</th>
+                                    <th>UNIDAD</th>
+                                    <th>MATRÍCULA DEL TITULAR</th>
+                                    <th style="min-width:200px;">NOMBRE DEL TITULAR</th>
+                                    <th style="min-width:220px;">OBSERVACIONES</th>
+                                </tr>
+                            </thead>
+                            <tbody id="elim-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div id="elim-empty" class="empty-note">Cuando se elimine una plaza (desde la Base de Datos o desde Add trabajador), su fila completa aparecerá aquí con el usuario que la eliminó y la fecha.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Configuración de Firebase (mismo proyecto que el resto de la app)
+        const firebaseConfig = {
+          apiKey: "AIzaSyDAZHnxHZfN4XnZqwFtbsxXry3Oj71A7NU",
+          authDomain: "enfermeria-8c5cb.firebaseapp.com",
+          projectId: "enfermeria-8c5cb",
+          storageBucket: "enfermeria-8c5cb.firebasestorage.app",
+          messagingSenderId: "225030086000",
+          appId: "1:225030086000:web:9ef3a5167dec1b5bba03b5",
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Trabajador';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
+
+        // ============================================================
+        //  Tanda 72 — DATOS ELIMINADOS
+        //  Registro de las plazas eliminadas de la base de datos: la fila
+        //  completa + el usuario que la eliminó + la fecha. Solo consulta
+        //  (sin recuperar, sin eliminar del registro). Se guarda en
+        //  localStorage 'datosEliminados' y en la colección
+        //  'datosEliminados' de Firebase; aquí se muestran ambas fuentes
+        //  fusionadas (sin duplicados), de la más reciente a la más antigua.
+        // ============================================================
+        const ELIMINADOS_KEY = 'datosEliminados';
+        const FIELDS = [
+            'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
+            'antig_anios','antig_quincenas','antig_dias',
+            'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
+            'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','unidad','matricula_titular','nombre_titular','observaciones'
+        ];
+
+        let REGISTROS = [];
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+        function cargarLocal() {
+            try { return (JSON.parse(localStorage.getItem(ELIMINADOS_KEY) || '[]') || []); } catch (e) { return []; }
+        }
+        // Llave única de un registro (evita duplicados local/nube).
+        function llaveReg(r) {
+            return String(r.eliminadoTs || '') + '|' + String(r.fila && r.fila.plaza || '') + '|' + String(r.eliminadoPor || '');
+        }
+        function fusionar(listas) {
+            const vistas = {};
+            const out = [];
+            listas.forEach(function (lista) {
+                (lista || []).forEach(function (r) {
+                    if (!r || !r.fila) return;
+                    const k = llaveReg(r);
+                    if (vistas[k]) return;
+                    vistas[k] = true;
+                    out.push(r);
+                });
+            });
+            out.sort(function (a, b) { return (b.eliminadoTs || 0) - (a.eliminadoTs || 0); });
+            return out;
+        }
+        function quienElimino(r) {
+            const nombre = String(r.eliminadoNombre || '').trim();
+            const usuario = String(r.eliminadoPor || '').trim();
+            if (nombre && usuario && nombre.toUpperCase() !== usuario.toUpperCase()) return nombre + ' (' + usuario + ')';
+            return nombre || usuario || '—';
+        }
+        function buildTable() {
+            const tbody = document.getElementById('elim-tbody');
+            const vacio = document.getElementById('elim-empty');
+            const count = document.getElementById('elim-count');
+            if (!REGISTROS.length) {
+                tbody.innerHTML = '';
+                vacio.style.display = '';
+                count.textContent = 'Sin registros eliminados todavía.';
+                return;
+            }
+            vacio.style.display = 'none';
+            count.innerHTML = '<b>' + REGISTROS.length + '</b> plaza(s) eliminada(s) registrada(s).';
+            let html = '';
+            REGISTROS.forEach(function (r, i) {
+                const f = r.fila || {};
+                html += '<tr>'
+                    + '<td class="row-num">' + (i + 1) + '</td>'
+                    + '<td class="t-elim">' + esc(quienElimino(r)) + '</td>'
+                    + '<td class="t-fecha">' + esc(r.eliminadoFecha || '') + '</td>';
+                FIELDS.forEach(function (k) { html += '<td>' + esc(f[k]) + '</td>'; });
+                html += '</tr>';
+            });
+            tbody.innerHTML = html;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('menu.html').then(res => res.text()).then(html => {
+                document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
+                lucide.createIcons();
+                const link = document.getElementById('link-datos-eliminados');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Local primero; luego se fusiona lo que haya en la nube.
+            REGISTROS = fusionar([cargarLocal()]);
+            buildTable();
+
+            db.collection('datosEliminados').get().then(snap => {
+                const nube = [];
+                snap.forEach(function (doc) {
+                    const d = doc.data() || {};
+                    nube.push({
+                        fila: d.fila || {},
+                        eliminadoPor: d.eliminadoPor || '',
+                        eliminadoNombre: d.eliminadoNombre || '',
+                        eliminadoFecha: d.eliminadoFecha || '',
+                        eliminadoTs: d.eliminadoTs || 0
+                    });
+                });
+                REGISTROS = fusionar([cargarLocal(), nube]);
+                // Respaldo local de lo que vino de la nube (offline).
+                try { localStorage.setItem(ELIMINADOS_KEY, JSON.stringify(REGISTROS)); } catch (e) {}
+                buildTable();
+            }).catch(error => {
+                console.error('Error al cargar los datos eliminados de Firebase: ', error);
+            });
+        });
+    </script>
+</body>
+</html>

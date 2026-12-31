@@ -115,6 +115,20 @@
         .btn:hover { filter: brightness(1.08); }
         .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 
+        /* Tanda 72 — botón "Plaza de nueva creación" bajo la barra de búsqueda */
+        .btn-plaza-nueva { margin-top: 12px; width: 100%; height: 44px; background: var(--primary-blue); color: #fff; border: none; border-radius: 10px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: filter 0.15s; }
+        .btn-plaza-nueva:hover { filter: brightness(1.08); }
+        .btn-plaza-nueva i, .btn-plaza-nueva svg { width: 16px; height: 16px; }
+        /* Subtítulos dentro de la tarjeta de plaza nueva */
+        .pn-sub { margin: 18px 0 4px; font-size: 12px; font-weight: 800; color: var(--primary-blue); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--bg-color); padding-bottom: 6px; }
+        /* Tanda 72 — sección SEPARADA de datos que solo son de consulta
+           (plaza, código de plaza, categoría, categoría corta y horario):
+           fondo suave y borde punteado para distinguirla de la edición. */
+        .consulta { background: #f8faff; border: 1.5px dashed #b6c4e0; border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+        .consulta h2 { font-size: 15px; font-weight: 800; color: var(--primary-blue); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .consulta h2 i, .consulta h2 svg { width: 17px; height: 17px; }
+        .consulta .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+
         /* Descarga de formatos */
         .descargas { background: white; border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
         .descargas h2 { font-size: 15px; font-weight: 800; color: var(--primary-blue); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
@@ -153,9 +167,50 @@
         /* Tanda 47 — celular: los 4 botones de descarga del mismo ancho
            (rejilla de 2 columnas: kardex en blanco / con vacaciones arriba,
            anecdotario horizontal / vertical abajo). */
+        /* Tanda 72 — celular: AÑOS/QNAS./DÍAS en un solo renglón (3 por fila),
+           R1+M1, R2+M2, R3+M3 y R4+M4 cada pareja en un renglón (2 por fila) y
+           los botones Guardar / Cancelar / Borrar datos / Eliminar plaza del
+           MISMO tamaño, blancos y dividiendo la pantalla a la mitad (2x2). */
         @media (max-width: 640px) {
             .desc-row { display: grid; grid-template-columns: 1fr 1fr; }
             .btn-desc { width: 100%; justify-content: center; }
+            /* Tanda 72 — rejilla de la ficha / plaza nueva en el celular:
+               flex con orden por campo para juntar en un renglón AÑOS +
+               QNAS. + DÍAS (tres por fila) y las parejas R1+M1, R2+M2,
+               R3+M3 y R4+M4 (dos por fila), respetando el orden del
+               cuestionario en el resto de los campos. */
+            .form-grid { display: flex; flex-wrap: wrap; gap: 12px 10px; }
+            .form-grid .form-group { width: 100%; box-sizing: border-box; min-width: 0; }
+            .form-grid .form-group.full { width: 100%; }
+            .form-grid .form-group.gf-matricula { order: 1; }
+            .form-grid .form-group.gf-nombre { order: 2; }
+            .form-grid .form-group.gf-descansos { order: 3; }
+            .form-grid .form-group.gf-turno { order: 4; }
+            .form-grid .form-group.gf-fecha_ingreso { order: 5; }
+            .form-grid .form-group.gf-antig_anios { order: 10; width: calc(33.333% - 7px); }
+            .form-grid .form-group.gf-antig_quincenas { order: 11; width: calc(33.333% - 7px); }
+            .form-grid .form-group.gf-antig_dias { order: 12; width: calc(33.333% - 7px); }
+            .form-grid .form-group.gf-vac_r1 { order: 20; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_m1 { order: 21; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_r2 { order: 22; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_m2 { order: 23; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_r3 { order: 24; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_m3 { order: 25; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_r4 { order: 26; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-vac_m4 { order: 27; width: calc(50% - 5px); }
+            .form-grid .form-group.gf-curp { order: 30; }
+            .form-grid .form-group.gf-rfc { order: 31; }
+            .form-grid .form-group.gf-nss { order: 32; }
+            .form-grid .form-group.gf-servicio1 { order: 33; }
+            .form-grid .form-group.gf-servicio2 { order: 34; }
+            .form-grid .form-group.gf-tipo_contratacion { order: 35; }
+            .form-grid .form-group.gf-matricula_titular { order: 36; }
+            .form-grid .form-group.gf-nombre_titular { order: 37; }
+            .form-grid .form-group.gf-observaciones { order: 38; }
+            .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+            .acciones .btn { width: 100%; min-width: 0; height: 46px; justify-content: center; background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+            .acciones .btn.btn-primary { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+            .acciones .btn.btn-danger-outline { background: #fff; color: var(--danger); border: 1px solid #f3c7c7; }
         }
     </style>
 </head>
@@ -191,6 +246,47 @@
                         <i data-lucide="search"></i>
                         <input type="text" id="buscaInput" class="search-input" placeholder="Plaza, matrícula o nombre…" autocomplete="off">
                     </div>
+                    <!-- Tanda 72 — Plaza de nueva creación (abajo de la barra de búsqueda) -->
+                    <button type="button" class="btn-plaza-nueva" id="btnPlazaNueva"><i data-lucide="user-plus"></i> Plaza de nueva creación</button>
+                </div>
+
+                <!-- Tanda 72 — PLAZA DE NUEVA CREACIÓN -->
+                <div class="ficha" id="plazaNueva" style="display:none;">
+                    <div class="ficha-head">
+                        <div>
+                            <div class="ficha-title"><i data-lucide="user-plus"></i> Plaza de nueva creación</div>
+                            <p class="hint">Captura los datos de la plaza nueva: número, tipo, categoría, categoría corta y horario; la <b>unidad</b> queda fija según el usuario que inició sesión. Abajo vienen los mismos datos de la ficha de editar.</p>
+                        </div>
+                    </div>
+                    <div class="pn-sub">Datos de la plaza</div>
+                    <div class="form-grid" id="pnGridPlaza"></div>
+                    <div class="pn-sub">Datos del trabajador</div>
+                    <div class="form-grid" id="pnGridTrab"></div>
+                    <div class="acciones" id="pnAcciones">
+                        <button class="btn btn-primary" id="btnPnGuardar"><i data-lucide="save"></i> Guardar</button>
+                        <button class="btn btn-outline" id="btnPnCancelar"><i data-lucide="x"></i> Cancelar</button>
+                        <!-- Tanda 72 — tras guardar, la plaza ya está en la base:
+                             solo queda cerrar la tarjeta. -->
+                        <button class="btn btn-outline" id="btnPnCerrar" style="display:none;"><i data-lucide="x"></i> Cerrar</button>
+                    </div>
+                    <!-- Sección de descarga de formatos (activa al guardar la plaza) -->
+                    <div class="descargas pn-descargas" id="pnDescargas" style="margin-top:16px;">
+                        <h2><i data-lucide="download"></i> Descargar formatos</h2>
+                        <p class="hint">Se generan con los datos de la plaza que acabas de guardar.</p>
+                        <div class="desc-row">
+                            <button class="btn-desc bd-blue" id="btnPnKardexBlanco" disabled><i data-lucide="file"></i> Kardex en blanco</button>
+                            <button class="btn-desc bd-white" id="btnPnKardexVac" disabled><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
+                            <button class="btn-desc bd-blue" id="btnPnAnecH" disabled><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
+                            <button class="btn-desc bd-white" id="btnPnAnecV" disabled><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tanda 72 — DATOS DE LA PLAZA (solo consulta, separados de la edición) -->
+                <div class="consulta" id="consulta" style="display:none;">
+                    <h2><i data-lucide="database"></i> Datos de la plaza (solo consulta)</h2>
+                    <p class="hint">Estos datos vienen de la base de datos y aquí solo se consultan: no se editan en esta sección.</p>
+                    <div class="form-grid" id="consultaGrid"></div>
                 </div>
 
                 <!-- FICHA en edición -->
@@ -198,7 +294,7 @@
                     <div class="ficha-head">
                         <div>
                             <div class="ficha-title"><i data-lucide="user-pen"></i> Editar trabajador</div>
-                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba; con <b>Borrar datos</b> se dejan en blanco los campos editables (la fila se conserva con su plaza y unidad).</p>
+                            <p class="hint">Haz los cambios y pulsa <b>Guardar</b>; con <b>Cancelar</b> la ficha vuelve a como estaba; con <b>Borrar datos</b> se dejan en blanco los campos editables (la fila se conserva con su plaza y unidad); con <b>Eliminar plaza</b> se elimina de la base de datos la fila completa de esta plaza (queda registrada en Datos eliminados).</p>
                         </div>
                     </div>
                     <div class="form-grid" id="formGrid"></div>
@@ -206,6 +302,7 @@
                         <button class="btn btn-primary" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
                         <button class="btn btn-outline" id="btnCancelar"><i data-lucide="x"></i> Cancelar</button>
                         <button class="btn btn-danger-outline" id="btnBorrarDatos"><i data-lucide="trash-2"></i> Borrar datos</button>
+                        <button class="btn btn-danger-outline" id="btnEliminarPlaza"><i data-lucide="user-minus"></i> Eliminar plaza</button>
                     </div>
                 </div>
 
@@ -314,10 +411,22 @@
             'vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4',
             'curp','rfc','nss','servicio1','servicio2','tipo_contratacion','matricula_titular','nombre_titular','observaciones'];
         // Contexto del trabajador (no editable aquí): plaza, tipo de plaza,
-        // categoría, categoría corta, horario y unidad.
+        // categoría, categoría corta, horario y unidad. Tanda 72: ya NO va en
+        // la ficha de editar; se muestra APARTE en la sección "Datos de la
+        // plaza (solo consulta)" para que el usuario vea con claridad que
+        // esos datos son de consulta.
         const CONTEXTO = ['plaza','tipo_plaza','categoria','categoria_corta','horario','unidad'];
-        // Orden del cuestionario: primero lo editable, al final el contexto.
-        const ORDEN = EDITABLES.concat(CONTEXTO);
+        // Orden del cuestionario (tanda 72): solo los campos editables.
+        const ORDEN = EDITABLES.slice();
+        // Campos de la sección de solo consulta (tanda 72), con sus etiquetas.
+        const CONSULTA_CAMPOS = [
+            { f: 'plaza', lbl: 'PLAZA' },
+            { f: 'tipo_plaza', lbl: 'CÓDIGO DE PLAZA' },
+            { f: 'categoria', lbl: 'CATEGORÍA' },
+            { f: 'categoria_corta', lbl: 'CATEGORÍA CORTA' },
+            { f: 'horario', lbl: 'HORARIO' },
+            { f: 'unidad', lbl: 'UNIDAD' }
+        ];
 
         // Catálogos para las listas (los llena la sincronización con Firebase).
         const CORTAS_KEY = 'categoriasCortas';
@@ -578,55 +687,63 @@
             return String(v == null ? '' : v);
         }
 
-        function pintarFicha(r) {
-            const grid = document.getElementById('formGrid');
+        // ===== Tanda 72 — widgets compartidos (ficha de editar y plaza nueva) =====
+        // Widget de un campo editable (lo usan la ficha de editar y la plaza de
+        // nueva creación).
+        function campoEditableHtml(f, r) {
+            if (f === 'fecha_ingreso') {
+                return '<input type="date" class="form-input" data-f="fecha_ingreso" value="' + esc(fechaISO(r[f])) + '">';
+            }
+            if (NUM_DROP[f]) {
+                const cur = String(r[f] == null ? '' : r[f]).trim();
+                const opts = NUM_DROP[f].slice();
+                if (cur !== '' && !opts.some(o => o === cur)) opts.push(cur);
+                return '<select class="form-select" data-f="' + f + '">' + opts.map(function (o) {
+                    const sel = (String(o) === cur) ? ' selected' : '';
+                    return '<option value="' + esc(o) + '"' + sel + '>' + (o === '' ? '(En blanco)' : esc(o)) + '</option>';
+                }).join('') + '</select>';
+            }
+            if (CATALOGO_DROP[f]) {
+                const cur = String(r[f] == null ? '' : r[f]).trim();
+                const opts = [''].concat(CATALOGO_DROP[f]());
+                let oh = '';
+                let curIn = false;
+                opts.forEach(function (o) {
+                    const sel = (String(o) === cur); if (sel) curIn = true;
+                    oh += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + (o === '' ? '(En blanco)' : esc(o)) + '</option>';
+                });
+                if (!curIn && cur !== '') oh += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
+                return '<select class="form-select" data-f="' + f + '">' + oh + '</select>';
+            }
+            return '<input type="text" class="form-input" data-f="' + f + '" value="' + esc(normalizarCampo(f, r[f])) + '"' + (f === 'observaciones' ? ' style="height:74px;"' : '') + '>';
+        }
+        // Clase de rejilla para el CELULAR (tanda 72): AÑOS/QNAS./DÍAS en un
+        // solo renglón (g-3) y R1+M1, R2+M2, R3+M3, R4+M4 en parejas (g-2).
+        function claseMovil(f) {
+            if (f === 'antig_anios' || f === 'antig_quincenas' || f === 'antig_dias') return ' g-3';
+            if (f === 'vac_r1' || f === 'vac_m1' || f === 'vac_r2' || f === 'vac_m2' ||
+                f === 'vac_r3' || f === 'vac_m3' || f === 'vac_r4' || f === 'vac_m4') return ' g-2';
+            return '';
+        }
+        // HTML completo de la rejilla de campos editables. Tanda 72: cada
+        // campo lleva su clase gf-<campo> para que, en el CELULAR, el CSS
+        // pueda acomodar AÑOS/QNAS./DÍAS en un renglón y las parejas
+        // R1+M1, R2+M2, R3+M3, R4+M4 cada una en su renglón (flex + order).
+        function gridEditableHtml(campos, r) {
             let html = '';
-            ORDEN.forEach(function (f) {
-                const editable = EDITABLES.indexOf(f) >= 0;
+            campos.forEach(function (f) {
                 const lbl = ETIQUETAS[f] || f;
-                // FECHA DE INGRESO: calendario; AÑOS/QNAS/DÍAS/R/M: listas;
-                // descansos/turno/servicios/contratación: catálogo; el resto
-                // (y el contexto de solo lectura): texto.
-                let val = (f === 'fecha_ingreso') ? fechaISO(r[f])
-                    : (f === 'tipo_plaza') ? tipoPlazaCombo(tipoPlazaSoloCodigo(r[f]))
-                    : (f === 'categoria_corta') ? cortaEfectiva(r)
-                    : normalizarCampo(f, r[f]);
-                let campo = '';
-                if (!editable) {
-                    campo = '<input type="text" class="form-input noedit" data-f="' + f + '" disabled value="' + esc(val) + '">';
-                } else if (f === 'fecha_ingreso') {
-                    campo = '<input type="date" class="form-input" data-f="fecha_ingreso" value="' + esc(val) + '">';
-                } else if (NUM_DROP[f]) {
-                    const cur = String(r[f] == null ? '' : r[f]).trim();
-                    const opts = NUM_DROP[f].slice();
-                    if (cur !== '' && !opts.some(o => o === cur)) opts.push(cur);
-                    campo = '<select class="form-select" data-f="' + f + '">' + opts.map(function (o) {
-                        const sel = (String(o) === cur) ? ' selected' : '';
-                        return '<option value="' + esc(o) + '"' + sel + '>' + (o === '' ? '(En blanco)' : esc(o)) + '</option>';
-                    }).join('') + '</select>';
-                } else if (CATALOGO_DROP[f]) {
-                    const cur = String(r[f] == null ? '' : r[f]).trim();
-                    const opts = [''].concat(CATALOGO_DROP[f]());
-                    let oh = '';
-                    let curIn = false;
-                    opts.forEach(function (o) {
-                        const sel = (String(o) === cur); if (sel) curIn = true;
-                        oh += '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + (o === '' ? '(En blanco)' : esc(o)) + '</option>';
-                    });
-                    if (!curIn && cur !== '') oh += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
-                    campo = '<select class="form-select" data-f="' + f + '">' + oh + '</select>';
-                } else {
-                    campo = '<input type="text" class="form-input" data-f="' + f + '" value="' + esc(val) + '"' + (f === 'observaciones' ? ' style="height:74px;"' : '') + '>';
-                }
                 const esObs = (f === 'observaciones');
-                html += '<div class="form-group' + (esObs ? ' full' : '') + '">'
-                    + '<label class="form-label">' + esc(lbl) + (editable ? '' : ' (solo consulta)') + '</label>'
-                    + campo + '</div>';
+                html += '<div class="form-group gf-' + f + (esObs ? ' full' : '') + claseMovil(f) + '">'
+                    + '<label class="form-label">' + esc(lbl) + '</label>'
+                    + campoEditableHtml(f, r) + '</div>';
             });
-            grid.innerHTML = html;
-            // Tanda 53: matrícula solo números y textos en MAYÚSCULAS al
-            // teclear (también al pegar). El select de fecha/listas no se
-            // toca (change normal).
+            return html;
+        }
+        // Conecta los listeners de captura (Tanda 53: matrícula solo números
+        // y textos en MAYÚSCULAS al teclear, también al pegar) a una rejilla
+        // ya pintada.
+        function wireGridInputs(grid, onDirty) {
             grid.querySelectorAll('[data-f]').forEach(function (el) {
                 const f = el.dataset.f;
                 el.addEventListener('input', function () {
@@ -638,10 +755,35 @@
                             try { el.setSelectionRange(Math.max(0, pos), Math.max(0, pos)); } catch (e) {}
                         }
                     }
-                    fichaSucia = true;
+                    onDirty();
                 });
-                el.addEventListener('change', function () { fichaSucia = true; });
+                el.addEventListener('change', function () { onDirty(); });
             });
+        }
+
+        function pintarFicha(r) {
+            const grid = document.getElementById('formGrid');
+            // Tanda 72: la ficha solo trae los campos EDITABLES; los datos de
+            // la plaza (plaza, código, categoría, categoría corta, horario y
+            // unidad) se ven APARTE en la sección de solo consulta.
+            grid.innerHTML = gridEditableHtml(ORDEN, r);
+            wireGridInputs(grid, function () { fichaSucia = true; });
+        }
+
+        // Tanda 72 — sección "Datos de la plaza (solo consulta)": separada de
+        // la edición para que el usuario vea con claridad que solo se consulta.
+        function pintarConsulta(r) {
+            const grid = document.getElementById('consultaGrid');
+            let html = '';
+            CONSULTA_CAMPOS.forEach(function (c) {
+                let val;
+                if (c.f === 'tipo_plaza') val = tipoPlazaCombo(tipoPlazaSoloCodigo(r.tipo_plaza));
+                else if (c.f === 'categoria_corta') val = cortaEfectiva(r);
+                else val = normalizarCampo(c.f, r[c.f]);
+                html += '<div class="form-group"><label class="form-label">' + esc(c.lbl) + '</label>'
+                    + '<input type="text" class="form-input noedit" disabled value="' + esc(val) + '"></div>';
+            });
+            grid.innerHTML = html;
         }
 
         function elegirTrabajador(idx) {
@@ -652,12 +794,20 @@
                 });
                 return;
             }
+            // Tanda 72 — si la plaza de nueva creación está abierta con datos
+            // sin guardar, se pide terminarla primero; si está limpia, se cierra.
+            if (pnAbierta) {
+                if (pnSucia) { appAlert('Guarda o cancela la plaza de nueva creación antes de elegir a otro trabajador.'); return; }
+                cerrarPlazaNueva(true);
+            }
             fichaIdx = idx;
             const r = DATA[idx];
             document.getElementById('buscaInput').value = '';
             document.getElementById('ficha').style.display = '';
+            document.getElementById('consulta').style.display = '';
             document.getElementById('descargas').style.display = '';
             pintarFicha(r);
+            pintarConsulta(r);
             actualizarContador();
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -668,13 +818,19 @@
                 appConfirm('¿Descartar los cambios de la ficha?', function () {
                     fichaSucia = false;
                     pintarFicha(DATA[fichaIdx]);
+                    pintarConsulta(DATA[fichaIdx]);
                 });
                 return;
             }
+            cerrarFichaSilencioso();
+            actualizarContador();
+        }
+        // Cierra la ficha (y su sección de consulta) sin preguntar.
+        function cerrarFichaSilencioso() {
             fichaIdx = null; fichaSucia = false;
             document.getElementById('ficha').style.display = 'none';
+            document.getElementById('consulta').style.display = 'none';
             document.getElementById('descargas').style.display = 'none';
-            actualizarContador();
         }
 
         // Tanda 61 — Duplicados con REEMPLAZO: al guardar la ficha con una
@@ -821,7 +977,277 @@
             saveLocal(); saveCloud();
             fichaSucia = false;
             pintarFicha(temp);
+            pintarConsulta(temp);
             appAlert('Cambios guardados correctamente en la base de datos.');
+        }
+
+        // ===== Tanda 72 — PLAZA DE NUEVA CREACIÓN =====
+        // Botón bajo la barra de búsqueda: captura los datos de la plaza que
+        // se va a crear (número de plaza, tipo de plaza del código
+        // tipo_de_plaza, categoría larga <-> categoría corta enlazadas en
+        // ambos sentidos, horario de los que tiene la base y la UNIDAD fija
+        // del usuario que inició sesión) y abajo los mismos campos de la
+        // ficha de editar. Al guardar se agrega la fila a la base de datos
+        // (localStorage + Firebase) y se activa la sección de descargar
+        // formatos de la plaza creada.
+        let pnAbierta = false;      // ¿la tarjeta de plaza nueva está abierta?
+        let pnSucia = false;        // hay captura sin guardar en la plaza nueva
+        let plazaNuevaIdx = null;   // índice en DATA de la última plaza creada
+
+        // --- catálogos para las listas de la plaza nueva ---
+        function categoriasCatalogo() {
+            const set = {};
+            DATA.forEach(r => { const c = String(r.categoria || '').trim().toUpperCase(); if (c) set[c] = true; });
+            Object.keys(CORTAS).forEach(k => { const K = String(k || '').trim().toUpperCase(); if (K) set[K] = true; });
+            return Object.keys(set).sort();
+        }
+        function categoriasCortasCatalogo() {
+            const set = {};
+            DATA.forEach(r => { const c = String(r.categoria_corta || '').trim().toUpperCase(); if (c) set[c] = true; });
+            Object.keys(CORTAS).forEach(k => { const v = String(CORTAS[k] || '').trim().toUpperCase(); if (v) set[v] = true; });
+            return Object.keys(set).sort();
+        }
+        function horariosCatalogo() {
+            const vistas = {};
+            DATA.forEach(r => { const h = String(r.horario || '').trim(); if (h) vistas[h.toUpperCase()] = h; });
+            return Object.keys(vistas).map(k => vistas[k]).sort();
+        }
+        // corta efectiva de una categoría larga (mapeo de categoria.html o base)
+        function cortaDeCategoria(cat) {
+            const c = String(cat || '').trim();
+            if (!c) return '';
+            if (CORTAS[c] != null && String(CORTAS[c]).trim() !== '') return String(CORTAS[c]);
+            const C = c.toUpperCase();
+            for (let i = 0; i < DATA.length; i++) {
+                if (String(DATA[i].categoria || '').trim().toUpperCase() === C) {
+                    const cc = String(DATA[i].categoria_corta || '').trim();
+                    if (cc) return cc;
+                }
+            }
+            return '';
+        }
+        // categoría larga a partir de la corta (mapeo de categoria.html o base)
+        function categoriaDeCorta(corta) {
+            const cc = String(corta || '').trim().toUpperCase();
+            if (!cc) return '';
+            const keys = Object.keys(CORTAS);
+            for (let i = 0; i < keys.length; i++) {
+                if (String(CORTAS[keys[i]] || '').trim().toUpperCase() === cc) return keys[i];
+            }
+            for (let i = 0; i < DATA.length; i++) {
+                if (String(DATA[i].categoria_corta || '').trim().toUpperCase() === cc) {
+                    const c = String(DATA[i].categoria || '').trim();
+                    if (c) return c;
+                }
+            }
+            return '';
+        }
+
+        // Pinta el formulario de plaza nueva (datos de la plaza + trabajador).
+        function pintarPlazaNueva() {
+            const unidadUsuario = (window.Sesion && Sesion.unidadAsignada()) || '';
+            const tipos = nombresTiposPlaza();
+            const cats = categoriasCatalogo();
+            const cortas = categoriasCortasCatalogo();
+            const hors = horariosCatalogo();
+            let html = '';
+            // NÚMERO DE PLAZA — siempre un número.
+            html += '<div class="form-group"><label class="form-label">NÚMERO DE PLAZA</label>'
+                + '<input type="text" inputmode="numeric" class="form-input" id="pn-plaza" placeholder="Solo números" autocomplete="off"></div>';
+            // TIPO DE PLAZA — lista desplegable del código tipo_de_plaza.
+            html += '<div class="form-group"><label class="form-label">TIPO DE PLAZA</label><select class="form-select" id="pn-tipo">'
+                + '<option value="">(En blanco)</option>'
+                + tipos.map(function (t) { return '<option value="' + esc(t.nombre) + '">' + esc(t.nombre + (t.desc ? ' - ' + t.desc : '')) + '</option>'; }).join('')
+                + '</select></div>';
+            // CATEGORÍA (largas) <-> CATEGORÍA CORTA: enlazadas en ambos sentidos.
+            html += '<div class="form-group"><label class="form-label">CATEGORÍA</label><select class="form-select" id="pn-categoria">'
+                + '<option value="">(En blanco)</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') + '</select></div>';
+            html += '<div class="form-group"><label class="form-label">CATEGORÍA CORTA</label><select class="form-select" id="pn-corta">'
+                + '<option value="">(En blanco)</option>' + cortas.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') + '</select></div>';
+            // HORARIO — los horarios que tiene la base de datos.
+            html += '<div class="form-group"><label class="form-label">HORARIO</label><select class="form-select" id="pn-horario">'
+                + '<option value="">(En blanco)</option>' + hors.map(function (h) { return '<option value="' + esc(h) + '">' + esc(h) + '</option>'; }).join('') + '</select></div>';
+            // UNIDAD — el usuario no la puede cambiar: ya está definida por el
+            // usuario que inició sesión (qué unidad puede agregar plazas).
+            if (unidadUsuario) {
+                html += '<div class="form-group"><label class="form-label">UNIDAD</label><input type="text" class="form-input noedit" id="pn-unidad" disabled value="' + esc(unidadUsuario) + '"></div>';
+            } else {
+                // Administrador sin unidad asignada: elige del catálogo Unidades.
+                let unidades = [];
+                try { unidades = (JSON.parse(localStorage.getItem('unidadesHospital') || '[]') || []).map(v => String(v || '').trim()).filter(v => v); } catch (e) {}
+                if (unidades.length) {
+                    html += '<div class="form-group"><label class="form-label">UNIDAD</label><select class="form-select" id="pn-unidad">'
+                        + '<option value="">(En blanco)</option>' + unidades.map(function (u) { return '<option value="' + esc(u) + '">' + esc(u) + '</option>'; }).join('') + '</select></div>';
+                } else {
+                    html += '<div class="form-group"><label class="form-label">UNIDAD</label><input type="text" class="form-input" id="pn-unidad" autocomplete="off"></div>';
+                }
+            }
+            document.getElementById('pnGridPlaza').innerHTML = html;
+            // Datos del trabajador: los MISMOS campos que la ficha de editar.
+            const vacio = {};
+            EDITABLES.forEach(function (f) { vacio[f] = ''; });
+            document.getElementById('pnGridTrab').innerHTML = gridEditableHtml(EDITABLES, vacio);
+            wireGridInputs(document.getElementById('pnGridTrab'), function () { pnSucia = true; });
+            // Plaza: solo números; todo cambio marca la tarjeta como sucia.
+            const inpPlaza = document.getElementById('pn-plaza');
+            inpPlaza.addEventListener('input', function () {
+                const num = inpPlaza.value.replace(/[^0-9]/g, '');
+                if (num !== inpPlaza.value) inpPlaza.value = num;
+                pnSucia = true;
+            });
+            ['pn-tipo', 'pn-categoria', 'pn-corta', 'pn-horario', 'pn-unidad'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('change', function () { pnSucia = true; });
+                    el.addEventListener('input', function () { pnSucia = true; });
+                }
+            });
+            // Enlace BIDIRECCIONAL categoría <-> categoría corta: al elegir la
+            // larga se coloca sola la corta, y al elegir la corta se coloca
+            // sola la larga.
+            const selCat = document.getElementById('pn-categoria');
+            const selCorta = document.getElementById('pn-corta');
+            selCat.addEventListener('change', function () {
+                const corta = cortaDeCategoria(selCat.value);
+                if (!corta) return;
+                let opt = Array.prototype.find.call(selCorta.options, function (o) { return String(o.value).toUpperCase() === corta.toUpperCase(); });
+                if (!opt) { opt = document.createElement('option'); opt.value = corta; opt.textContent = corta; selCorta.appendChild(opt); }
+                selCorta.value = opt.value;
+            });
+            selCorta.addEventListener('change', function () {
+                const cat = categoriaDeCorta(selCorta.value);
+                if (!cat) return;
+                let opt = Array.prototype.find.call(selCat.options, function (o) { return String(o.value).toUpperCase() === cat.toUpperCase(); });
+                if (!opt) { opt = document.createElement('option'); opt.value = cat; opt.textContent = cat; selCat.appendChild(opt); }
+                selCat.value = opt.value;
+            });
+            // Descargas deshabilitadas hasta guardar; botones visibles.
+            ['btnPnKardexBlanco', 'btnPnKardexVac', 'btnPnAnecH', 'btnPnAnecV'].forEach(function (id) {
+                const b = document.getElementById(id); if (b) b.disabled = true;
+            });
+            document.getElementById('pnAcciones').style.display = '';
+            document.getElementById('btnPnGuardar').style.display = '';
+            document.getElementById('btnPnCancelar').style.display = '';
+            document.getElementById('btnPnCerrar').style.display = 'none';
+        }
+
+        function abrirPlazaNueva() {
+            if (fichaIdx != null && fichaSucia) { appAlert('Guarda o cancela los cambios de la ficha antes de crear una plaza.'); return; }
+            cerrarFichaSilencioso();
+            pnAbierta = true; pnSucia = false; plazaNuevaIdx = null;
+            pintarPlazaNueva();
+            document.getElementById('plazaNueva').style.display = '';
+            actualizarContador();
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cerrarPlazaNueva(silencioso) {
+            if (pnAbierta && pnSucia && !silencioso) {
+                appConfirm('¿Descartar los datos de la plaza de nueva creación?', function () { cerrarPlazaNueva(true); });
+                return;
+            }
+            pnAbierta = false; pnSucia = false; plazaNuevaIdx = null;
+            document.getElementById('plazaNueva').style.display = 'none';
+            actualizarContador();
+        }
+
+        function guardarPlazaNueva() {
+            const plaza = String((document.getElementById('pn-plaza') || {}).value || '').replace(/[^0-9]/g, '');
+            if (!plaza) { appAlert('Captura el NÚMERO DE PLAZA (solo números) para crear la plaza.'); return; }
+            // La plaza no puede repetirse en la base.
+            for (let i = 0; i < DATA.length; i++) {
+                if (String(DATA[i].plaza || '').trim() === plaza) {
+                    appAlert('Ya existe una plaza con el número ' + plaza + ' en la base de datos.');
+                    return;
+                }
+            }
+            // Unidad: la del usuario que inició sesión (bloqueada); si el
+            // administrador no tiene unidad, la que haya elegido del catálogo.
+            const unidadUsuario = (window.Sesion && Sesion.unidadAsignada()) || '';
+            const selUnidad = document.getElementById('pn-unidad');
+            const unidad = unidadUsuario || String((selUnidad && selUnidad.value) || '').trim().toUpperCase();
+            // Registro nuevo: todos los campos de la base.
+            const reg = {};
+            FIELDS.forEach(function (f) { reg[f] = ''; });
+            reg.plaza = plaza;
+            reg.tipo_plaza = tipoPlazaSoloCodigo(String((document.getElementById('pn-tipo') || {}).value || ''));
+            reg.categoria = String((document.getElementById('pn-categoria') || {}).value || '').trim().toUpperCase();
+            reg.categoria_corta = String((document.getElementById('pn-corta') || {}).value || '').trim().toUpperCase();
+            reg.horario = String((document.getElementById('pn-horario') || {}).value || '').trim().toUpperCase();
+            reg.unidad = unidad;
+            // Datos del trabajador (mismos campos que la ficha de editar).
+            document.querySelectorAll('#pnGridTrab [data-f]').forEach(function (el) {
+                if (el.disabled) return;
+                const f = el.dataset.f;
+                if (f === 'fecha_ingreso') { reg.fecha_ingreso = fechaDDMMYYYY(el.value); return; }
+                reg[f] = normalizarCampo(f, el.value);
+            });
+            // Matrícula o nombre repetidos en otra plaza: se avisa (aquí no
+            // hay reemplazo; para eso está el buscador con su menú).
+            const dup = buscarDuplicado(reg, -1);
+            if (dup && dup.tipo !== 'plaza') {
+                appAlert(msgDuplicado(DATA[dup.idx], dup.tipo) + '\n\nCaptura otro nombre o matrícula, o edita a ese trabajador desde el buscador.');
+                return;
+            }
+            DATA.push(reg);
+            plazaNuevaIdx = DATA.length - 1;
+            saveLocal(); saveCloud();
+            pnSucia = false;
+            // La plaza ya está guardada: se ocultan Guardar/Cancelar, se
+            // muestra Cerrar y se activa la sección de descarga de formatos
+            // de la plaza creada.
+            document.getElementById('pnAcciones').style.display = '';
+            document.getElementById('btnPnGuardar').style.display = 'none';
+            document.getElementById('btnPnCancelar').style.display = 'none';
+            document.getElementById('btnPnCerrar').style.display = '';
+            ['btnPnKardexBlanco', 'btnPnKardexVac', 'btnPnAnecH', 'btnPnAnecV'].forEach(function (id) {
+                const b = document.getElementById(id); if (b) b.disabled = false;
+            });
+            actualizarContador();
+            appAlert('Plaza ' + plaza + ' creada y guardada en la base de datos.\nYa puedes descargar sus formatos abajo.');
+        }
+
+        // ===== Tanda 72 — ELIMINAR PLAZA =====
+        // Cuarto botón de la ficha: elimina de la base de datos la fila de la
+        // plaza (todos sus datos), pidiendo confirmación. La fila queda
+        // registrada en "Datos eliminados" (quién la eliminó y cuándo).
+        function eliminarPlaza() {
+            if (fichaIdx == null || !DATA[fichaIdx]) return;
+            const r = DATA[fichaIdx];
+            const desc = String(r.nombre || r.matricula || r.plaza || 'esta plaza');
+            appConfirm('¿Eliminar la plaza ' + (String(r.plaza || '') || '(sin número)') + ' (' + desc + ')?\nSe eliminará su fila de la base de datos y TODOS sus datos.\nLa fila quedará registrada en Datos eliminados.', function () {
+                registrarEliminado(r);
+                DATA.splice(fichaIdx, 1);
+                saveLocal(); saveCloud();
+                cerrarFichaSilencioso();
+                actualizarContador();
+                appAlert('Plaza eliminada de la base de datos.\nQuedó registrada en Datos eliminados (solo consulta).');
+            });
+        }
+        // Tanda 72 — registro de datos eliminados: localStorage 'datosEliminados'
+        // + colección 'datosEliminados' de Firebase. Lo consulta
+        // datos_eliminados.html (solo vista, sin poder recuperar).
+        const ELIMINADOS_KEY = 'datosEliminados';
+        function registrarEliminado(r) {
+            try {
+                if (!r) return;
+                const lista = JSON.parse(localStorage.getItem(ELIMINADOS_KEY) || '[]') || [];
+                const d = new Date();
+                const p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+                const reg = {
+                    fila: Object.assign({}, r),
+                    eliminadoPor: (window.Sesion && Sesion.usuario()) || 'desconocido',
+                    eliminadoNombre: String((sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || '').trim(),
+                    eliminadoFecha: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()),
+                    eliminadoTs: d.getTime()
+                };
+                lista.push(reg);
+                localStorage.setItem(ELIMINADOS_KEY, JSON.stringify(lista));
+                try {
+                    db.collection('datosEliminados').add(reg).catch(function (e) { console.warn('No se pudo respaldar la eliminación en Firebase', e); });
+                } catch (e) {}
+            } catch (e) { console.warn('registrarEliminado', e); }
         }
 
         // ===== Descarga de formatos del trabajador de la ficha (como la BD) =====
@@ -903,10 +1329,9 @@
                 ano: 2027
             };
         }
-        function descargarFormato(tipo) {
-            if (fichaIdx == null || !DATA[fichaIdx]) { appAlert('Elige primero un trabajador en el buscador.'); return; }
-            if (fichaSucia) { appAlert('Guarda o cancela los cambios de la ficha antes de descargar.'); return; }
-            const r = DATA[fichaIdx];
+        // Tanda 72 — la descarga trabaja sobre un registro dado (la ficha del
+        // buscador o la plaza de nueva creación ya guardada).
+        function descargarFormatoDe(r, tipo) {
             // Espejo de datos generales de SU unidad (encabezados correctos).
             if (window.Sesion) Sesion.espejarDatosGenerales(String(r.unidad || '').trim());
             if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
@@ -928,6 +1353,19 @@
                 localStorage.setItem('formatoOrigen', 'add-trabajador');
                 window.open('formato_anecdotario_vertical.html', '_blank');
             }
+        }
+        function descargarFormato(tipo) {
+            if (fichaIdx == null || !DATA[fichaIdx]) { appAlert('Elige primero un trabajador en el buscador.'); return; }
+            if (fichaSucia) { appAlert('Guarda o cancela los cambios de la ficha antes de descargar.'); return; }
+            descargarFormatoDe(DATA[fichaIdx], tipo);
+        }
+        // Descarga de formatos de la plaza de nueva creación (tanda 72).
+        function descargarFormatoPN(tipo) {
+            if (plazaNuevaIdx == null || !DATA[plazaNuevaIdx]) {
+                appAlert('Guarda primero la plaza de nueva creación para poder descargar sus formatos.');
+                return;
+            }
+            descargarFormatoDe(DATA[plazaNuevaIdx], tipo);
         }
 
         // ===== Contador =====
@@ -1082,6 +1520,7 @@
             if (fichaIdx != null && DATA[fichaIdx]) {
                 fichaSucia = false;
                 pintarFicha(DATA[fichaIdx]);
+                pintarConsulta(DATA[fichaIdx]);
             }
         }).catch(err => {
             console.error('Error al sincronizar con Firebase: ', err);
@@ -1110,6 +1549,18 @@
         document.getElementById('btnGuardar').addEventListener('click', guardarFicha);
         document.getElementById('btnCancelar').addEventListener('click', cancelarFicha);
         document.getElementById('btnBorrarDatos').addEventListener('click', borrarDatosFicha);
+        // Tanda 72 — cuarto botón de la ficha: eliminar la plaza de la base.
+        document.getElementById('btnEliminarPlaza').addEventListener('click', eliminarPlaza);
+        // Tanda 72 — Plaza de nueva creación (mismo nombre que el botón de la
+        // base de datos y de la xt).
+        document.getElementById('btnPlazaNueva').addEventListener('click', abrirPlazaNueva);
+        document.getElementById('btnPnGuardar').addEventListener('click', guardarPlazaNueva);
+        document.getElementById('btnPnCancelar').addEventListener('click', function () { cerrarPlazaNueva(); });
+        document.getElementById('btnPnCerrar').addEventListener('click', function () { cerrarPlazaNueva(true); });
+        document.getElementById('btnPnKardexBlanco').addEventListener('click', function () { descargarFormatoPN('kardex-blanco'); });
+        document.getElementById('btnPnKardexVac').addEventListener('click', function () { descargarFormatoPN('kardex-vacaciones'); });
+        document.getElementById('btnPnAnecH').addEventListener('click', function () { descargarFormatoPN('anecdotario-h'); });
+        document.getElementById('btnPnAnecV').addEventListener('click', function () { descargarFormatoPN('anecdotario-v'); });
         document.getElementById('btnKardexBlanco').addEventListener('click', function () { descargarFormato('kardex-blanco'); });
         document.getElementById('btnKardexVac').addEventListener('click', function () { descargarFormato('kardex-vacaciones'); });
         document.getElementById('btnAnecH').addEventListener('click', function () { descargarFormato('anecdotario-h'); });

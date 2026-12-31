@@ -419,15 +419,18 @@
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
 
-                <!-- DESCARGAS POR FILA: Editar a la izquierda (tanda 42: sin
-                     Agregar ni Eliminar; el usuario solo edita filas) y, a la
-                     derecha, los formatos. Tanda 63: un solo botón KARDEX (azul
+                <!-- DESCARGAS POR FILA: Editar y Plaza de nueva creación a la
+                     izquierda (tanda 72: también se pueden crear plazas desde
+                     aquí, con el mismo nombre y función que el botón del código
+                     Add trabajador) y, a la derecha, los formatos. Tanda 63: un
+                     solo botón KARDEX (azul
                      con letras blancas) que abre el menú "en blanco / con
                      vacaciones + marca de velada", y un botón ANECDOTARIO
                      (blanco con contorno) que abre el menú "horizontal /
-                     vertical". -->
+                     vertical". Tanda 72: los dos botones CRUD, del MISMO tamaño. -->
                 <div class="toolbar descargas-row" id="descargasRow">
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                    <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Plaza de nueva creación</button>
                     <!-- Leyenda + formatos pegados al lado derecho, a la altura
                          del filtro Tipo de plaza; los CRUD van a la izquierda. -->
                     <div class="descargas-derecha">
@@ -1235,10 +1238,14 @@
 
         // ---- Editar (por fila, sin mover el resto de la BD) ----
         // Solo se edita UNA fila a la vez (editingRowIdx). El resto de la base
-        // permanece intacto y en su posición original: nunca se reordena ni se
+        // permanece intacta y en su posición original: nunca se reordena ni se
         // vuelve editable, así el contenido existente no se "mueve".
-        // Tanda 42: sin Agregar ni Eliminar; el usuario solo EDITA filas.
+        // Tanda 42: sin Eliminar; el usuario solo EDITA filas.
+        // Tanda 72: botón "Plaza de nueva creación" (agregarTrabajador): abre
+        // una fila nueva al final de la base, lista para capturar TODOS los
+        // datos de la plaza (igual que el botón del código Add trabajador).
         let editingRowIdx = null;     // índice en DATA de la fila en edición (null = ninguna)
+        let addingNew = false;        // true si la fila en edición es un registro nuevo (cancelar la quita)
         let modoSeleccion = null;     // 'editar' | 'descarga' | null (modo selección de fila)
         // Tanda 61: duplicado pendiente de decisión (Reemplazar / Traer datos).
         let pendienteReemplazo = null;
@@ -1334,6 +1341,10 @@
             }
             if (DATALIST_FIELDS.indexOf(f) >= 0) {
                 return '<input class="cell-input" list="dl-' + f + '" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
+            }
+            // Tanda 72 — la plaza es un NÚMERO: teclado numérico en el móvil.
+            if (f === 'plaza') {
+                return '<input class="cell-input" inputmode="numeric" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
             }
             return '<input class="cell-input" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
         }
@@ -1431,7 +1442,7 @@
         //    el usuario escriba en minúsculas.
         function normalizarCelda(f, v) {
             let t = String(v == null ? '' : v);
-            if (f === 'matricula' || f === 'matricula_titular') t = t.replace(/[^0-9]/g, '');
+            if (f === 'matricula' || f === 'matricula_titular' || f === 'plaza') t = t.replace(/[^0-9]/g, '');
             else if (f === 'fecha_ingreso' || f === 'horario') { /* formato propio */ }
             else t = t.toUpperCase();
             return t;
@@ -1457,13 +1468,20 @@
             }
             DATA[idx] = temp;
             saveLocal(); saveCloud();
+            addingNew = false;
             editingRowIdx = null;
             render();
             const counter = document.getElementById('result-count');
             if (counter) counter.innerHTML = '<b>Cambios guardados</b> correctamente en la base de datos.';
         }
-        // Cancela la edición (la fila vuelve a como estaba).
+        // Cancela la edición (si era una fila nueva, la quita de la base).
         function cancelarFila() {
+            const idx = editingRowIdx;
+            if (idx != null && addingNew && DATA[idx]) {
+                DATA.splice(idx, 1);
+                saveLocal(); saveCloud();
+            }
+            addingNew = false;
             editingRowIdx = null;
             render();
         }
@@ -1602,9 +1620,39 @@
         function toggleEditar() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
             if (!exigirUnidad()) return;
-            if (!DATA.length) { appAlert('No hay registros para editar. Importa un CSV primero.'); return; }
+            if (!DATA.length) { appAlert('No hay registros para editar. Crea una plaza nueva o importa un CSV primero.'); return; }
             modoSeleccion = (modoSeleccion === 'editar') ? null : 'editar';
             render();
+        }
+
+        // ---- Tanda 72 — Plaza de nueva creación: añade una fila al final, la
+        // muestra y la deja lista para capturar TODOS los datos de esa fila
+        // (la plaza es un número; el tipo de plaza toma el número del código
+        // tipo_de_plaza; nombre, categoría, categoría corta, descansos,
+        // horario y todos los demás campos). Los scrolls bajan hasta el final. ----
+        function agregarTrabajador() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!exigirUnidad()) return;
+            // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
+            const s = document.getElementById('searchInput'); if (s) s.value = '';
+            const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
+            const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
+            const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
+            const ftp = document.getElementById('filtroTipoPlaza'); if (ftp) ftp.value = 'todos';
+            modoSeleccion = null;
+            const vacio = {};
+            STORE_FIELDS.forEach(f => { vacio[f] = ''; });
+            vacio.unidad = unidadElegida();   // la plaza nueva nace en la unidad del usuario
+            DATA.push(vacio);
+            editingRowIdx = DATA.length - 1;
+            addingNew = true;
+            render();
+            // Llevar la tabla hasta el final para que se vea la fila agregada
+            // (la barra de scroll de arriba se sincroniza con la de la tabla).
+            const scroll = document.querySelector('.table-scroll');
+            if (scroll) scroll.scrollTop = scroll.scrollHeight;
+            const filas = document.querySelectorAll('#db-tbody tr');
+            if (filas.length) { const inp = filas[filas.length - 1].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
         }
 
         // (Tanda 42: sin Agregar ni Eliminar; el usuario solo EDITA filas.)
@@ -1849,8 +1897,15 @@
                     // vacaciones R/M, CURP, RFC, NSS, servicios, contratación,
                     // titular y observaciones); las demás quedan como texto.
                     const EDITABLES_XT = ['matricula','nombre','descansos','turno','fecha_ingreso','antig_anios','antig_quincenas','antig_dias','vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4','curp','rfc','nss','servicio1','servicio2','tipo_contratacion','matricula_titular','nombre_titular','observaciones'];
+                    // Tanda 72 — "Plaza de nueva creación": la fila NUEVA abre
+                    // TODOS los datos para capturar (plaza numérica, tipo de
+                    // plaza con el número del código tipo de plaza, categoría,
+                    // categoría corta, horario y los demás). La UNIDAD no: ya
+                    // está definida por el usuario que inició sesión. Las filas
+                    // ya existentes conservan la restricción de la tanda 46.
+                    const editableEnFila = enEdicion && (EDITABLES_XT.indexOf(f) >= 0 || (addingNew && f !== 'unidad'));
                     const celda = enEdicion
-                        ? (EDITABLES_XT.indexOf(f) >= 0 ? cellEditHTML(r, f, idx) : esc(val))
+                        ? (editableEnFila ? cellEditHTML(r, f, idx) : esc(val))
                         : ((f === 'antig_anios' || f === 'antig_quincenas' || f === 'antig_dias') ? esc(antParte(antiguedadAlCorriente(r), f)) : esc(val));
                     return '<td class="' + cellClass(f) + '">' + celda + '</td>';
                 }).join('');
@@ -1895,7 +1950,9 @@
             }
             // Banner de acción según el estado (todos en tono rojo).
             if (editingRowIdx != null) {
-                mostrarBanner('Edita las celdas del trabajador (solo matrícula, nombre, descansos, turno, fecha, antigüedad, vacaciones, datos personales y observaciones) y pulsa Guardar.', 'edicion');
+                mostrarBanner(addingNew
+                    ? 'Captura TODOS los datos de la plaza nueva (plaza, tipo de plaza, nombre, categoría, categoría corta, descansos, horario y demás) y pulsa Guardar.'
+                    : 'Edita las celdas del trabajador (solo matrícula, nombre, descansos, turno, fecha, antigüedad, vacaciones, datos personales y observaciones) y pulsa Guardar.', 'edicion');
             } else if (modoSeleccion === 'editar') {
                 mostrarBanner('Selecciona la fila que deseas editar.', 'select');
             } else if (modoSeleccion === 'descarga') {
@@ -2102,11 +2159,13 @@
                     // Kardex / Anecdotario: el ancho de Tipo de plaza (si existe el filtro).
                     if (formatos.length && wTP > 0) formatos.forEach(b => b.style.minWidth = wTP + 'px');
                     else if (formatos.length && wNat > 0) formatos.forEach(b => b.style.minWidth = wNat + 'px');
-                    // Editar: también el ancho de Tipo de plaza (Tanda 64);
-                    // los demás CRUD (si los hay) siguen al 76% del formato.
-                    if (wTP > 0) { const e = document.getElementById('btnEditar'); if (e) e.style.minWidth = wTP + 'px'; }
-                    const otros = crud.filter(b => b.id !== 'btnEditar');
-                    if (otros.length && wNat > 0) { const wc = Math.round(wNat * 0.76); otros.forEach(b => b.style.minWidth = wc + 'px'); }
+                    // Editar: también el ancho de Tipo de plaza (Tanda 64).
+                    // Tanda 72: TODOS los CRUD (Editar y Plaza de nueva
+                    // creación) tienen el MISMO tamaño: el mayor entre el
+                    // ancho de Tipo de plaza y el ancho natural de los CRUD.
+                    const wNatCrud = crud.length ? Math.max.apply(null, crud.map(medir)) : 0;
+                    const wCrud = Math.max(wTP, wNatCrud);
+                    if (wCrud > 0) crud.forEach(b => b.style.minWidth = wCrud + 'px');
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
@@ -2155,6 +2214,41 @@
             }
         }
 
+        // ---- Tanda 72 — Turno del usuario: al abrir la Base de Datos se
+        // muestra en automático el turno que el administrador le asignó al
+        // usuario en Usuarios (sexta columna, valores del código turno.html).
+        // Solo se aplica una vez al abrir; después el usuario puede cambiar el
+        // filtro como siempre. ----
+        let turnoAutoAplicado = false;
+        function aplicarTurnoUsuario() {
+            if (turnoAutoAplicado) return;
+            const t = (window.Sesion && Sesion.turnoAsignado) ? Sesion.turnoAsignado() : '';
+            if (!t) return;
+            const sel = document.getElementById('filtroTurno');
+            if (!sel || sel.value !== 'todos') { if (sel && sel.value !== 'todos') turnoAutoAplicado = true; return; }
+            const hay = Array.prototype.some.call(sel.options, o => String(o.value).toUpperCase() === t.toUpperCase());
+            if (!hay) return;
+            sel.value = t;
+            turnoAutoAplicado = true;
+            render();
+            initSelectIconosRefrescar();
+        }
+        // Refresca las casillas con ícono (la etiqueta del filtro Turnos).
+        function initSelectIconosRefrescar() {
+            try {
+                const w = document.querySelector('.select-icon select#filtroTurno');
+                if (w) { const ev = new Event('change', { bubbles: true }); }
+                // la casilla escucha mutaciones del select: basta con repoblar
+                // opciones (render ya lo hizo). Fuerza el refresco visual:
+                const wrap = document.querySelector('.select-icon');
+                if (wrap && wrap.querySelector('.si-label')) {
+                    const sel = wrap.querySelector('select');
+                    const opt = (sel && sel.selectedOptions[0]) || null;
+                    wrap.querySelector('.si-label').textContent = opt ? opt.textContent : '';
+                }
+            } catch (e) {}
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             initScrollArriba();
             // Menú lateral
@@ -2193,6 +2287,10 @@
             initSelectIconos();
             lucide.createIcons();
             uniformizarBotonesToolbar();
+            // Tanda 72: si el usuario tiene turno asignado (Usuarios, sexta
+            // columna), la base se muestra con ese turno al abrirla (salvo que
+            // vuelva de un formato con otros filtros).
+            if (!volvio) aplicarTurnoUsuario();
 
             // Unidad fija del usuario (privilegio 2): encabezados de SU unidad
             // en el espejo que leen los formatos.
@@ -2216,10 +2314,11 @@
                 fsCfg.doc('marca').get(),
                 fsCfg.doc('unidades').get(),
                 fsCfg.doc('usuariosUnidades').get(),
+                fsCfg.doc('usuariosTurnos').get(),
                 fsCfg.doc('datosGeneralesUnidades').get(),
                 db.collection('baseDatosUnidades').get()
             ]).then(docs => {
-                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu, dDGU, snapBDU] = docs;
+                const [dPers, dCat, dTurn, dDesc, dTpl, dCont, dServ, dRol, dMar, dUni, dUsu, dUsuTur, dDGU, snapBDU] = docs;
                 // Tanda 43: mapa de Datos Generales por unidad desde la nube:
                 // los formatos descargados aquí encuentran los datos de la
                 // unidad sin visitar antes "Datos Generales" (base recién
@@ -2237,6 +2336,12 @@
                 // el localStorage esté vacío (código recién subido).
                 if (dUsu.exists && dUsu.data() && dUsu.data().unidades) {
                     try { localStorage.setItem('usuariosUnidades', JSON.stringify(dUsu.data().unidades || {})); } catch (e) {}
+                }
+                // Tanda 72 — mapa usuario -> turno (sexta columna de Usuarios):
+                // se restaura de la nube para que el filtro automático del
+                // turno funcione también en un equipo nuevo.
+                if (dUsuTur.exists && dUsuTur.data() && dUsuTur.data().turnos) {
+                    try { localStorage.setItem('usuariosTurnos', JSON.stringify(dUsuTur.data().turnos || {})); } catch (e) {}
                 }
                 // Tanda 43: con el mapa por unidad ya refrescado y la unidad del
                 // usuario ya cargada, el espejo de datos generales queda en SU
@@ -2348,6 +2453,9 @@
                 });
                 render();
                 lucide.createIcons();
+                // Tanda 72 — turno del usuario ya cargado (nube): mostrar su
+                // base con el turno asignado al abrir la página.
+                aplicarTurnoUsuario();
             }).catch(error => {
                 console.error('Error al sincronizar con Firebase: ', error);
             });
@@ -2384,6 +2492,9 @@
             }
             aplicarSoloLectura();
             document.getElementById('btnEditar').addEventListener('click', toggleEditar);
+            // Tanda 72 — Plaza de nueva creación (mismo nombre y función que
+            // el botón del código Add trabajador).
+            document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
             // Click en fila: según el modo de selección activo (editar / eliminar).
             document.getElementById('db-tbody').addEventListener('click', (e) => {
                 if (!modoSeleccion) return;

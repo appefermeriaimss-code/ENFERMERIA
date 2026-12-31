@@ -445,15 +445,18 @@
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
 
-                <!-- DESCARGAS POR FILA: Editar / Agregar / Eliminar a la izquierda y,
-                     a la derecha, los formatos. Tanda 63: un solo botón KARDEX
-                     (azul con letras blancas) que abre el menú "en blanco /
-                     con vacaciones + marca de velada", y un botón ANECDOTARIO
-                     (blanco con contorno, como el anecdotario vertical) que
-                     abre el menú "horizontal / vertical". -->
+                <!-- DESCARGAS POR FILA: Editar / Plaza de nueva creación /
+                     Eliminar a la izquierda y, a la derecha, los formatos.
+                     Tanda 63: un solo botón KARDEX (azul con letras blancas) que
+                     abre el menú "en blanco / con vacaciones + marca de
+                     velada", y un botón ANECDOTARIO (blanco con contorno, como
+                     el anecdotario vertical) que abre el menú "horizontal /
+                     vertical". Tanda 72: el botón Agregar se llama "Plaza de
+                     nueva creación" (mismo nombre que en Add trabajador) y los
+                     tres botones CRUD tienen el MISMO tamaño. -->
                 <div class="toolbar descargas-row" id="descargasRow">
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                    <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                    <button class="btn btn-outline btn-acc-tb btn-crud" id="btnAddTrab"><i data-lucide="user-plus"></i> Plaza de nueva creación</button>
                     <button class="btn btn-primary btn-acc-tb btn-crud" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                     <!-- Leyenda + formatos pegados al lado derecho, a la altura
                          del filtro Tipo de plaza; los CRUD van a la izquierda. -->
@@ -1417,6 +1420,10 @@
             if (DATALIST_FIELDS.indexOf(f) >= 0) {
                 return '<input class="cell-input" list="dl-' + f + '" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
             }
+            // Tanda 72 — la plaza es un NÚMERO: teclado numérico en el móvil.
+            if (f === 'plaza') {
+                return '<input class="cell-input" inputmode="numeric" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
+            }
             return '<input class="cell-input" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
         }
 
@@ -1510,7 +1517,7 @@
                 traidos++;
             });
             // Volver al banner de edición normal.
-            mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
+            mostrarBanner(addingNew ? 'Captura TODOS los datos de la plaza nueva (plaza, tipo de plaza, nombre, categoría, categoría corta, descansos, horario y demás) y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
             const counter = document.getElementById('result-count');
             if (counter) counter.innerHTML = traidos
                 ? '<b>' + traidos + ' dato(s) traídos</b> de la plaza ' + esc(String(otro.plaza || '')) + '. Modifica lo que necesites y pulsa Guardar.'
@@ -1522,7 +1529,7 @@
         //    el usuario escriba en minúsculas.
         function normalizarCelda(f, v) {
             let t = String(v == null ? '' : v);
-            if (f === 'matricula' || f === 'matricula_titular') t = t.replace(/[^0-9]/g, '');
+            if (f === 'matricula' || f === 'matricula_titular' || f === 'plaza') t = t.replace(/[^0-9]/g, '');
             else if (f === 'fecha_ingreso' || f === 'horario') { /* formato propio */ }
             else t = t.toUpperCase();
             return t;
@@ -1630,7 +1637,7 @@
             const c = document.createElement('button'); c.className = 'banner-btn btn-cancelar'; c.textContent = 'Cancelar';
             c.onclick = function () {
                 pendienteReemplazo = null;
-                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
+                mostrarBanner(addingNew ? 'Captura TODOS los datos de la plaza nueva (plaza, tipo de plaza, nombre, categoría, categoría corta, descansos, horario y demás) y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
             };
             btns.appendChild(r); btns.appendChild(t); btns.appendChild(c);
             b.classList.add('show');
@@ -1706,7 +1713,12 @@
             render();
         }
 
-        // ---- Agregar: añade una fila al final, la muestra y la deja lista para capturar. ----
+        // ---- Agregar (tanda 72: "Plaza de nueva creación"): añade una fila
+        // al final, la muestra y la deja lista para capturar TODOS los datos
+        // de esa fila (la plaza es un número; el tipo de plaza toma el número
+        // del código tipo_de_plaza; nombre, categoría, categoría corta,
+        // descansos, horario y todos los demás campos). Los scrolls bajan
+        // hasta el final de la tabla. ----
         function agregarTrabajador() {
             if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
             if (!exigirUnidad()) return;
@@ -1743,13 +1755,43 @@
             const r = DATA[idx];
             const desc = String(r.nombre || r.matricula || r.plaza || ('registro #' + (idx + 1)));
             appConfirm('¿Eliminar a "' + desc + '" de la base de datos?', () => {
+                // Tanda 72 — la fila eliminada se registra en Datos eliminados
+                // (quién la eliminó y cuándo; solo consulta, sin recuperación).
+                registrarEliminado(DATA[idx]);
                 DATA.splice(idx, 1);
                 saveLocal(); saveCloud();
                 modoSeleccion = null;
                 render();
                 const counter = document.getElementById('result-count');
-                if (counter) counter.innerHTML = '<b>Trabajador eliminado.</b> Quedan ' + DATA.length + ' registro(s).';
+                if (counter) counter.innerHTML = '<b>Trabajador eliminado.</b> Quedan ' + DATA.length + ' registro(s). La fila quedó registrada en Datos eliminados.';
             });
+        }
+
+        // ---- Tanda 72 — Datos eliminados: al eliminar una plaza, la fila
+        // COMPLETA se guarda en el registro de datos eliminados
+        // (localStorage 'datosEliminados' + colección 'datosEliminados' de
+        // Firebase) con el usuario que la eliminó y la fecha. Se consulta en
+        // datos_eliminados.html (solo vista, sin posibilidad de recuperar). ----
+        const ELIMINADOS_KEY = 'datosEliminados';
+        function registrarEliminado(r) {
+            try {
+                if (!r) return;
+                const lista = JSON.parse(localStorage.getItem(ELIMINADOS_KEY) || '[]') || [];
+                const d = new Date();
+                const p2 = n => (n < 10 ? '0' : '') + n;
+                const reg = {
+                    fila: Object.assign({}, r),
+                    eliminadoPor: (window.Sesion && Sesion.usuario()) || 'desconocido',
+                    eliminadoNombre: String((sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || '').trim(),
+                    eliminadoFecha: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()),
+                    eliminadoTs: d.getTime()
+                };
+                lista.push(reg);
+                localStorage.setItem(ELIMINADOS_KEY, JSON.stringify(lista));
+                try {
+                    db.collection('datosEliminados').add(reg).catch(function (e) { console.warn('No se pudo respaldar la eliminación en Firebase', e); });
+                } catch (e) {}
+            } catch (e) { console.warn('registrarEliminado', e); }
         }
 
         // HTML del <datalist> de horarios (sugerencias de los valores ya en la BD).
@@ -2043,7 +2085,7 @@
             }
             // Banner de acción según el estado (todos en tono rojo).
             if (editingRowIdx != null) {
-                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
+                mostrarBanner(addingNew ? 'Captura TODOS los datos de la plaza nueva (plaza, tipo de plaza, nombre, categoría, categoría corta, descansos, horario y demás) y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
             } else if (modoSeleccion === 'editar') {
                 mostrarBanner('Selecciona la fila que deseas editar.', 'select');
             } else if (modoSeleccion === 'eliminar') {
@@ -2331,11 +2373,13 @@
                     // Kardex / Anecdotario: el ancho de Tipo de plaza (si existe el filtro).
                     if (formatos.length && wTP > 0) formatos.forEach(b => b.style.minWidth = wTP + 'px');
                     else if (formatos.length && wNat > 0) formatos.forEach(b => b.style.minWidth = wNat + 'px');
-                    // Editar: también el ancho de Tipo de plaza (Tanda 64);
-                    // Agregar y Eliminar siguen al 76% del formato.
-                    if (wTP > 0) { const e = document.getElementById('btnEditar'); if (e) e.style.minWidth = wTP + 'px'; }
-                    const otros = crud.filter(b => b.id !== 'btnEditar');
-                    if (otros.length && wNat > 0) { const wc = Math.round(wNat * 0.76); otros.forEach(b => b.style.minWidth = wc + 'px'); }
+                    // Editar: también el ancho de Tipo de plaza (Tanda 64).
+                    // Tanda 72: TODOS los CRUD (Editar, Plaza de nueva creación
+                    // y Eliminar) tienen el MISMO tamaño: el mayor entre el
+                    // ancho de Tipo de plaza y el ancho natural de los CRUD.
+                    const wNatCrud = crud.length ? Math.max.apply(null, crud.map(medir)) : 0;
+                    const wCrud = Math.max(wTP, wNatCrud);
+                    if (wCrud > 0) crud.forEach(b => b.style.minWidth = wCrud + 'px');
                 }
             }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.

@@ -200,6 +200,30 @@
     .btn-antig:hover { background: #f1f5f9; }
     .btn-antig.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
     .desc-order-bar.off .desc-order-selects { opacity: .45; pointer-events: none; }
+
+    /* ===== Tanda 72 — botón flotante "Editar trabajador" + modal ===== */
+    .btn-et-flot { position: fixed; bottom: 26px; right: 26px; z-index: 900; display: inline-flex; align-items: center; gap: 8px; background: var(--primary-blue); color: #fff; border: none; border-radius: 10px; padding: 0 18px; height: 44px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(15,23,42,.28); }
+    .btn-et-flot:hover { filter: brightness(1.1); }
+    .btn-et-flot i, .btn-et-flot svg { width: 16px; height: 16px; }
+    .et-seleccion table.plantilla tbody tr[data-plaza] { cursor: pointer; }
+    .et-seleccion table.plantilla tbody tr[data-plaza]:hover { outline: 2.5px solid #1d4ed8; outline-offset: -2.5px; background: #eef2ff; }
+    .et-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 9999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+    .et-overlay.show { display: flex; }
+    .et-caja { background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; }
+    .et-caja h3 { margin: 0 0 4px 0; font-size: 16.5px; color: var(--primary-blue); display: flex; align-items: center; gap: 8px; }
+    .et-caja h3 i, .et-caja h3 svg { width: 17px; height: 17px; }
+    .et-quien { font-size: 12.5px; color: var(--text-muted); margin: 0 0 14px 0; }
+    .et-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 8px; }
+    .et-campo { display: flex; flex-direction: column; gap: 4px; grid-column: span 6; }
+    .et-campo.c2 { grid-column: span 3; }
+    .et-campo.c3 { grid-column: span 2; }
+    .et-campo label { font-size: 10.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .et-campo input, .et-campo select { height: 38px; border: 1px solid var(--border-color); border-radius: 8px; padding: 0 8px; font-size: 13px; font-family: inherit; color: var(--text-main); background: #fff; box-sizing: border-box; }
+    .et-acciones { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+    .et-btn { display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 8px; padding: 0 16px; height: 40px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .et-btn i, .et-btn svg { width: 15px; height: 15px; }
+    .et-btn.primario { background: var(--primary-blue); color: #fff; }
+    .et-btn.blanco { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
     </style>
 </head>
 <body>
@@ -269,6 +293,33 @@
     </div>
 
     <div class="toast" id="toast">Listo</div>
+
+    <!-- Tanda 72 — botón flotante Editar trabajador (lado derecho, abajo) -->
+    <button type="button" class="btn-et-flot" id="btnEditarTrab"><i data-lucide="user-pen"></i> Editar trabajador</button>
+
+    <!-- Tanda 72 — modal de edición del trabajador de la fila elegida -->
+    <div id="et-modal" class="et-overlay">
+        <div class="et-caja">
+            <h3><i data-lucide="user-pen"></i> Editar trabajador</h3>
+            <p class="et-quien" id="etQuien"></p>
+            <div class="et-grid" id="etGrid"></div>
+            <div class="et-acciones">
+                <button type="button" class="et-btn blanco" id="etCancelar">Cancelar</button>
+                <button type="button" class="et-btn primario" id="etGuardar"><i data-lucide="save"></i> Guardar cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tanda 72 — aviso: los datos también se guardan en la base de datos -->
+    <div id="et-aviso" class="et-overlay">
+        <div class="et-caja" style="max-width:420px; text-align:center;">
+            <h3>Cambios guardados</h3>
+            <p class="et-quien" style="margin-bottom:16px;">Los datos de este trabajador también quedaron guardados en la <b>base de datos</b>, así que tus cambios se respetan en toda la aplicación.</p>
+            <div class="et-acciones" style="justify-content:center;">
+                <button type="button" class="et-btn primario" id="etAvisoOk">Aceptar</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         // ===== Firebase =====
@@ -547,7 +598,9 @@
             const restCols = descansoACols(w.descanso);
             let dias = ''; for (var c = 0; c < 7; c++) dias += (restCols.indexOf(c) >= 0 ? '<td style="' + descCellStyle(w) + '">' + DIAS_LETRAS[c] + '</td>' : '<td>' + (w.descanso ? '1' : '') + '</td>');
             let vac = ''; for (var v = 0; v < 6; v++) vac += '<td>' + esc(w.vac ? w.vac[v] : '') + '</td>';
-            return '<tr><td class="bold-num">' + (i + 1) + '</td><td>' + esc(w.plaza) + '</td><td>' + esc(w.tipo_plaza) + '</td><td>' + esc(w.matricula) + '</td>'
+            // Tanda 72: data-plaza para que el botón flotante "Editar
+            // trabajador" sepa qué fila se eligió.
+            return '<tr data-plaza="' + esc(w.plaza) + '"><td class="bold-num">' + (i + 1) + '</td><td>' + esc(w.plaza) + '</td><td>' + esc(w.tipo_plaza) + '</td><td>' + esc(w.matricula) + '</td>'
                 + '<td class="text-left">' + esc(w.nombre) + '</td><td>' + esc(w.anos) + '</td><td>' + esc(w.qnas) + '</td><td>' + esc(w.dias) + '</td>'
                 + vac + '<td>' + esc(w.descanso) + '</td>' + dias + '<td>' + esc(w.sustituto || '') + '</td></tr>';
         }
@@ -904,6 +957,162 @@
                 }
             }).catch(function (e) {});
         });
+    </script>
+
+    <script>
+        // ============================================================
+        //  Tanda 72 — EDITAR TRABAJADOR (botón flotante, lado derecho
+        //  abajo). Pide seleccionar una fila de las que se están viendo
+        //  y permite cambiar: matrícula (número, libre), nombre (texto,
+        //  libre), antigüedad (listas del formulario de trabajador),
+        //  vacaciones (roles/marca con las listas que ya existen) y
+        //  descansos (lista desplegable). Al pulsar "Guardar cambios"
+        //  se actualiza la plantilla Y la base de datos (localStorage
+        //  'baseDatosPersonal' + respaldo por unidad en Firebase), con
+        //  la advertencia de que los datos también quedaron guardados
+        //  en la base de datos.
+        // ============================================================
+        (function () {
+            let etModo = false;      // modo selección de fila
+            let etPlaza = null;      // plaza del trabajador en edición
+
+            function basePersonalCompleta() {
+                try { return JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { return []; }
+            }
+            function rango(hasta) { const o = []; for (let i = 0; i <= hasta; i++) o.push(String(i)); return o; }
+            const MARCA_COL = ['0','1','2','3','4','5','6','9','0/7','1/7','2/7','3/7','4/7','5/7','9/7'];
+
+            function selHtml(id, opts, actual) {
+                let h = '<option value="">(En blanco)</option>';
+                opts.forEach(function (o) {
+                    h += '<option value="' + String(o).replace(/"/g, '&quot;') + '"' + (String(o) === String(actual || '') ? ' selected' : '') + '>' + esc(o) + '</option>';
+                });
+                return '<select id="' + id + '">' + h + '</select>';
+            }
+            function campoHtml(label, inner, cls) {
+                return '<div class="et-campo ' + (cls || '') + '"><label>' + label + '</label>' + inner + '</div>';
+            }
+
+            function abrirEtModal(plaza) {
+                const base = basePersonalCompleta();
+                let reg = null;
+                for (let i = 0; i < base.length; i++) {
+                    if (String(base[i].plaza || '').trim() === String(plaza).trim()) {
+                        // primero la fila CON trabajador (las vacantes no se editan)
+                        if (String(base[i].nombre || '').trim()) { reg = base[i]; break; }
+                        if (!reg) reg = base[i];
+                    }
+                }
+                if (!reg) { showToast('No se encontró la plaza ' + plaza + ' en la base de datos', 'err'); return; }
+                if (!String(reg.nombre || '').trim()) { showToast('Esa fila es una plaza VACANTE: no tiene trabajador para editar', 'err'); return; }
+                etPlaza = String(reg.plaza || '').trim();
+                document.getElementById('etQuien').textContent = (reg.nombre || '') + ' — plaza ' + (reg.plaza || '') + (reg.categoria ? ' · ' + reg.categoria : '');
+                let h = '';
+                // MATRÍCULA (siempre un número, captura libre) y NOMBRE (texto libre)
+                h += campoHtml('MATRÍCULA', '<input type="text" inputmode="numeric" id="etMatricula" value="' + esc(reg.matricula || '') + '" autocomplete="off">');
+                h += campoHtml('NOMBRE', '<input type="text" id="etNombre" value="' + esc(reg.nombre || '') + '" autocomplete="off">');
+                // ANTIGÜEDAD: listas del formulario de trabajador
+                h += campoHtml('AÑOS', selHtml('etAnios', rango(50), reg.antig_anios), 'c3');
+                h += campoHtml('QNAS.', selHtml('etQnas', rango(24), reg.antig_quincenas), 'c3');
+                h += campoHtml('DÍAS', selHtml('etDias', rango(31), reg.antig_dias), 'c3');
+                // VACACIONES: roles (1-24) y marca (lista que ya existe)
+                h += campoHtml('R1', selHtml('etR1', rango(24).slice(1), reg.vac_r1), 'c2');
+                h += campoHtml('M1', selHtml('etM1', MARCA_COL, reg.vac_m1), 'c2');
+                h += campoHtml('R2', selHtml('etR2', rango(24).slice(1), reg.vac_r2), 'c2');
+                h += campoHtml('M2', selHtml('etM2', MARCA_COL, reg.vac_m2), 'c2');
+                h += campoHtml('R3', selHtml('etR3', rango(24).slice(1), reg.vac_r3), 'c2');
+                h += campoHtml('M3', selHtml('etM3', MARCA_COL, reg.vac_m3), 'c2');
+                h += campoHtml('R4', selHtml('etR4', rango(24).slice(1), reg.vac_r4), 'c2');
+                h += campoHtml('M4', selHtml('etM4', MARCA_COL, reg.vac_m4), 'c2');
+                // DESCANSOS: lista desplegable del catálogo
+                h += campoHtml('DESCANSOS', selHtml('etDescansos', catalogoDescansos(), reg.descansos));
+                document.getElementById('etGrid').innerHTML = h;
+                document.getElementById('et-modal').classList.add('show');
+                // matrícula: solo números al teclear
+                const m = document.getElementById('etMatricula');
+                m.addEventListener('input', function () {
+                    const num = m.value.replace(/[^0-9]/g, '');
+                    if (num !== m.value) m.value = num;
+                });
+                if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            }
+
+            function cerrarEtModal() {
+                document.getElementById('et-modal').classList.remove('show');
+                etPlaza = null;
+            }
+            function salirModoSeleccion() {
+                etModo = false;
+                document.getElementById('visorCat').classList.remove('et-seleccion');
+            }
+
+            // Botón flotante: activa la selección de fila.
+            document.getElementById('btnEditarTrab').addEventListener('click', function () {
+                if (!catElegida) { showToast('Elige primero una categoría para editar a sus trabajadores', 'err'); return; }
+                etModo = !etModo;
+                document.getElementById('visorCat').classList.toggle('et-seleccion', etModo);
+                showToast(etModo ? 'Selecciona la fila del trabajador que deseas editar' : 'Edición de trabajador cancelada');
+            });
+
+            // Clic en una fila (solo en modo selección).
+            document.getElementById('formatoContent').addEventListener('click', function (e) {
+                if (!etModo) return;
+                const tr = e.target.closest('tr[data-plaza]');
+                if (!tr) return;
+                salirModoSeleccion();
+                abrirEtModal(tr.getAttribute('data-plaza'));
+            });
+
+            // Guardar cambios: base de datos + plantilla.
+            document.getElementById('etGuardar').addEventListener('click', function () {
+                if (etPlaza == null) return;
+                const base = basePersonalCompleta();
+                let idx = -1;
+                for (let i = 0; i < base.length; i++) {
+                    if (String(base[i].plaza || '').trim() === etPlaza) { idx = i; break; }
+                }
+                if (idx < 0) { showToast('No se encontró la plaza en la base de datos', 'err'); return; }
+                const g = function (id) { return String((document.getElementById(id) || {}).value || '').trim(); };
+                base[idx].matricula = g('etMatricula').replace(/[^0-9]/g, '');
+                base[idx].nombre = g('etNombre').toUpperCase();
+                base[idx].antig_anios = g('etAnios');
+                base[idx].antig_quincenas = g('etQnas');
+                base[idx].antig_dias = g('etDias');
+                base[idx].vac_r1 = g('etR1'); base[idx].vac_m1 = g('etM1');
+                base[idx].vac_r2 = g('etR2'); base[idx].vac_m2 = g('etM2');
+                base[idx].vac_r3 = g('etR3'); base[idx].vac_m3 = g('etM3');
+                base[idx].vac_r4 = g('etR4'); base[idx].vac_m4 = g('etM4');
+                base[idx].descansos = g('etDescansos').toUpperCase();
+                try { localStorage.setItem('baseDatosPersonal', JSON.stringify(base)); } catch (e) {}
+                // Respaldo por unidad en Firebase (como el resto de la app).
+                try {
+                    const porUnidad = {};
+                    base.forEach(function (r) {
+                        const id = String(r.unidad || '').trim().replace(/\//g, '-') || '__SIN_UNIDAD';
+                        if (!porUnidad[id]) porUnidad[id] = [];
+                        porUnidad[id].push(r);
+                    });
+                    Object.keys(porUnidad).forEach(function (id) {
+                        db.collection('baseDatosUnidades').doc(id).set({ personal: porUnidad[id] })
+                            .catch(function (e) { console.warn('No se pudo respaldar la unidad "' + id + '" en Firebase', e); });
+                    });
+                } catch (e) {}
+                // La plantilla se vuelve a llenar desde la base actualizada.
+                cerrarEtModal();
+                render();
+                // Advertencia: los datos también quedaron en la base de datos.
+                document.getElementById('et-aviso').classList.add('show');
+                if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            });
+
+            document.getElementById('etCancelar').addEventListener('click', cerrarEtModal);
+            document.getElementById('etAvisoOk').addEventListener('click', function () {
+                document.getElementById('et-aviso').classList.remove('show');
+            });
+            // Cerrar el modal tocando fuera de la caja.
+            document.getElementById('et-modal').addEventListener('click', function (e) { if (e.target === this) cerrarEtModal(); });
+            document.getElementById('et-aviso').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+        })();
     </script>
 </body>
 </html>

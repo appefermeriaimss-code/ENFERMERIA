@@ -7,6 +7,7 @@
 //   usuario            -> id del usuario con sesión iniciada (login)
 //   privilegio         -> '1' (administrador) o '2' (consulta)
 //   usuariosUnidades   -> mapa { usuario: unidad } capturado en usuarios.html
+//   usuariosTurnos     -> mapa { usuario: turno } capturado en usuarios.html (tanda 72)
 //   datosGeneralesUnidades -> mapa { unidad: datosGenerales } de datos_generales.html
 //
 // Expone el objeto global window.Sesion:
@@ -14,6 +15,9 @@
 //   Sesion.privilegio()         -> '1' | '2' ('1' por compatibilidad si falta)
 //   Sesion.esAdmin()            -> true solo para privilegio '1'
 //   Sesion.unidadAsignada()     -> 'HGR 1' (unidad del usuario; '' si no tiene)
+//   Sesion.turnoAsignado()      -> 'MATUTINO' (turno del usuario; '' si no tiene)
+//                                  (tanda 72: sexta columna de usuarios.html,
+//                                  con los valores del código turno.html)
 //   Sesion.unidadFija()         -> true si el usuario tiene unidad asignada
 //                                  y NO es administrador: la unidad se fija
 //                                  (sin opción de cambio) en kardex, anecdotario,
@@ -23,7 +27,11 @@
 //                                  (los formatos leen ese espejo)
 //   Sesion.aplicarMenu()        -> oculta del menú lateral las secciones que el
 //                                  privilegio no debe ver: privilegio 2 ve
-//                                  "Usuario" y "Datos" (sin Administración).
+//                                  "Usuario" y "Datos" (sin Administración) y,
+//                                  desde la tanda 72, SIN Kardex, Anecdotario,
+//                                  Minuto 31, Guardias festivas, Tiempo extra,
+//                                  Nivelaciones, Expediente electrónico ni
+//                                  Base de datos 08.
 //   Sesion.soloLectura()        -> true si el privilegio es 2: los catálogos del
 //   Sesion.montarMenuUsuario()  -> menú de la bolita (nombre, unidad, cerrar sesión)
 //   Sesion.montarGuiaUnidad()   -> guía de unidad hasta arriba de la página
@@ -32,9 +40,12 @@
 //
 // Reglas del sistema:
 //   Privilegio 1: ve todo (Usuario, Datos y Administración); cambios en todo.
-//   Privilegio 2 (tanda 42): ve Usuario (inicio, kárdex, anecdotario, base de
-//   datos xt, plantilla de servicio y por categoría) y puede usarlas; ve Datos
-//   en modo consulta (sin editar) y NO ve Administración.
+//   Privilegio 2 (tanda 42 + tanda 72): ve Usuario (inicio, add trabajador,
+//   base de datos xt, plantilla de servicio y por categoría, datos eliminados
+//   y fórmulas) y puede usarlas; ve Datos en modo consulta (sin editar) y NO
+//   ve Administración. Desde la tanda 72 tampoco ve Kardex, Anecdotario,
+//   Minuto 31, Guardias festivas, Tiempo extra, Nivelaciones, Expediente
+//   electrónico ni Base de datos 08.
 //   Si el usuario (privilegio 2) tiene unidad asignada, esa unidad se muestra
 //   automáticamente en kardex/anecdotario/base de datos/plantillas, sin cambio.
 (function () {
@@ -129,6 +140,16 @@
             var map = lsJson('usuariosUnidades', {}) || {};
             return String(map[u] || '').trim();
         },
+        // Tanda 72 — turno asignado al usuario: sexta columna de usuarios.html,
+        // tomada del catálogo del código turno.html (turnosHospital). Si el
+        // usuario tiene turno asignado, la base de datos (xt) lo muestra en
+        // automático al abrirla.
+        turnoAsignado: function () {
+            var u = this.usuario();
+            if (!u) return '';
+            var map = lsJson('usuariosTurnos', {}) || {};
+            return String(map[u] || '').trim();
+        },
         // ¿La unidad debe quedarse fija (sin selector)? Sí cuando el usuario
         // tiene unidad asignada y no es administrador.
         unidadFija: function () {
@@ -151,10 +172,16 @@
             }
             return null;
         },
-        // Menú según privilegio: privilegio 2 ve "Usuario" (inicio, kárdex,
-        // anecdotario, base de datos xt, plantillas) y "Datos" (en consulta);
-        // solo se oculta "Administración" (base de datos, unidades, usuarios).
+        // Menú según privilegio: privilegio 2 ve "Usuario" (inicio, add
+        // trabajador, base de datos xt, plantillas, datos eliminados y
+        // fórmulas) y "Datos" (en consulta); solo se oculta "Administración"
+        // (base de datos, unidades, usuarios). Tanda 72: además, privilegio 2
+        // NO ve Kardex, Anecdotario, Minuto 31, Guardias festivas, Tiempo
+        // extra, Nivelaciones, Expediente electrónico ni Base de datos 08.
         // Se llama después de que la página inserta menu.html en el sidebar.
+        MODULOS_OCULTOS_PRIV_2: ['link-kardex', 'link-anecdotario', 'link-minuto31',
+            'link-guardias-festivas', 'link-tiempo-extra', 'link-nivelaciones',
+            'link-expediente-electronico', 'link-base-datos-08'],
         aplicarMenu: function () {
             var secciones = document.querySelectorAll('.sidebar-section');
             if (!secciones.length) return;
@@ -169,6 +196,12 @@
                 var nombre = t ? sinAcentos(t.textContent) : '';
                 // Privilegio 2: sin Administración (Usuario y Datos visibles)
                 if (nombre === 'ADMINISTRACION') sec.style.display = 'none';
+            });
+            // Tanda 72 — privilegio 2: ocultar los módulos de la sección
+            // Usuario que solo corresponden al administrador.
+            this.MODULOS_OCULTOS_PRIV_2.forEach(function (id) {
+                var link = document.getElementById(id);
+                if (link) link.style.display = 'none';
             });
         },
         // Catálogos en modo consulta (privilegio 2, menú Datos).

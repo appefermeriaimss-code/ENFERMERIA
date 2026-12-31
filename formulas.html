@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fórmulas | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Sesión: privilegio y unidad asignada -->
+    <script src="sesion.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981;
+        }
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: 900px; margin: 0 auto; padding-bottom: 100px; }
+        .page-header { margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .page-header h1 { font-size: 22px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .page-header h1 i, .page-header h1 svg { width: 24px; height: 24px; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 13.5px; line-height: 1.5; max-width: 640px; }
+
+        .btn-agregar { display: inline-flex; align-items: center; gap: 8px; background: var(--primary-blue); color: #fff; border: none; border-radius: 10px; padding: 0 18px; height: 44px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: filter 0.15s; flex: none; }
+        .btn-agregar:hover { filter: brightness(1.08); }
+        .btn-agregar i, .btn-agregar svg { width: 16px; height: 16px; }
+
+        .form-card { background: white; border-radius: 16px; padding: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 22px; }
+        .section-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--primary-blue); margin: 0 0 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
+        .section-title i, .section-title svg { width: 18px; height: 18px; }
+
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .form-label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-input { min-height: 42px; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--text-main); background: white; outline: none; transition: border 0.2s; box-sizing: border-box; }
+        .form-input:focus { border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(17,42,73,0.10); }
+        textarea.form-input { height: 90px; resize: vertical; }
+        #fTexto { font-weight: 700; }
+
+        .cap-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .cap-box { border: 1.5px dashed var(--border-color); border-radius: 12px; padding: 12px; text-align: center; background: #fafbff; }
+        .cap-box input[type="file"] { display: none; }
+        .cap-btn { display: inline-flex; align-items: center; gap: 8px; background: white; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 0 14px; height: 40px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .cap-btn:hover { background: var(--light-blue); }
+        .cap-btn i, .cap-btn svg { width: 15px; height: 15px; }
+        .cap-prev { margin-top: 10px; }
+        .cap-prev img { max-width: 100%; max-height: 170px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .cap-hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+
+        .acciones { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+        .btn { display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 18px; height: 42px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: filter 0.15s; }
+        .btn i, .btn svg { width: 16px; height: 16px; }
+        .btn-primary { background: var(--primary-blue); color: #fff; }
+        .btn-outline { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-danger-outline { background: white; color: var(--danger); border: 1px solid #f3c7c7; }
+        .btn:hover { filter: brightness(1.08); }
+
+        /* Tarjeta de cada fórmula guardada */
+        .formula-card { background: white; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 18px; }
+        .formula-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+        .formula-texto { font-size: 16.5px; font-weight: 800; color: var(--primary-blue); margin: 0; line-height: 1.4; word-break: break-word; }
+        .formula-meta { font-size: 11.5px; color: var(--text-muted); margin: 6px 0 10px 0; }
+        .formula-desc { font-size: 13.5px; color: var(--text-main); line-height: 1.55; margin: 0 0 14px 0; white-space: pre-line; word-break: break-word; }
+        .formula-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .formula-fotos figure { margin: 0; text-align: center; }
+        .formula-fotos img { max-width: 100%; max-height: 300px; border-radius: 10px; border: 1px solid var(--border-color); }
+        .formula-fotos figcaption { font-size: 11px; color: var(--text-muted); margin-top: 5px; font-weight: 600; }
+        .btn-eliminar-mini { display: inline-flex; align-items: center; gap: 6px; background: white; color: var(--danger); border: 1px solid #f3c7c7; border-radius: 8px; padding: 7px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; flex: none; }
+        .btn-eliminar-mini:hover { background: #fef2f2; }
+        .btn-eliminar-mini i, .btn-eliminar-mini svg { width: 14px; height: 14px; }
+
+        .empty-note { text-align: center; color: var(--text-muted); font-size: 14px; padding: 26px 10px; }
+        .count-line { font-size: 13px; color: var(--text-muted); font-weight: 600; margin: 0 0 14px 0; }
+        .count-line b { color: var(--text-main); }
+
+        /* MODAL */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-overlay.show { display: flex; }
+        .modal-small { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-small p { font-size: 14.5px; color: var(--text-main); margin-bottom: 18px; font-weight: 600; line-height: 1.5; white-space: pre-line; }
+        .btn-modal { flex: 1; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; font-size: 14.5px; }
+        .btn-modal.btn-yes { background: var(--danger); color: white; }
+        .btn-modal.btn-no { background: white; color: var(--text-main); border: 1px solid var(--border-color); margin-right: 10px; }
+        .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
+
+        @media (max-width: 640px) {
+            .cap-row { grid-template-columns: 1fr; }
+            .formula-fotos { grid-template-columns: 1fr; }
+            .acciones .btn { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">FÓRMULAS</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <div>
+                        <h1><i data-lucide="calculator"></i> Fórmulas</h1>
+                        <p>Guarda las fórmulas que necesites: un texto, su descripción y dos capturas que se muestran abajo para complementar la descripción. Puedes agregar una, dos, tres o las que necesites.</p>
+                    </div>
+                    <button class="btn-agregar" id="btnAgregar"><i data-lucide="plus"></i> Agregar fórmula</button>
+                </div>
+
+                <!-- Formulario de nueva fórmula -->
+                <div class="form-card" id="formFormula" style="display:none;">
+                    <h3 class="section-title"><i data-lucide="plus"></i> Nueva fórmula</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="fTexto">FÓRMULA (TEXTO)</label>
+                        <input type="text" id="fTexto" class="form-input" placeholder="Escribe aquí la fórmula…" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="fDesc">DESCRIPCIÓN</label>
+                        <textarea id="fDesc" class="form-input" placeholder="Describe la fórmula: qué calcula, cómo se usa…"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <span class="form-label">CAPTURAS (DOS FOTOGRAFÍAS QUE COMPLEMENTAN LA DESCRIPCIÓN)</span>
+                        <div class="cap-row">
+                            <div class="cap-box">
+                                <input type="file" id="fFoto1" accept="image/*">
+                                <button type="button" class="cap-btn" id="btnFoto1"><i data-lucide="image-plus"></i> Captura 1</button>
+                                <div class="cap-prev" id="prevFoto1"></div>
+                            </div>
+                            <div class="cap-box">
+                                <input type="file" id="fFoto2" accept="image/*">
+                                <button type="button" class="cap-btn" id="btnFoto2"><i data-lucide="image-plus"></i> Captura 2</button>
+                                <div class="cap-prev" id="prevFoto2"></div>
+                            </div>
+                        </div>
+                        <p class="cap-hint">Las capturas se muestran debajo de la fórmula guardada. Puedes subir fotos de la galería o tomar una captura de pantalla.</p>
+                    </div>
+                    <div class="acciones">
+                        <button class="btn btn-primary" id="btnGuardar"><i data-lucide="save"></i> Guardar fórmula</button>
+                        <button class="btn btn-outline" id="btnCancelar"><i data-lucide="x"></i> Cancelar</button>
+                    </div>
+                </div>
+
+                <!-- Lista de fórmulas guardadas -->
+                <p class="count-line" id="fCount">Sin fórmulas guardadas todavía.</p>
+                <div id="listaFormulas"></div>
+                <div id="sinFormulas" class="empty-note">Pulsa «Agregar fórmula» para guardar tu primera fórmula: texto, descripción y dos capturas.</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de la app (confirmación / aviso) -->
+    <div id="app-modal" class="modal-overlay">
+        <div class="modal-small">
+            <p id="app-modal-msg"></p>
+            <div style="display:flex;">
+                <div id="app-modal-buttons" style="display:flex; flex:1;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Firebase (mismo proyecto que el resto de la app)
+        const firebaseConfig = {
+          apiKey: "AIzaSyDAZHnxHZfN4XnZqwFtbsxXry3Oj71A7NU",
+          authDomain: "enfermeria-8c5cb.firebaseapp.com",
+          projectId: "enfermeria-8c5cb",
+          storageBucket: "enfermeria-8c5cb.firebasestorage.app",
+          messagingSenderId: "225030086000",
+          appId: "1:225030086000:web:9ef3a5167dec1b5bba03b5",
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = (sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || 'Trabajador';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        // Menú de usuario (bolita): nombre, unidad asignada y cerrar sesión
+        if (window.Sesion) Sesion.montarMenuUsuario();
+
+        // ============================================================
+        //  Tanda 72 — FÓRMULAS
+        //  Cada fórmula guarda: texto de la fórmula, descripción y DOS
+        //  capturas (fotografías) que se muestran abajo para complementar
+        //  la descripción. Se puede agregar una, dos, tres... las que
+        //  necesite el usuario.
+        //  Guardado: localStorage 'formulasApp' + colección 'formulas'
+        //  de Firebase (respaldo para verlas en cualquier equipo).
+        //  Las imágenes se comprimen en el navegador (máx. 900 px de ancho,
+        //  JPEG) para que quepan en el almacenamiento y en la nube.
+        // ============================================================
+        const FORMULAS_KEY = 'formulasApp';
+        let FORMULAS = [];
+        let foto1 = '', foto2 = '';   // base64 de las capturas del formulario
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+        function cargarLocal() {
+            try { return (JSON.parse(localStorage.getItem(FORMULAS_KEY) || '[]') || []); } catch (e) { return []; }
+        }
+        function guardarLocal() {
+            try { localStorage.setItem(FORMULAS_KEY, JSON.stringify(FORMULAS)); }
+            catch (e) {
+                console.warn('No se pudo guardar en localStorage', e);
+                appAlert('No se pudo guardar en este equipo (almacenamiento del navegador lleno).\nLas fórmulas siguen respaldadas en la nube.');
+            }
+        }
+        function p2(n) { return (n < 10 ? '0' : '') + n; }
+        function fechaAhora() {
+            const d = new Date();
+            return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+        }
+
+        // ---- Modal de la app ----
+        function appModal(msg, buttons) {
+            const m = document.getElementById('app-modal');
+            document.getElementById('app-modal-msg').textContent = msg;
+            const bw = document.getElementById('app-modal-buttons');
+            bw.innerHTML = '';
+            buttons.forEach(b => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-modal ' + (b.cls || 'btn-ok');
+                btn.textContent = b.label;
+                btn.onclick = () => { m.classList.remove('show'); if (b.onClick) b.onClick(); };
+                bw.appendChild(btn);
+            });
+            m.classList.add('show');
+        }
+        function appAlert(msg, onOk) {
+            appModal(msg, [{ label: 'Aceptar', cls: 'btn-ok', onClick: onOk }]);
+        }
+        function appConfirm(msg, onYes) {
+            appModal(msg, [
+                { label: 'No, cancelar', cls: 'btn-no' },
+                { label: 'Sí, continuar', cls: 'btn-yes', onClick: onYes }
+            ]);
+        }
+
+        // ---- Compresión de imágenes en el navegador ----
+        // Lee un archivo de imagen y lo devuelve como JPEG base64 de máximo
+        // 900 px de ancho (calidad 0.62): suficiente para leer una captura y
+        // ligero para el almacenamiento y la nube.
+        function comprimirImagen(file, alDestino) {
+            if (!file) return;
+            if (!/^image\//.test(file.type)) { appAlert('El archivo de la captura debe ser una imagen.'); return; }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const MAXW = 900;
+                    let w = img.width, h = img.height;
+                    if (w > MAXW) { h = Math.round(h * MAXW / w); w = MAXW; }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    alDestino(canvas.toDataURL('image/jpeg', 0.62));
+                };
+                img.onerror = function () { appAlert('No se pudo leer la imagen.'); };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ---- Formulario ----
+        function abrirForm() {
+            foto1 = ''; foto2 = '';
+            document.getElementById('fTexto').value = '';
+            document.getElementById('fDesc').value = '';
+            document.getElementById('prevFoto1').innerHTML = '';
+            document.getElementById('prevFoto2').innerHTML = '';
+            document.getElementById('formFormula').style.display = '';
+            document.getElementById('fTexto').focus();
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+            document.getElementById('formFormula').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function cerrarForm() {
+            const sucio = String(document.getElementById('fTexto').value || '').trim() !== ''
+                || String(document.getElementById('fDesc').value || '').trim() !== ''
+                || foto1 || foto2;
+            if (sucio) {
+                appConfirm('¿Descartar la fórmula que estás capturando?', function () {
+                    document.getElementById('formFormula').style.display = 'none';
+                });
+            } else {
+                document.getElementById('formFormula').style.display = 'none';
+            }
+        }
+        function guardarFormula() {
+            const texto = String(document.getElementById('fTexto').value || '').trim();
+            const desc = String(document.getElementById('fDesc').value || '').trim();
+            if (!texto) { appAlert('Escribe el texto de la fórmula.'); return; }
+            const reg = {
+                texto: texto,
+                descripcion: desc,
+                foto1: foto1 || '',
+                foto2: foto2 || '',
+                creadoPor: (window.Sesion && Sesion.usuario()) || '',
+                creadoNombre: String((sessionStorage.getItem('nombre') || localStorage.getItem('nombre')) || '').trim(),
+                creadoFecha: fechaAhora(),
+                ts: Date.now()
+            };
+            FORMULAS.push(reg);
+            guardarLocal();
+            // Respaldo en la nube: la fórmula queda disponible en cualquier
+            // equipo (se guarda por su timestamp como id).
+            reg.fbId = 'f' + reg.ts;
+            try {
+                db.collection('formulas').doc(reg.fbId).set(reg).catch(function (e) {
+                    console.warn('No se pudo respaldar la fórmula en Firebase', e);
+                });
+            } catch (e) {}
+            guardarLocal();
+            // Cerrar y repintar
+            document.getElementById('fTexto').value = '';
+            document.getElementById('fDesc').value = '';
+            foto1 = ''; foto2 = '';
+            document.getElementById('prevFoto1').innerHTML = '';
+            document.getElementById('prevFoto2').innerHTML = '';
+            document.getElementById('formFormula').style.display = 'none';
+            pintarLista();
+            appAlert('Fórmula guardada correctamente.');
+        }
+
+        // ---- Lista ----
+        function pintarLista() {
+            const cont = document.getElementById('listaFormulas');
+            const vacio = document.getElementById('sinFormulas');
+            const count = document.getElementById('fCount');
+            if (!FORMULAS.length) {
+                cont.innerHTML = '';
+                vacio.style.display = '';
+                count.textContent = 'Sin fórmulas guardadas todavía.';
+                return;
+            }
+            vacio.style.display = 'none';
+            count.innerHTML = '<b>' + FORMULAS.length + '</b> fórmula(s) guardada(s).';
+            let html = '';
+            FORMULAS.slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }).forEach(function (f) {
+                const meta = [];
+                if (f.creadoNombre) meta.push(esc(f.creadoNombre));
+                else if (f.creadoPor) meta.push(esc(f.creadoPor));
+                if (f.creadoFecha) meta.push(esc(f.creadoFecha));
+                html += '<div class="formula-card" data-fb="' + esc(f.fbId || '') + '">'
+                    + '<div class="formula-head">'
+                    + '<p class="formula-texto">' + esc(f.texto) + '</p>'
+                    + '<button type="button" class="btn-eliminar-mini" data-fb="' + esc(f.fbId || '') + '" data-ts="' + (f.ts || 0) + '"><i data-lucide="trash-2"></i> Eliminar</button>'
+                    + '</div>'
+                    + (meta.length ? '<p class="formula-meta">' + meta.join(' · ') + '</p>' : '')
+                    + (f.descripcion ? '<p class="formula-desc">' + esc(f.descripcion) + '</p>' : '')
+                    + '<div class="formula-fotos">'
+                    + (f.foto1
+                        ? '<figure><img src="' + f.foto1 + '" alt="Captura 1 de la fórmula"><figcaption>Captura 1</figcaption></figure>'
+                        : '<figure></figure>')
+                    + (f.foto2
+                        ? '<figure><img src="' + f.foto2 + '" alt="Captura 2 de la fórmula"><figcaption>Captura 2</figcaption></figure>'
+                        : '<figure></figure>')
+                    + '</div>'
+                    + '</div>';
+            });
+            cont.innerHTML = html;
+            // Eliminar fórmula (con confirmación)
+            cont.querySelectorAll('.btn-eliminar-mini').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    const ts = parseInt(b.dataset.ts, 10) || 0;
+                    const fbId = b.dataset.fb || '';
+                    appConfirm('¿Eliminar esta fórmula?\n«' + ((FORMULAS.find(f => (f.ts || 0) === ts) || {}).texto || '') + '»', function () {
+                        FORMULAS = FORMULAS.filter(f => (f.ts || 0) !== ts);
+                        guardarLocal();
+                        if (fbId) {
+                            try { db.collection('formulas').doc(fbId).delete().catch(function (e) {}); } catch (e) {}
+                        }
+                        pintarLista();
+                    });
+                });
+            });
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+
+        // ---- Fusión local + nube ----
+        function fusionar(listas) {
+            const vistas = {};
+            const out = [];
+            listas.forEach(function (lista) {
+                (lista || []).forEach(function (f) {
+                    if (!f || !f.texto) return;
+                    const k = String(f.ts || '') + '|' + String(f.texto || '');
+                    if (vistas[k]) {
+                        // conserva el fbId si alguna copia lo trae
+                        if (f.fbId && !vistas[k].fbId) vistas[k].fbId = f.fbId;
+                        return;
+                    }
+                    vistas[k] = f;
+                    out.push(f);
+                });
+            });
+            return out;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('menu.html').then(res => res.text()).then(html => {
+                document.getElementById('sidebar').innerHTML = html;
+                if (window.Sesion) Sesion.aplicarMenu();
+                lucide.createIcons();
+                const link = document.getElementById('link-formulas');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Local primero; luego se fusiona lo que haya en la nube.
+            FORMULAS = fusionar([cargarLocal()]);
+            pintarLista();
+
+            db.collection('formulas').get().then(snap => {
+                const nube = [];
+                snap.forEach(function (doc) {
+                    const d = doc.data() || {};
+                    d.fbId = doc.id;
+                    nube.push(d);
+                });
+                FORMULAS = fusionar([cargarLocal(), nube]);
+                guardarLocal();
+                pintarLista();
+            }).catch(error => {
+                console.error('Error al cargar las fórmulas de Firebase: ', error);
+            });
+
+            // Formulario
+            document.getElementById('btnAgregar').addEventListener('click', abrirForm);
+            document.getElementById('btnCancelar').addEventListener('click', cerrarForm);
+            document.getElementById('btnGuardar').addEventListener('click', guardarFormula);
+            document.getElementById('btnFoto1').addEventListener('click', function () { document.getElementById('fFoto1').click(); });
+            document.getElementById('btnFoto2').addEventListener('click', function () { document.getElementById('fFoto2').click(); });
+            document.getElementById('fFoto1').addEventListener('change', function (e) {
+                comprimirImagen(e.target.files && e.target.files[0], function (b64) {
+                    foto1 = b64;
+                    document.getElementById('prevFoto1').innerHTML = '<img src="' + b64 + '" alt="Captura 1">';
+                });
+                e.target.value = '';
+            });
+            document.getElementById('fFoto2').addEventListener('change', function (e) {
+                comprimirImagen(e.target.files && e.target.files[0], function (b64) {
+                    foto2 = b64;
+                    document.getElementById('prevFoto2').innerHTML = '<img src="' + b64 + '" alt="Captura 2">';
+                });
+                e.target.value = '';
+            });
+        });
+    </script>
+</body>
+</html>

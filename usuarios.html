@@ -53,7 +53,7 @@
 
         /* Tabla (mismo estilo que Turno) */
         .table-responsive { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-color); background: white; }
-        .data-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+        .data-table { width: 100%; border-collapse: collapse; min-width: 640px; }
         .data-table th { background-color: var(--light-blue); color: var(--primary-blue); font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 12px 10px; text-align: center; border-bottom: 2px solid var(--border-color); }
         .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); text-align: center; }
         .data-table tbody tr:last-child td { border-bottom: none; }
@@ -123,12 +123,13 @@
                                     <th>NOMBRE</th>
                                     <th>PRIVILEGIO</th>
                                     <th>UNIDAD</th>
+                                    <th>TURNO</th>
                                 </tr>
                             </thead>
                             <tbody id="usr-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">Los usuarios y sus nombres vienen del Google Sheets del inicio de sesión (se registran en Firebase al entrar). Elige la <b>unidad</b> de cada usuario en la lista desplegable: son las unidades del catálogo <b>Unidades</b> (ya no se escribe a mano). Guarda con el botón flotante.</p>
+                    <p class="help-line">Los usuarios y sus nombres vienen del Google Sheets del inicio de sesión (se registran en Firebase al entrar). Elige la <b>unidad</b> de cada usuario en la lista desplegable: son las unidades del catálogo <b>Unidades</b> (ya no se escribe a mano). La columna <b>Turno</b> (tanda 72) toma los valores del catálogo del código <b>Turno</b>; si el usuario tiene turno asignado, la Base de Datos (xt) lo muestra en automático al abrirla. Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -176,8 +177,17 @@
         // ============================================================
         const UNIDADES_KEY = 'unidadesHospital';
         const UNIDADES_MAP_KEY = 'usuariosUnidades';
+        // Tanda 72 — turno por usuario: sexta columna con los valores del
+        // catálogo del código turno.html (turnosHospital). Se guarda en
+        // localStorage 'usuariosTurnos' y en Firebase
+        // (configuracion/usuariosTurnos) como respaldo.
+        const TURNOS_MAP_KEY = 'usuariosTurnos';
+        const TURNOS_KEY = 'turnosHospital';
+        const TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
         let UNIDADES = [];
         let UNIDADES_MAP = {};
+        let TURNOS = TURNOS_DEFAULT.slice();
+        let TURNOS_MAP = {};
         let USUARIOS = [];       // {usuario, nombre, privilegio}
         let isEditing = false;
 
@@ -205,13 +215,28 @@
         function saveMap() {
             try { localStorage.setItem(UNIDADES_MAP_KEY, JSON.stringify(UNIDADES_MAP)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
         }
+        // Tanda 72 — turno por usuario: carga del catálogo y del mapa guardado.
+        function loadTurnos() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(TURNOS_KEY) || '[]') || [];
+                const limpio = arr.map(v => String(v || '').trim()).filter(v => v && v.toUpperCase() !== 'SIN ASIGNAR');
+                TURNOS = limpio.length ? limpio : TURNOS_DEFAULT.slice();
+            } catch (e) { TURNOS = TURNOS_DEFAULT.slice(); }
+        }
+        function loadMapTurnos() {
+            try { TURNOS_MAP = JSON.parse(localStorage.getItem(TURNOS_MAP_KEY) || '{}') || {}; } catch (e) { TURNOS_MAP = {}; }
+        }
+        function saveMapTurnos() {
+            try { localStorage.setItem(TURNOS_MAP_KEY, JSON.stringify(TURNOS_MAP)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+        }
 
         // Tabla: una fila por usuario; la unidad es un <select> con el
-        // catálogo de unidades (más la que ya tenga asignada el usuario).
+        // catálogo de unidades y el turno (tanda 72) un <select> con los
+        // turnos del código turno.html.
         function buildTable() {
             const tbody = document.getElementById('usr-tbody');
             if (!USUARIOS.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="empty-users">Aún no hay usuarios: se registran solos cuando alguien inicia sesión.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-users">Aún no hay usuarios: se registran solos cuando alguien inicia sesión.</td></tr>';
                 return;
             }
             let html = '';
@@ -225,16 +250,29 @@
                 unidades.forEach(v => {
                     optHtml += '<option value="' + esc(v) + '"' + (v === un ? ' selected' : '') + '>' + esc(v) + '</option>';
                 });
+                // Tanda 72 — turno del usuario: catálogo del código turno.html.
+                const tu = String(TURNOS_MAP[u.usuario] || '').trim();
+                let optTurno = '<option value="">Sin asignar</option>';
+                const turnos = TURNOS.slice();
+                if (tu && turnos.map(t => t.toUpperCase()).indexOf(tu.toUpperCase()) < 0) turnos.push(tu);
+                turnos.forEach(v => {
+                    optTurno += '<option value="' + esc(v) + '"' + (v.toUpperCase() === tu.toUpperCase() ? ' selected' : '') + '>' + esc(v) + '</option>';
+                });
                 html += '<tr>'
                     + '<td class="row-num">' + (i + 1) + '</td>'
                     + '<td class="u-cell">' + esc(u.usuario) + '</td>'
                     + '<td class="n-cell">' + esc(u.nombre) + '</td>'
                     + '<td class="p-cell">' + esc(u.privilegio || '') + '</td>'
                     + '<td><select class="form-input-table usr-unidad" data-usuario="' + esc(u.usuario) + '" ' + (isEditing ? '' : 'disabled') + ' style="-webkit-appearance:none; appearance:none; cursor:pointer;">' + optHtml + '</select></td>'
+                    + '<td><select class="form-input-table usr-turno" data-usuario="' + esc(u.usuario) + '" ' + (isEditing ? '' : 'disabled') + ' style="-webkit-appearance:none; appearance:none; cursor:pointer;">' + optTurno + '</select></td>'
                     + '</tr>';
             });
             tbody.innerHTML = html;
             document.querySelectorAll('.usr-unidad').forEach(sel => {
+                sel.disabled = !isEditing;
+                sel.addEventListener('change', () => marcarPendiente());
+            });
+            document.querySelectorAll('.usr-turno').forEach(sel => {
                 sel.disabled = !isEditing;
                 sel.addEventListener('change', () => marcarPendiente());
             });
@@ -243,6 +281,15 @@
         function recolectarMap() {
             const map = {};
             document.querySelectorAll('.usr-unidad').forEach(sel => {
+                const u = sel.getAttribute('data-usuario');
+                if (u) map[u] = String(sel.value || '').trim();
+            });
+            return map;
+        }
+        // Tanda 72 — recolecta el mapa usuario -> turno de la columna Turno.
+        function recolectarMapTurnos() {
+            const map = {};
+            document.querySelectorAll('.usr-turno').forEach(sel => {
                 const u = sel.getAttribute('data-usuario');
                 if (u) map[u] = String(sel.value || '').trim();
             });
@@ -262,19 +309,33 @@
                 document.getElementById('sidebar').classList.toggle('open');
             });
 
-            // Local primero: unidades + unidades por usuario
+            // Local primero: unidades + unidades por usuario + turnos
             loadUnidades();
             loadMap();
+            loadTurnos();
+            loadMapTurnos();
             buildTable();
 
             // Refrescar el catálogo de unidades (configuracion/unidades) por si
             // se acaban de capturar en Unidades.
-            db.collection('configuracion').doc('unidades').get().then(dUni => {
+            Promise.all([
+                db.collection('configuracion').doc('unidades').get(),
+                db.collection('configuracion').doc('turnos').get(),
+                db.collection('configuracion').doc('usuariosTurnos').get()
+            ]).then(([dUni, dTur, dTurMap]) => {
                 if (dUni.exists && Array.isArray(dUni.data().unidades)) {
                     try { localStorage.setItem(UNIDADES_KEY, JSON.stringify(dUni.data().unidades)); } catch (e) {}
                     loadUnidades();
-                    buildTable();
                 }
+                if (dTur.exists && Array.isArray(dTur.data().turnos)) {
+                    try { localStorage.setItem(TURNOS_KEY, JSON.stringify(dTur.data().turnos)); } catch (e) {}
+                    loadTurnos();
+                }
+                if (dTurMap.exists && dTurMap.data() && dTurMap.data().turnos) {
+                    TURNOS_MAP = dTurMap.data().turnos || {};
+                    saveMapTurnos();
+                }
+                buildTable();
             }).catch(() => {});
 
             // Usuarios: colección "usuarios" de Firebase (los registra el inicio de
@@ -307,25 +368,30 @@
             btnEditar.addEventListener('click', function() {
                 if (!isEditing) {
                     isEditing = true;
-                    document.querySelectorAll('.usr-unidad').forEach(sel => sel.disabled = false);
+                    document.querySelectorAll('.usr-unidad, .usr-turno').forEach(sel => sel.disabled = false);
                     btnEditar.classList.remove('edit-mode');
                     btnEditar.classList.add('save-mode');
                     btnEditar.innerHTML = saveIcon;
                 } else {
                     isEditing = false;
-                    document.querySelectorAll('.usr-unidad').forEach(sel => sel.disabled = true);
+                    document.querySelectorAll('.usr-unidad, .usr-turno').forEach(sel => sel.disabled = true);
 
                     // Guardar el mapa usuario -> unidad: localStorage + Firebase
                     UNIDADES_MAP = recolectarMap();
                     saveMap();
-                    db.collection('configuracion').doc('usuariosUnidades').set({ unidades: UNIDADES_MAP })
-                        .then(() => {
-                            document.getElementById('modal-success').style.display = 'flex';
-                            lucide.createIcons();
-                        }).catch(error => {
-                            console.error('Error guardando en Firebase: ', error);
-                            alert('Se guardó localmente, pero no se pudo respaldar en Firebase.');
-                        });
+                    // Tanda 72 — mapa usuario -> turno: localStorage + Firebase
+                    TURNOS_MAP = recolectarMapTurnos();
+                    saveMapTurnos();
+                    Promise.all([
+                        db.collection('configuracion').doc('usuariosUnidades').set({ unidades: UNIDADES_MAP }),
+                        db.collection('configuracion').doc('usuariosTurnos').set({ turnos: TURNOS_MAP })
+                    ]).then(() => {
+                        document.getElementById('modal-success').style.display = 'flex';
+                        lucide.createIcons();
+                    }).catch(error => {
+                        console.error('Error guardando en Firebase: ', error);
+                        alert('Se guardó localmente, pero no se pudo respaldar en Firebase.');
+                    });
 
                     btnEditar.classList.remove('save-mode');
                     btnEditar.classList.add('edit-mode');
