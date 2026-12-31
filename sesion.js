@@ -158,11 +158,34 @@
             return !this.esAdmin() && !!this.unidadAsignada();
         },
         // Datos generales guardados por unidad (datos_generales.html).
+        // Tanda 74: si la clave EXACTA no está, se busca por comparación
+        // NORMALIZADA (mayúsculas/minúsculas, acentos y espacios múltiples).
+        // Así, un registro cuya unidad vino escrita distinta al catálogo
+        // (p. ej. "H.G.Z. NO. 24" en el CSV contra "H.G.Z. No. 24" en el
+        // catálogo) ya no pierde sus datos generales en kárdex y
+        // anecdotarios: antes el kárdex masivo salía con los encabezados de
+        // OTRA unidad (la del doc general) por no encontrar la clave exacta.
         datosGeneralesDe: function (unidad) {
             var map = lsJson('datosGeneralesUnidades', {}) || {};
             var u = String(unidad || '').trim();
             var d = (u && map[u]) ? map[u] : null;
-            return (d && typeof d === 'object') ? d : null;
+            if (d && typeof d === 'object') return d;
+            var norm = function (s) {
+                return String(s == null ? '' : s).trim().toUpperCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/\s+/g, ' ');
+            };
+            var nu = norm(u);
+            if (nu) {
+                var keys = Object.keys(map);
+                for (var i = 0; i < keys.length; i++) {
+                    if (norm(keys[i]) === nu) {
+                        var dd = map[keys[i]];
+                        return (dd && typeof dd === 'object') ? dd : null;
+                    }
+                }
+            }
+            return null;
         },
         // Deja el espejo 'datosGenerales' (que leen los formatos) con los datos
         // de la unidad indicada, si existen; si no, no lo toca.

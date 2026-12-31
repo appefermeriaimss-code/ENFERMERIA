@@ -180,11 +180,13 @@
         const DESCANSOS_KEY = 'descansosHospital';
         const TOTAL = 16;
         const SIN_ASIGNAR = 'Sin asignar';
-        // Las 14 que ya están determinadas en el kárdex + LUN-VIER (para JA) + 1 vacía
+        // Las 14 que ya están determinadas en el kárdex + LUN-VIER (para JA)
+        // + L-M-J-V (lunes, martes, jueves y viernes). Tanda 61: la casilla
+        // 16 ya no nace vacía.
         const DEFAULTS = [
             'LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN',
             'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO',
-            'LUN-VIER',''
+            'LUN-VIER','L-M-J-V'
         ];
 
         let DESCANSOS = DEFAULTS.slice();

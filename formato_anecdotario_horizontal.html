@@ -759,7 +759,9 @@
             const anverso = document.getElementById('anecdotario-anverso');
             const reverso = document.getElementById('anecdotario-reverso');
 
-            renderizarPagina(anverso, orientation).then(canvas1 => {
+            // Tanda 74: se DEVUELVE la promesa para que la descarga masiva sepa
+            // cuándo terminó el guardado real del PDF.
+            return renderizarPagina(anverso, orientation).then(canvas1 => {
                 pegarCanvasEnPdf(pdf, canvas1);
                 pdf.addPage();
                 return renderizarPagina(reverso, orientation);
@@ -782,7 +784,13 @@
                 lucide.createIcons();
             }).catch(err => {
                 console.error(err);
-                alert('Error al generar el PDF. Revisa la consola.');
+                // Tanda 74: en descarga masiva el alert() congela TODO (también
+                // la pestaña de la Base de Datos); se avisa por consola.
+                if (localStorage.getItem('bulkPDF') === '1') {
+                    console.error('Error al generar el PDF (masiva):', err);
+                } else {
+                    alert('Error al generar el PDF. Revisa la consola.');
+                }
                 setBusy(false);
                 lucide.createIcons();
             });
@@ -831,11 +839,16 @@
     localStorage.removeItem('autoDownloadPDF');
     var esBulk = localStorage.getItem('bulkPDF') === '1';
     setTimeout(function () {
-      descargarPDF(ori);
-      if (esBulk) setTimeout(function () {
-        localStorage.removeItem('bulkPDF');
+      // Tanda 74: descargarPDF devuelve una promesa; el aviso a la Base de
+      // Datos se manda cuando el PDF de VERDAD se guardó (antes: 3 s fijos,
+      // que en equipos lentos navegaba el iframe a mitad de la generación).
+      var p = null;
+      try { p = descargarPDF(ori); } catch (e) { console.error(e); }
+      if (!esBulk) return;
+      Promise.resolve(p).catch(function () {}).then(function () {
+        try { localStorage.removeItem('bulkPDF'); } catch (e) {}
         if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'pdf-done', formato: 'anecdotario' }, '*');
-      }, 3000);
+      });
     }, 1500);
   }
   setTimeout(intentarAuto, 1200);

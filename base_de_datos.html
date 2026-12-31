@@ -2873,6 +2873,22 @@
         var bulkDone = 0;
         var bulkIframe = null;
         var bulkListener = null;
+        // Tanda 74 — perro guardián: si un PDF tarda más de 90 s en avisar
+        // (página atascada, sin conexión, equipo muy lento), la cola CONTINÚA
+        // con el siguiente en lugar de quedarse congelada para siempre.
+        var bulkWatchdog = null;
+        function arrancarBulkWatchdog() {
+            if (bulkWatchdog) clearTimeout(bulkWatchdog);
+            bulkWatchdog = setTimeout(function () {
+                bulkWatchdog = null;
+                if (!bulkQueue.length) return;
+                console.warn('Descarga masiva: un PDF tardó más de 90 s; se continúa con el siguiente.');
+                procesarSiguienteBulk();
+            }, 90000);
+        }
+        function pararBulkWatchdog() {
+            if (bulkWatchdog) { clearTimeout(bulkWatchdog); bulkWatchdog = null; }
+        }
         function actualizarBulkStop() {
             var btn = document.getElementById('bulkStop');
             var cnt = document.getElementById('bulkStopCount');
@@ -2887,6 +2903,7 @@
         function detenerDescargaMasiva() {
             var hechos = bulkDone, total = bulkTotal;
             bulkQueue.length = 0;
+            pararBulkWatchdog();
             if (bulkListener) { window.removeEventListener('message', bulkListener); bulkListener = null; }
             if (bulkIframe) { try { bulkIframe.src = 'about:blank'; } catch (e) {} }
             ocultarBulkStop();
@@ -3119,6 +3136,7 @@
             if (bulkListener) { window.removeEventListener('message', bulkListener); }
             bulkListener = function (e) {
                 if (e.data && e.data.type === 'pdf-done') {
+                    pararBulkWatchdog();
                     bulkDone++;
                     actualizarBulkStop();
                     setTimeout(procesarSiguienteBulk, 600);
@@ -3131,6 +3149,7 @@
         }
         function procesarSiguienteBulk() {
             if (!bulkQueue.length) {
+                pararBulkWatchdog();
                 if (bulkListener) { window.removeEventListener('message', bulkListener); bulkListener = null; }
                 ocultarBulkStop();
                 bulkTotal = 0; bulkDone = 0;
@@ -3159,6 +3178,9 @@
                 localStorage.setItem('bulkPDF', '1');
                 bulkIframe.src = 'formato_anecdotario_vertical.html?b=' + ts;
             }
+            // Tanda 74: el aviso ahora llega cuando el PDF se guardó de verdad;
+            // el perro guardián cubre el caso extremo en el que nunca llegue.
+            arrancarBulkWatchdog();
         }
 </script>
 </body>

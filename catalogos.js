@@ -26,10 +26,12 @@
     var CONTRATACIONES_KEY = 'contratacionesHospital';
 
     var TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
+    // Tanda 61: la casilla 16 trae por default L-M-J-V (igual que el
+    // catálogo ya capturado en descansos.html).
     var DESCANSOS_DEFAULT = [
         'LUN-MAR', 'MAR-MIE', 'MIE-JUE', 'JUE-VIE', 'VIE-SAB', 'SAB-DOM', 'DOM-LUN',
         'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO',
-        'LUN A VIER', ''
+        'LUN A VIER', 'L-M-J-V'
     ];
     var SERVICIOS_DEFAULT = [];
     var CONTRATACIONES_DEFAULT = ['BASE', 'HONORARIOS', 'EVENTUAL', 'CONFIANZA', 'INTERINATO'];
@@ -68,15 +70,19 @@
             var todos = this.descansos();
             var norm = function (v) { return String(v || '').toUpperCase().replace(/\s+/g, ''); };
             var esJA = function (v) { var n = norm(v); return n === 'LUN-VIER' || n === 'LUNAVIER'; };
-            var esPareado = function (v) { return norm(v).indexOf('-') >= 0 && !esJA(v); };
+            // Tanda 61: L-M-J-V (lunes, martes, jueves y viernes) es un
+            // descanso especial: se muestra para cualquier turno.
+            var esLMJV = function (v) { return norm(v).replace(/[\s-]+/g, '') === 'LMJV'; };
+            var esPareado = function (v) { return norm(v).indexOf('-') >= 0 && !esJA(v) && !esLMJV(v); };
             var esIndividual = function (v) { return norm(v).indexOf('-') < 0 && !esJA(v); };
             var base;
             if (t === 'JA') base = todos.filter(esJA);
             else if (t === 'NOCTURNO') base = todos.filter(esIndividual);
             else if (t === 'MATUTINO' || t === 'VESPERTINO') base = todos.filter(esPareado);
             else base = todos; // turno desconocido: todos
-            // El descanso de rango LUN A VIER está disponible para cualquier turno.
-            todos.filter(esJA).forEach(function (v) { if (base.indexOf(v) < 0) base.push(v); });
+            // El descanso de rango LUN A VIER y el L-M-J-V están disponibles
+            // para cualquier turno.
+            todos.filter(function (v) { return esJA(v) || esLMJV(v); }).forEach(function (v) { if (base.indexOf(v) < 0) base.push(v); });
             return base;
         },
 

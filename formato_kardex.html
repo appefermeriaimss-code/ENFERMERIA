@@ -1213,19 +1213,37 @@
 
             let filename = 'Kardex_Vacacional_2027.pdf';
             if (loadedData && loadedData.nombre) {
-                filename = (`Kardex - ${loadedData.turno || 'TURNO'} - ${loadedData.categoria || 'CAT'} - ${loadedData.matricula || ''} - ${loadedData.nombre}.pdf`).toUpperCase();
+                // Tanda 74: los "/" y "\\" del nombre/categoría/turno se
+                // sustituyen (igual que en los anecdotarios): un nombre de
+                // archivo con diagonal hace fallar la descarga en algunos
+                // navegadores.
+                const sanea = (v) => String(v == null ? '' : v).replace(/[\\\/]/g, '-');
+                filename = (`Kardex - ${sanea(loadedData.turno || 'TURNO')} - ${sanea(loadedData.categoria || 'CAT')} - ${sanea(loadedData.matricula || '')} - ${sanea(loadedData.nombre)}.pdf`).toUpperCase();
             }
 
             pdf.save(filename);
 
             button.innerHTML = originalText;
             button.disabled = false;
+            // Tanda 74: marca de que el PDF YA se guardó. La descarga masiva
+            // espera esta marca para avisar a la Base de Datos (antes avisaba
+            // con 3 s fijos y el iframe se navegaba a mitad de la generación:
+            // de 484 kárdex solo bajaba el último).
+            try { window.__pdfSaveOk = true; } catch (e) {}
         }).catch(err => {
             console.error(err);
             if (document.body.contains(wrapper)) {
                 document.body.removeChild(wrapper);
             }
-            alert("Error al generar PDF");
+            // Tanda 74: en descarga masiva el alert() congela TODO (incluida la
+            // pestaña de la Base de Datos): se avisa por consola y se marca el
+            // fallo para que la cola continúe con el siguiente trabajador.
+            if (localStorage.getItem('bulkPDF') === '1') {
+                console.error('Error al generar PDF (masiva):', err);
+            } else {
+                alert("Error al generar PDF");
+            }
+            try { window.__pdfSaveErr = true; } catch (e) {}
             button.innerHTML = originalText;
             button.disabled = false;
         });
@@ -1278,10 +1296,26 @@
     setTimeout(function () {
       var btn = document.getElementById('btnDescargar');
       if (btn) btn.click();
-      if (esBulk) setTimeout(function () {
-        localStorage.removeItem('bulkPDF');
-        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'pdf-done', formato: 'kardex' }, '*');
-      }, 3000);
+      if (!esBulk) return;
+      // Tanda 74: el aviso a la Base de Datos se manda cuando el PDF de
+      // VERDAD terminó (window.__pdfSaveOk, puesto tras pdf.save()) o falló
+      // (__pdfSaveErr). Antes se mandaba con 3 s fijos: en celulares la
+      // generación del kárdex tarda más de 3 s, la Base navegaba el iframe
+      // a mitad del trabajo y ese PDF nunca bajaba (de una masiva de 484
+      // solo se guardaba el último). Tope de espera: 75 s por si la
+      // generación muere sin avisar (la Base también tiene su propio
+      // perro guardián de 90 s).
+      try { delete window.__pdfSaveOk; } catch (e) {}
+      try { delete window.__pdfSaveErr; } catch (e) {}
+      var t0 = Date.now();
+      (function vigilar() {
+        if (window.__pdfSaveOk || window.__pdfSaveErr || (Date.now() - t0) > 75000) {
+          try { localStorage.removeItem('bulkPDF'); } catch (e) {}
+          if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'pdf-done', formato: 'kardex' }, '*');
+          return;
+        }
+        setTimeout(vigilar, 250);
+      })();
     }, 1200);
   }
   setTimeout(intentarAuto, 1000);

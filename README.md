@@ -662,6 +662,371 @@ unidad se conservan siempre (visibles con Unidad = todas).
   cantidad quepa COMPLETA; con 4 cifras o más se reduce aún más (7px). Con
   totales de 1 o 2 cifras no cambia nada (letra normal). El ajuste aplica
   igual en la vista en pantalla y en la hoja descargada.
+- plantilla_xservicios — el MISMO auto-ajuste del gran total se aplicó aquí:
+  en pantalla (renderTotal) y en la hoja descargada (totalHtml +
+  STANDALONE_CSS con las reglas d3/d4). Así una categoría con 100+ personas
+  (AEG, EG) también muestra la cifra completa en la plantilla por servicio.
+
+### 10.24e Tanda 60 — plantilla por servicio con acomodo por descansos + botón "Por antigüedad"
+- plantilla_xservicios — ACOMODO POR DESCANSOS (igual que la plantilla por
+  categoría): debajo de donde se escribe el servicio aparecen los 7 puestos
+  de "Descansos (orden)", tomados del catálogo de la página "Descansos"
+  (con espejo de Firebase para que siempre tengan opciones). Arrancan con
+  el ORDEN POR DEFAULT de la plantilla por categoría según el turno
+  (matutino/vespertino: SAB-DOM, DOM-LUN, LUN-MAR, MAR-MIE, MIE-JUE,
+  JUE-VIE, VIE-SAB; nocturno: DOMINGO a SABADO; jornada acumulada:
+  LUN-VIER). Se aplica al crear una hoja, al abrir una pestaña guardada,
+  al capturar trabajadores (BUSCARV), al cambiar el turno de la hoja y en
+  la descarga. Cambiar un puesto reordena la hoja en vivo; descansos
+  repetidos avisan igual que en la por categoría.
+- plantilla_xservicios y plantilla_xcategoria — BOTÓN "POR ANTIGÜEDAD":
+  nuevo botón junto a los 7 puestos. Apagado (normal) la plantilla se
+  acomoda primero por antigüedad y luego por el orden de descansos.
+  Encendido (fondo azul) se acomoda SOLO por antigüedad y NO respeta los
+  descansos; los 7 selectores se atenúan y se desactivan mientras está
+  activo, y la leyenda indica "Solo antigüedad". El usuario tiene así las
+  dos formas de ver su plantilla y puede descargar cualquiera de las dos.
+- Caché v60 (sw.js) para que los equipos con la PWA instalada reciban los
+  dos archivos actualizados.
+
+### 10.24f Tanda 63 — menús unificados de descarga, marcas de velada (ⓥ) y cambio de nombre del servicio
+- base_de_datos / base_de_datos_xt — BOTONES UNIFICADOS: los cuatro botones de
+  formato por fila (kárdex en blanco, kárdex con vacaciones, anecdotario
+  horizontal y anecdotario vertical) se juntan en DOS: **Kardex** (azul con
+  letras blancas) y **Anecdotario** (blanco con contorno, como el anecdotario
+  vertical). Cada uno abre un menú con sus dos opciones; el de Kardex es igual
+  al modal del kardex.html (en blanco / con vacaciones) y trae abajo las dos
+  casillas cuadradas **Con marca de velada** / **Sin marca de velada**
+  (excluyentes; por defecto "sin marca").
+- base_de_datos / base_de_datos_xt — DESCARGA MASIVA EN UN BOTÓN: el pie ya no
+  tiene leyenda + 4 botones; tiene UN botón azul **Descarga masiva** pegado a
+  la derecha que despliega el menú con los dos botones **Kárdex** o
+  **Anecdotario**. Si se elige Kárdex: menú en blanco/con vacaciones + casillas
+  de velada; si Anecdotario: horizontal/vertical. Después sale el menú de
+  TODOS o por TURNO (matutino/vespertino/nocturno) con la cantidad de
+  registros de cada uno, igual para kárdex que para anecdotarios.
+- kardex.html — el modal "Kardex en blanco / con vacaciones" trae ahora las
+  dos casillas de marca de velada (con / sin). La elección viaja en
+  `kardexDatos.marcarVeladas` junto con `pintarVacaciones`.
+- formato_kardex — MARCAS DE VELADA (V en círculo, gris claro #b3b3b3): si la
+  casilla "Con marca de velada" estaba marcada Y el trabajador es del turno
+  NOCTURNO, se dibuja una **V encerrada en un círculo** en la segunda fila de
+  cada mes, en los días que el trabajador SÍ tiene que venir a trabajar: las
+  veladas 1, 2 y 3 de la tabla de veladas.html según su descanso (ej.: si
+  descansa los lunes, la ⓥ va en martes, jueves y sábados todo el año). Los
+  triángulos de descanso y los días fuera del mes no llevan V, y las
+  vacaciones pintadas no borran la marca. Matutinos/vespertinos/JA no llevan
+  marcas aunque la casilla esté marcada (los marcadores solo corresponden al
+  turno nocturno).
+- plantilla_xservicios — BOTÓN "CAMBIAR NOMBRE" junto al nombre del servicio
+  de la hoja (barra de la plantilla): abre una ventana para escribir el
+  nombre nuevo, por si el usuario se equivocó al elegir o escribir el
+  servicio. Renombra la hoja abierta y, si ya estaba guardada, también mueve
+  su pestaña (la clave en HOJAS); si el nombre ya existe en otra hoja el
+  botón avisa "Ya existe" y no deja continuar. Enter confirma.
+- Caché v63 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados (la estrategia red-first de la tanda 62 sigue igual).
+
+### 10.24g Tanda 64 — menús sin Cancelar/Aceptar, ⓥ al 35% y anchos uniformes
+- MENÚS SIN CANCELAR/ACEPTAR (menos clics): en base_de_datos, base_de_datos_xt
+  y kardex.html los menús de descarga ya NO tienen botones Cancelar ni
+  Aceptar. La opción que se pulsa se ejecuta AL INSTANTE: la tarjeta de
+  kárdex (en blanco / con vacaciones) descarga de inmediato con la casilla de
+  velada tal como esté marcada; la tarjeta de anecdotario (horizontal /
+  vertical) igual; y la opción de turno (Todos / Matutino / Vespertino /
+  Nocturno) arranca la descarga masiva en el momento. Para salir sin hacer
+  nada se toca la zona oscura FUERA del cuadro (los menús se cierran así).
+  Flujo masivo completo: antes 6 clics → ahora 4.
+- formato_kardex — MARCA DE VELADA ⓥ MÁS PEQUEÑA: la V en círculo ya no llena
+  la celda; ahora ocupa el **35% de la celda** (≈7px, centrada), de modo que
+  queda mucho más pequeña que el número del día y discreta en el impreso.
+  Sigue siendo gris claro (#b3b3b3), solo para el turno nocturno y en la
+  segunda fila de cada mes (días que SÍ toca trabajar).
+- base_de_datos / base_de_datos_xt — ANCHOS UNIFORMES: los botones **Kardex**,
+  **Anecdotario** y **Editar** de la fila de descargas ahora miden LO MISMO que
+  el filtro **Tipo de plaza** (se igualan dentro de `uniformizarBotonesToolbar`,
+  que corre al iniciar y cuando termina de cargar la fuente Inter). Agregar y
+  Eliminar conservan su ancho proporcional (76% de un formato).
+- kardex.html — el texto del modal se actualizó: "Pulsa una opción y se
+  generará al instante." (ya no pide pulsar Aceptar). Se retiraron los estilos
+  de los botones que desaparecieron.
+- Caché v64 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24h Tanda 65 — ⓥ gris medio y 5% más grande (visible en el PDF)
+- formato_kardex — MARCA DE VELADA ⓥ CON GRIS MÁS FUERTE: el gris claro
+  (#b3b3b3) apenas se veía en el PDF descargado (html2canvas a escala 3 lo
+  aclaraba hasta casi desaparecer). Ahora usa **gris medio #808080**, que
+  sale claramente en el impreso sin confundirse con el texto negro de los
+  días. Aplica a la V, al círculo y en las tres vías de generación: kárdex
+  del formulario, botón Kárdex de la Base de Datos y descarga masiva (el
+  render vive solo en formato_kardex).
+- formato_kardex — MARCA ⓥ UN 5% MÁS GRANDE: pasa del 35% al **36.75% del
+  tamaño de la celda** (siempre centrada), para que respire mejor junto al
+  número del día y no se pierda al reducir el formato al tamaño Carta.
+- Leyendas actualizadas: en kardex.html, base_de_datos y base_de_datos_xt el
+  texto del menú ahora dice "(V en círculo, gris)" en lugar de "gris claro",
+  a juego con el tono nuevo.
+- Caché v65 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24i Tanda 66 — ⓥ un 10% más grande y dibujada sin SVG (sí sale en el impreso)
+- formato_kardex — MARCA DE VELADA ⓥ REESCRITA: ya no se dibuja con un SVG
+  (que html2canvas convierte a imagen y en algunos equipos/navegadores se
+  PERDÍA al generar o imprimir el PDF), sino con un `<span>` de **borde CSS
+  redondo + la letra V en texto puro**. html2canvas dibuja bordes, bordes
+  redondeados y texto de forma nativa en TODOS los navegadores, así que la
+  marca viaja siempre al PDF y a la impresión. La celda `.velada-cell` pasa
+  a ser un contenedor flex que centra la marca.
+- TAMAÑO: la marca mide el **40.425% de la celda** (10% más que el 36.75% de
+  la tanda 65), con `box-sizing: border-box` (el borde del círculo cuenta
+  dentro de ese 40.425%, es el diámetro visible total); al medirse sobre el
+  ANCHO de la celda (mayor que su altura) el círculo es claramente más
+  visible que antes.
+- COLOR: gris oscuro **#4d4d4d** (antes #808080), tanto el círculo como la
+  V, para que el trazo fino salga sólido en impresoras láser; sigue
+  distinguiéndose del negro de los números del día.
+- Todo lo demás queda igual: solo turno NOCTURNO, segunda fila de cada mes,
+  días que SÍ toca trabajar según la tabla de veladas, sin V en descansos
+  (triángulos) ni en días fuera del mes.
+- Caché v66 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24j Tanda 67 — corrección: cuadrícula de líneas parejas y ⓥ centrada
+- formato_kardex — BUG DE LA TANDA 66 CORREGIDO: al poner `display: flex`
+  directamente en el `<td>` de la marca de velada, la celda dejaba de ser
+  table-cell y (1) sus bordes ya no participaban en el `border-collapse` de
+  la tabla → **líneas dobles y trituradas** en la cuadrícula, aún peores en
+  el PDF (html2canvas dibuja cada borde que encuentra), y (2) el navegador
+  la envolvía en una celda anónima → la marca salía **corrida a la
+  izquierda/derecha** en algunas columnas.
+- El `<td>` `.velada-cell` vuelve a ser una celda de tabla normal
+  (`position: relative; padding: 0; height: 21px`, idéntica a `.split-cell`
+  del triángulo, que siempre se vio bien); el centrado lo hace un span
+  interior absoluto `.velada-wrap` que cubre la celda (flex centrado), y la
+  marca `.velada-mark` (círculo con borde CSS + V en texto) va dentro.
+- La cuadrícula recupera los contornos parejos y delgados de 1px, en
+  pantalla y en el PDF; la ⓥ queda exactamente centrada en su celda y la V
+  dentro del círculo. Se conserva todo lo de las tandas 65-66: sin SVG (la
+  marca sí viaja al PDF), 40.425% del tamaño de la celda y gris oscuro
+  #4d4d4d.
+- Caché v67 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24k Tanda 68 — ⓥ un 5% más pequeña y gris más claro
+- formato_kardex — MARCA DE VELADA ⓥ AJUSTADA: pasa del 40.425% al **38.4%
+  del tamaño de la celda** (5% menos) y la letra V baja proporcionalmente a
+  6.7px, de modo que el círculo y la letra siguen en la misma proporción.
+- COLOR: de gris oscuro #4d4d4d a **gris medio #808080** (más claro), en el
+  círculo y en la V. Ahora que la marca se dibuja con borde CSS + texto (sin
+  SVG, tanda 66) y centrada sin romper la cuadrícula (tanda 67), el gris
+  medio se ve claramente tanto en pantalla como en el PDF descargado.
+- Sin más cambios: solo turno NOCTURNO, segunda fila de cada mes, días que
+  SÍ toca trabajar según la tabla de veladas.
+- Caché v68 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24l Tanda 69 — ⓥ otro 5% más pequeña y gris más claro
+- formato_kardex — MARCA DE VELADA ⓥ AJUSTADA (segunda ronda): pasa del
+  38.4% al **36.48% del tamaño de la celda** (5% menos) y la letra V baja
+  proporcionalmente a 6.4px.
+- COLOR: de gris medio #808080 a **gris claro #999999**, en el círculo y en
+  la V. La marca sigue dibujada con borde CSS + texto (sin SVG) y centrada
+  con .velada-wrap, de modo que el tono claro se ve igual en pantalla y en
+  el PDF descargado (donde antes el SVG se perdía).
+- Sin más cambios: solo turno NOCTURNO, segunda fila de cada mes, días que
+  SÍ toca trabajar según la tabla de veladas.
+- Caché v69 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24m Tanda 70 — ⓥ otro 5% más pequeña y gris un poco más claro
+- formato_kardex — MARCA DE VELADA ⓥ AJUSTADA (tercera ronda): pasa del
+  36.48% al **34.66% del tamaño de la celda** (5% menos) y la letra V baja
+  proporcionalmente a 6.1px.
+- COLOR: de #999999 a **gris claro #a6a6a6**, en el círculo y en la V. La
+  marca sigue dibujada con borde CSS + texto (sin SVG) y centrada con
+  .velada-wrap, de modo que se ve igual en pantalla y en el PDF descargado.
+- Sin más cambios: solo turno NOCTURNO, segunda fila de cada mes, días que
+  SÍ toca trabajar según la tabla de veladas.
+- Caché v70 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24n Tanda 71 — ⓥ un 5% más grande y gris más claro (versión aprobada)
+- formato_kardex — MARCA DE VELADA ⓥ AJUSTADA: regresa del 34.66% al
+  **36.393% del tamaño de la celda** (5% más) y la letra V sube
+  proporcionalmente a 6.4px.
+- COLOR: de #a6a6a6 a **gris claro #b3b3b3** (menos gris), en el círculo y
+  en la V. La marca sigue dibujada con borde CSS + texto (sin SVG) y
+  centrada con .velada-wrap, de modo que se ve igual en pantalla y en el
+  PDF descargado.
+- El usuario aprobó esta combinación y pidió guardarla como la versión
+  buena del proyecto ("los códigos buenos"): es el estado de referencia
+  para futuros ajustes de la marca.
+- Caché v71 (sw.js) para que los equipos con la PWA instalada reciban los
+  archivos actualizados.
+
+### 10.24o Tanda 72 — Menú por privilegio, turno por usuario, Plaza de nueva creación, Datos eliminados y Fórmulas
+- MENÚ LATERAL (sesion.js + menu.html): privilegio 2 ya NO ve Kardex,
+  Anecdotario, Minuto 31, Guardias festivas, Tiempo extra, Nivelaciones,
+  Expediente electrónico ni Base de datos 08 (aplicarMenu() los oculta por
+  id de link). El administrador (privilegio 1) sigue viendo todo.
+- usuarios.html — SEXTA COLUMNA "TURNO": lista desplegable con los valores
+  del código turno.html (turnosHospital). Se guarda en localStorage
+  'usuariosTurnos' + Firebase (configuracion/usuariosTurnos). Nueva función
+  Sesion.turnoAsignado().
+- base_de_datos_xt.html — TURNO EN AUTOMÁTICO: al abrir la base, si el
+  usuario tiene turno asignado en Usuarios, el filtro Turnos se coloca solo
+  en su turno (una sola vez; después puede cambiarlo). También se restaura
+  el mapa usuariosTurnos desde la nube.
+- Add_trabajador.html — BOTÓN "PLAZA DE NUEVA CREACIÓN" bajo la barra de
+  búsqueda: formulario con NÚMERO DE PLAZA (solo números), TIPO DE PLAZA
+  (lista del código tipo_de_plaza), CATEGORÍA (largas) y CATEGORÍA CORTA
+  ENLAZADAS EN AMBOS SENTIDOS (elegir la larga coloca la corta y al
+  revés), HORARIO (los que tiene la base) y UNIDAD bloqueada (la del
+  usuario que inició sesión; el administrador sin unidad elige del
+  catálogo). Abajo los mismos campos de la ficha de editar, botones
+  Guardar/Cancelar y la sección de DESCARGAR FORMATOS (activa al guardar
+  la plaza; tras guardar, Guardar/Cancelar dan paso a un botón Cerrar).
+  La plaza no puede repetirse; matrícula/nombre repetidos se avisan al
+  crear.
+- Add_trabajador.html — BÚSQUEDA SEPARADA DE LA CONSULTA: al elegir un
+  trabajador, los datos de la plaza (PLAZA, CÓDIGO DE PLAZA, CATEGORÍA,
+  CATEGORÍA CORTA, HORARIO y UNIDAD) se muestren en su propia sección
+  "Datos de la plaza (solo consulta)" (fondo suave y borde punteado),
+  separada de la ficha de editar.
+- Add_trabajador.html — CELULAR: AÑOS/QNAS./DÍAS en un solo renglón;
+  R1+M1, R2+M2, R3+M3 y R4+M4 cada pareja en un renglón; Guardar,
+  Cancelar, Borrar datos y el nuevo cuarto botón ELIMINAR PLAZA del mismo
+  tamaño, blancos y repartidos a la mitad de la pantalla (2x2).
+- Add_trabajador.html — ELIMINAR PLAZA: borra de la base la fila completa
+  de la plaza con confirmación y la registra en Datos eliminados
+  (registrarEliminado: fila completa + usuario + fecha; localStorage
+  'datosEliminados' + colección 'datosEliminados' de Firebase).
+- datos_eliminados.html (NUEVO, menú "Datos eliminados" bajo Base de
+  datos 08): muestra la fila completa de cada plaza eliminada, quién la
+  eliminó y cuándo; fusiona localStorage + nube sin duplicados. SOLO
+  CONSULTA: sin recuperar ni borrar del registro.
+- base_de_datos.html / base_de_datos_xt.html — botón "Agregar" renombrado
+  a "PLAZA DE NUEVA CREACIÓN" (xt lo recibe nuevo, con el mismo nombre y
+  función que en Add trabajador): baja los scrolls hasta el final y abre
+  una fila nueva para capturar TODOS los datos (en la xt la fila nueva
+  abre también plaza, tipo de plaza, categoría, categoría corta y horario,
+  que en las filas ya existentes quedan como texto; la PLAZA es un número
+  con teclado numérico y normalización; el tipo de plaza toma el número
+  del código tipo_de_plaza). En base_de_datos y en la xt, los botones CRUD
+  tienen el MISMO tamaño (uniformizarBotonesToolbar: el mayor entre el
+  ancho de "Tipo de plaza" y el ancho natural de los CRUD). El botón
+  Eliminar conserva su función y también registra la fila en Datos
+  eliminados.
+- plantilla_xcategoria.html / plantilla_xservicios.html — BOTÓN FLOTANTE
+  "EDITAR TRABAJADOR" (lado derecho, abajo): pide seleccionar una fila de
+  las que se están viendo y permite cambiar MATRÍCULA (número, libre),
+  NOMBRE (texto, libre), ANTIGÜEDAD (AÑOS/QNAS./DÍAS con las listas del
+  formulario), VACACIONES (R1-R4 1-24 y M1-M4 con la lista de marca) y
+  DESCANSOS (catálogo). "Guardar cambios" actualiza la plantilla Y la
+  base de datos (localStorage + respaldo por unidad en Firebase) y avisa
+  que los datos también quedaron guardados en la base. En la plantilla
+  por servicio también se actualiza la hoja (saveDraft + refrescarCat).
+- formulas.html (NUEVO, menú "Fórmulas"): guarda fórmulas con TEXTO,
+  DESCRIPCIÓN y DOS CAPTURAS (imágenes comprimidas a máx. 900px JPEG) que
+  se muestran abajo para complementar la descripción; se pueden agregar
+  una, dos, tres o las que se necesiten (localStorage 'formulasApp' +
+  colección 'formulas' de Firebase; eliminables con confirmación).
+- Caché v72 (sw.js) con datos_eliminados.html y formulas.html en el shell
+  de la app.
+
+### 10.24p Tanda 73 — Servicios filtrables, plaza duplicada con datos, Excel en Fórmulas, menú y anchos
+- Add_trabajador.html — SERVICIO 1 / SERVICIO 2 CON LISTA FILTRABLE: la
+  lista desplegable trae TODOS los servicios del código servicio.html
+  (los espacios del 1 al 100, cada uno con el número que tiene allá y sin
+  repetir) y la PRIMERA OPCIÓN EN BLANCO; el usuario puede empezar a
+  escribir el nombre del servicio (o su número) y la lista se va haciendo
+  más corta con lo que teclea (combo con flechas, Enter y Escape). Se
+  usa en la ficha de editar y en la plaza de nueva creación; el valor
+  guardado sigue siendo el nombre del servicio, igual que la base.
+- Add_trabajador.html — PLAZA DUPLICADA CON SUS DATOS: al guardar una
+  "Plaza de nueva creación" con un número que ya existe, el aviso muestra
+  LOS DATOS DE ESA PLAZA (nombre, matrícula, categoría, categoría corta,
+  unidad, turno y horario) y pregunta si desea capturar OTRO número de
+  plaza (el campo queda listo para escribirlo).
+- formulas.html — ARCHIVO DE EXCEL: abajo de las capturas se pide cargar
+  un archivo de Excel (.xlsx/.xls/.csv, hasta 1.5 MB) que se guarda con la
+  fórmula (localStorage 'formulasApp' + colección 'formulas') y se puede
+  DESCARGAR después con el botón «Descargar Excel: nombre» de la tarjeta.
+- formulas.html — CAPTURAS EN GRANDE: las dos capturas (imagen 1 e imagen
+  2, una al lado de la otra) se muestran grandes una vez cargadas: la
+  vista previa del formulario pasa de 170 a 300 px y las imágenes de la
+  fórmula guardada de 300 a 640 px.
+- MENÚ LATERAL — FÓRMULAS HASTA ABAJO: el módulo Fórmulas ya no está bajo
+  Datos eliminados; se movió al FINAL del menú, en la sección Datos,
+  DESPUÉS de Antigüedades (menu.html).
+- usuarios.html — COLUMNAS MÁS ANCHAS: NOMBRE +80% (≈305 px), UNIDAD +20%
+  (≈180 px) y TURNO +20% (≈165 px); la tabla se ensancha ~20% (640 → 768
+  px) y el contenedor de la página pasa a 920 px para verlas sin scroll.
+- base_de_datos.html / base_de_datos_xt.html — "PLAZA DE NUEVA CREACIÓN"
+  EN LA PRIMERA FILA: la fila nueva se crea ARRIBA (primera posición) y la
+  vista se queda en la primera fila con la PLAZA enfocada; antes el scroll
+  bajaba hasta el último registro. El orden por categoría/antigüedad se
+  respeta para el resto; la fila en captura siempre queda arriba.
+- base_de_datos.html / base_de_datos_xt.html — ANCHOS: EDITAR y ELIMINAR
+  toman el MISMO ancho que el botón ANECDOTARIO; Plaza de nueva creación
+  conserva su ancho natural (el texto es más largo) sin quedar más
+  angosto que Anecdotario.
+- base_de_datos_xt.html — BOTÓN ELIMINAR (nuevo en la xt, igual que en
+  base_de_datos): pide seleccionar la fila, confirma y la quita de la
+  base; la fila completa queda registrada en Datos eliminados (quién y
+  cuándo). En base_de_datos, Editar / Plaza de nueva creación / Eliminar
+  quedan VISIBLES también para privilegio 2 (solo se ocultan Importar
+  CSV, Plantilla y Limpiar).
+- Caché v73 (sw.js).
+
+### 10.24q Tanda 74 — Descarga masiva de kárdex: PDFs abortados y datos de otra unidad (H.G.Z. No. 24)
+- **Problema reportado:** en base_de_datos.html y base_de_datos_xt.html, la
+  descarga masiva de KÁRDEX de H.G.Z. No. 24 (484 registros) bajaba UN SOLO
+  PDF de los 484, y ese kárdex salía con Unidad de Servicios Médicos, Jefa
+  de Enfermería, Subjefe y Delegación de OTRA unidad ("como si no
+  reconociera la base"). El kárdex por fila y la masiva de anecdotarios
+  salían bien; las otras 4 unidades también.
+- **Causa 1 (los 483 PDF perdidos):** el aviso `pdf-done` que el formato
+  mandaba a la Base se disparaba con un **temporizador fijo de 3 s** después
+  del clic en Descargar, SIN esperar a que html2canvas/jsPDF terminaran. En
+  un celular la generación del kárdex (escala 3) tarda más de 3 s; la Base
+  recibía el aviso "en blanco", navegaba el iframe al siguiente trabajador
+  600 ms después y **abortaba la generación en curso**: ese PDF nunca se
+  guardaba. Solo sobrevivía el último de la cola (ya nadie navegaba el
+  iframe). El contador de la app llegaba a 484/484 igualmente, porque los
+  avisos se enviaban aunque el archivo nunca existiera.
+- **Causa 2 (los datos de otra unidad):** `Sesion.datosGeneralesDe()` buscaba
+  la unidad del trabajador en el mapa `datosGeneralesUnidades` por clave
+  EXACTA (sensible a mayúsculas y espacios). El filtro de la Base compara
+  con `trim + toUpperCase` (por eso esos registros SÍ entran a la masiva),
+  pero si la unidad del registro venía escrita distinta al catálogo
+  (p. ej. `H.G.Z. NO. 24` en el CSV contra `H.G.Z. No. 24` en Unidades), el
+  kárdex no encontraba sus datos y usaba el documento general
+  (`datos_generales`, la última unidad guardada en Datos Generales): otro
+  hospital.
+- **Arreglos:**
+  - `formato_kardex.html` — el botón de descarga marca `__pdfSaveOk` justo
+    después de `pdf.save()`; la auto-descarga masiva espera ESA marca (o la
+    de error `__pdfSaveErr`, tope 75 s) para mandar `pdf-done`. El nombre
+    del archivo se sanea (sin `/` ni `\`, igual que los anecdotarios). En
+    masiva ya no se lanza `alert()` (congela también la pestaña de la Base);
+    el error se registra en consola y la cola continúa.
+  - `formato_anecdotario_horizontal.html` / `_vertical.html` —
+    `descargarPDF()` ahora DEVUELVE su promesa: el `pdf-done` se manda
+    cuando el PDF realmente se guardó (mismo criterio que el kárdex). Sin
+    `alert()` en modo masivo.
+  - `base_de_datos.html` / `base_de_datos_xt.html` — perro guardián de
+    **90 s por PDF** en la masiva: si un aviso no llega (página atascada,
+    sin conexión, equipo muy lento), la cola CONTINÚA con el siguiente en
+    lugar de quedar congelada; se cancela al recibir el aviso, al vaciar la
+    cola y con "Detener".
+  - `sesion.js` — `datosGeneralesDe()` busca primero la clave exacta y, si
+    no existe, por comparación NORMALIZADA (mayúsculas/minúsculas, acentos
+    y espacios múltiples). Los registros con la unidad escrita distinta al
+    catálogo ya no pierden sus datos generales (kárdex, anecdotarios y
+    plantillas usan esta misma función).
+- Caché v74 (sw.js).
 
 ## 11. Módulo Anecdotario (detalle)
 

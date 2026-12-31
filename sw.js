@@ -10,26 +10,26 @@
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché se sube (v73) con los cambios de la tanda 73:
-     SERVICIO 1 / SERVICIO 2 de Add trabajador con la lista completa del
-     código servicio.html (1 al 100, primera opción en blanco) que se
-     filtra al escribir; "Plaza de nueva creación" (Add trabajador) avisa
-     con los DATOS de la plaza si el número ya existe; Fórmulas baja al
-     FINAL del menú (después de Antigüedades), acepta un ARCHIVO DE EXCEL
-     por fórmula (descargable) y muestra las capturas EN GRANDE; columna
-     NOMBRE +80% / UNIDAD +20% / TURNO +20% en usuarios.html; en base de
-     datos y xt el botón "Plaza de nueva creación" crea la fila ARRIBA y
-     la vista se queda en la primera fila (ya no baja al último registro),
-     Editar y Eliminar toman el ancho de Anecdotario, los tres CRUD
-     quedan visibles para privilegio 2 y la XT recibe el botón ELIMINAR
-     (con registro en Datos eliminados).
+   - La versión del caché se sube (v74) con los cambios de la tanda 74:
+     DESCARGA MASIVA DE KÁRDEX reparada — el aviso "pdf-done" ahora se
+     manda cuando el PDF de VERDAD se guardó (antes: 3 segundos fijos; en
+     celulares la generación tarda más, la Base navegaba el iframe a mitad
+     del trabajo y de una masiva de 484 solo bajaba el último). El kárdex
+     y los anecdotarios avisan al terminar el guardado real; la Base de
+     Datos y la XT añaden un perro guardián de 90 s por PDF (si uno se
+     atasca, la cola continúa). Además: datos generales por unidad con
+     comparación NORMALIZADA (mayúsculas, acentos y espacios) en
+     sesion.js — un registro cuya unidad vino escrita distinta al catálogo
+     (p. ej. "H.G.Z. NO. 24" vs "H.G.Z. No. 24") ya no sale con los
+     encabezados y jefas de OTRA unidad —, nombre de archivo del kárdex
+     saneado (sin diagonales) y sin alert() bloqueante dentro de la masiva.
      Así los equipos con el service worker viejo detectan el cambio, lo
      instalan y toman el código nuevo. sesion.js registra el SW en TODAS
      las páginas con updateViaCache:'none' y recarga la página una sola
      vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v73';
+const CACHE_NAME = 'enfermeria-cache-v74';
 const APP_SHELL = [
     './',
     './index.html',
