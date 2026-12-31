@@ -2877,12 +2877,22 @@
         // (página atascada, sin conexión, equipo muy lento), la cola CONTINÚA
         // con el siguiente en lugar de quedarse congelada para siempre.
         var bulkWatchdog = null;
+        // Tanda 75 — registro en curso y avisos perdidos: el perro guardián
+        // dice QUÉ trabajador no avisó (consola) y al final se reporta
+        // cuántos PDFs se perdieron así.
+        var bulkActual = null;
+        var bulkTimeouts = 0;
+        function descBulkActual() {
+            var r = bulkActual || {};
+            return String(r.nombre || r.matricula || r.plaza || 'registro en curso');
+        }
         function arrancarBulkWatchdog() {
             if (bulkWatchdog) clearTimeout(bulkWatchdog);
             bulkWatchdog = setTimeout(function () {
                 bulkWatchdog = null;
                 if (!bulkQueue.length) return;
-                console.warn('Descarga masiva: un PDF tardó más de 90 s; se continúa con el siguiente.');
+                bulkTimeouts++;
+                console.warn('Descarga masiva: el PDF de "' + descBulkActual() + '" tardó más de 90 s; se continúa con el siguiente.');
                 procesarSiguienteBulk();
             }, 90000);
         }
@@ -2908,6 +2918,7 @@
             if (bulkIframe) { try { bulkIframe.src = 'about:blank'; } catch (e) {} }
             ocultarBulkStop();
             bulkTotal = 0; bulkDone = 0;
+            bulkActual = null; bulkTimeouts = 0;
             appAlert('Descarga masiva detenida. Se generaron ' + hechos + ' de ' + total + ' PDFs.');
         }
         // Antes de empezar se pregunta si la descarga masiva incluye todos los
@@ -3125,9 +3136,28 @@
             iniciarDescargaMasiva(lista, tipo, velada);
         }
         function iniciarDescargaMasiva(lista, tipo, velada) {
-            bulkQueue = lista.map(function (r) { return { rec: r, tipo: tipo, velada: !!velada }; });
+            // Tanda 75: las filas SIN datos (sin nombre, matrícula ni plaza —
+            // p. ej. una plaza de nueva creación que quedó sin capturar o una
+            // plaza vacante) ya no entran a la cola. Antes el kárdex de una
+            // fila así nunca avisaba (la auto-descarga esperaba un nombre que
+            // no existía) y la masiva perdía 90 s POR FILA: con 3-4 filas así
+            // al inicio, la descarga de H.G.Z. No. 24 tardaba 5-7 min en
+            // arrancar. Se avisa cuántas filas se omitieron.
+            var omitidas = 0;
+            bulkQueue = [];
+            (lista || []).forEach(function (r) {
+                var conDato = r && (String(r.nombre || '').trim() || String(r.matricula || '').trim() || String(r.plaza || '').trim());
+                if (!conDato) { omitidas++; return; }
+                bulkQueue.push({ rec: r, tipo: tipo, velada: !!velada });
+            });
+            if (omitidas) {
+                appAlert('Se omitieron ' + omitidas + ' fila(s) sin datos (sin nombre, matrícula ni plaza — p. ej. plazas de nueva creación sin capturar): esas filas no generan PDF, pero ya NO detienen la descarga masiva.');
+            }
+            if (!bulkQueue.length) { appAlert('No hay filas con datos para descargar en esta unidad.'); return; }
             bulkTotal = bulkQueue.length;
             bulkDone = 0;
+            bulkActual = null;
+            bulkTimeouts = 0;
             if (!bulkIframe) {
                 bulkIframe = document.createElement('iframe');
                 bulkIframe.style.cssText = 'position:fixed; left:-9999px; top:0; width:1px; height:1px; border:0;';
@@ -3145,20 +3175,30 @@
             window.addEventListener('message', bulkListener);
             actualizarBulkStop();
             procesarSiguienteBulk();
-            appAlert('Generando ' + lista.length + ' PDFs en segundo plano. Se descargarán uno por uno; si el navegador pregunta, permite las descargas múltiples. Pulsa "Detener" para cancelar cuando quieras.');
+            appAlert('Generando ' + bulkTotal + ' PDFs en segundo plano. Se descargarán uno por uno; si el navegador pregunta, permite las descargas múltiples. Pulsa "Detener" para cancelar cuando quieras.');
         }
         function procesarSiguienteBulk() {
             if (!bulkQueue.length) {
                 pararBulkWatchdog();
                 if (bulkListener) { window.removeEventListener('message', bulkListener); bulkListener = null; }
                 ocultarBulkStop();
+                var perdidos = bulkTimeouts, hechos = bulkDone, total = bulkTotal;
                 bulkTotal = 0; bulkDone = 0;
+                bulkActual = null; bulkTimeouts = 0;
                 console.log('Descarga masiva completa.');
+                // Tanda 75: si el perro guardián avanzó por avisos que nunca
+                // llegaron, se avisa al final para que se sepa que faltan
+                // PDFs (antes terminaba en silencio y parecía que bajaron
+                // todos).
+                if (perdidos > 0) {
+                    appAlert('Descarga masiva terminada: ' + hechos + ' de ' + total + ' PDFs generados. OJO: ' + perdidos + ' PDF(s) no avisaron al terminar (equipo lento o página atascada). Revisa que te hayan bajado todos y repite los que falten.');
+                }
                 return;
             }
             var item = bulkQueue.shift();
             var r = item.rec;
             var ts = Date.now();
+            bulkActual = r;
             // Tanda 43: espejo de datos generales a la unidad de ESTA fila (la
             // masiva puede mezclar unidades: cada PDF sale con la suya).
             if (window.Sesion) Sesion.espejarDatosGenerales(String((r || {}).unidad || '').trim());

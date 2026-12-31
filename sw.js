@@ -10,26 +10,31 @@
      se refresca la caché; sin internet se responde desde la caché (PWA
      offline sigue funcionando igual).
    - Demás recursos (manifest, iconos): caché primero, como antes.
-   - La versión del caché se sube (v74) con los cambios de la tanda 74:
-     DESCARGA MASIVA DE KÁRDEX reparada — el aviso "pdf-done" ahora se
-     manda cuando el PDF de VERDAD se guardó (antes: 3 segundos fijos; en
-     celulares la generación tarda más, la Base navegaba el iframe a mitad
-     del trabajo y de una masiva de 484 solo bajaba el último). El kárdex
-     y los anecdotarios avisan al terminar el guardado real; la Base de
-     Datos y la XT añaden un perro guardián de 90 s por PDF (si uno se
-     atasca, la cola continúa). Además: datos generales por unidad con
-     comparación NORMALIZADA (mayúsculas, acentos y espacios) en
-     sesion.js — un registro cuya unidad vino escrita distinta al catálogo
-     (p. ej. "H.G.Z. NO. 24" vs "H.G.Z. No. 24") ya no sale con los
-     encabezados y jefas de OTRA unidad —, nombre de archivo del kárdex
-     saneado (sin diagonales) y sin alert() bloqueante dentro de la masiva.
-     Así los equipos con el service worker viejo detectan el cambio, lo
-     instalan y toman el código nuevo. sesion.js registra el SW en TODAS
-     las páginas con updateViaCache:'none' y recarga la página una sola
-     vez cuando el nuevo SW toma el control.
+   - La versión del caché se sube (v75) con los cambios de la tanda 75:
+     DESCARGA MASIVA DE KÁRDEX — las filas SIN NOMBRE (plaza de nueva
+     creación sin capturar / plaza vacante) ya no frenan la cola. Antes la
+     auto-descarga del kárdex esperaba el nombre del trabajador para pulsar
+     Descargar: una fila sin nombre nunca cumplía la condición, el aviso
+     pdf-done nunca salía y el perro guardián de la tanda 74 avanzaba la
+     cola a los 90 s POR FILA — con 3-4 filas así arriba de la lista, la
+     masiva de H.G.Z. No. 24 tardaba 5-7 min en arrancar (Traumato y
+     Ortopedia arrancaban al instante por no tener filas así). Ahora: (1)
+     formato_kardex.html marca __kardexListo al terminar de pintar (con o
+     sin nombre, tope de espera 30 s) y la auto-descarga usa ESA marca;
+     (2) base_de_datos.html y base_de_datos_xt.html omiten de la cola las
+     filas totalmente vacías (sin nombre, matrícula ni plaza) avisando
+     cuántas se omitieron — las plazas nuevas CON datos sí generan su
+     kárdex, a la misma velocidad que cualquier trabajador; (3) el perro
+     guardián reporta en consola QUÉ registro no avisó y al final se avisa
+     cuántos PDFs se perdieron; (4) el nombre de archivo del kárdex usa
+     matrícula/plaza cuando falta el nombre (antes varios PDFs salían con
+     el nombre genérico). Así los equipos con el service worker viejo
+     detectan el cambio, lo instalan y toman el código nuevo. sesion.js
+     registra el SW en TODAS las páginas con updateViaCache:'none' y
+     recarga la página una sola vez cuando el nuevo SW toma el control.
    ========================================================================== */
 
-const CACHE_NAME = 'enfermeria-cache-v74';
+const CACHE_NAME = 'enfermeria-cache-v75';
 const APP_SHELL = [
     './',
     './index.html',

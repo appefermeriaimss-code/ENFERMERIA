@@ -1161,6 +1161,11 @@
                     console.error('Error al pintar vacaciones:', e);
                 }
             }
+            // Tanda 75: marca de "página lista". La auto-descarga espera ESTA
+            // marca y no el nombre del trabajador: una fila SIN nombre (plaza
+            // de nueva creación sin capturar / plaza vacante) ya no deja al
+            // kárdex esperando para siempre y frenando la descarga masiva.
+            try { window.__kardexListo = true; } catch (e) {}
         }
     });
 
@@ -1212,13 +1217,17 @@
             pdf.addImage(canvas.toDataURL('image/png'), 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
 
             let filename = 'Kardex_Vacacional_2027.pdf';
-            if (loadedData && loadedData.nombre) {
+            // Tanda 75: también entra al nombre de archivo una fila sin
+            // nombre pero con matrícula o plaza (plaza de nueva creación /
+            // vacante): antes caía al genérico y varios PDFs se llamaban
+            // igual; ahora se distinguen por matrícula/plaza.
+            if (loadedData && (loadedData.nombre || loadedData.matricula || loadedData.plaza)) {
                 // Tanda 74: los "/" y "\\" del nombre/categoría/turno se
                 // sustituyen (igual que en los anecdotarios): un nombre de
                 // archivo con diagonal hace fallar la descarga en algunos
                 // navegadores.
                 const sanea = (v) => String(v == null ? '' : v).replace(/[\\\/]/g, '-');
-                filename = (`Kardex - ${sanea(loadedData.turno || 'TURNO')} - ${sanea(loadedData.categoria || 'CAT')} - ${sanea(loadedData.matricula || '')} - ${sanea(loadedData.nombre)}.pdf`).toUpperCase();
+                filename = (`Kardex - ${sanea(loadedData.turno || 'TURNO')} - ${sanea(loadedData.categoria || 'CAT')} - ${sanea(loadedData.matricula || loadedData.plaza || 'S/P')} - ${sanea(loadedData.nombre || 'SIN NOMBRE')}.pdf`).toUpperCase();
             }
 
             pdf.save(filename);
@@ -1288,12 +1297,29 @@
 // ===== Auto-descarga desde la Base de Datos (por fila o masivo) =====
 (function () {
   function intentarAuto() {
-    if (typeof loadedData === 'undefined' || !loadedData || !loadedData.nombre) { return setTimeout(intentarAuto, 200); }
     var flag = localStorage.getItem('autoDownloadPDF');
     if (flag !== 'kardex') return;
     localStorage.removeItem('autoDownloadPDF');
     var esBulk = localStorage.getItem('bulkPDF') === '1';
-    setTimeout(function () {
+    // Tanda 75: antes se esperaba a loadedData.nombre — una fila SIN nombre
+    // (plaza de nueva creación sin capturar / plaza vacante) NUNCA cumplía
+    // la condición: el botón no se pulsaba, el aviso pdf-done no salía y la
+    // descarga masiva perdía 90 s por cada fila así (H.G.Z. No. 24 tardaba
+    // 5-7 min en arrancar con 3-4 filas sin nombre arriba de la lista,
+    // mientras Traumato/Ortopedia arrancaban al instante). Ahora se espera
+    // la marca __kardexListo (applyData al terminar de pintar, CON o SIN
+    // nombre), con tope de 30 s: si la página no quedó lista a tiempo
+    // (equipo muy lento / Firebase colgado), se descarga con lo que haya
+    // pintado en vez de detener la cola.
+    var tEsp = Date.now();
+    (function esperarListo() {
+      if (!window.__kardexListo && (Date.now() - tEsp) < 30000) {
+        return setTimeout(esperarListo, 200);
+      }
+      if (!window.__kardexListo) {
+        console.warn('Auto-descarga: la página no quedó lista en 30 s; se descarga con lo pintado.');
+      }
+      setTimeout(function () {
       var btn = document.getElementById('btnDescargar');
       if (btn) btn.click();
       if (!esBulk) return;
@@ -1316,7 +1342,8 @@
         }
         setTimeout(vigilar, 250);
       })();
-    }, 1200);
+      }, 1200);
+    })();
   }
   setTimeout(intentarAuto, 1000);
 })();
